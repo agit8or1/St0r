@@ -1,0 +1,114 @@
+name: Development status
+
+# Recalculates St0r's development status from docs/roadmap.json (scripts/dev-status.mjs, Node standard
+# library only) on every push to every branch and on pull requests, and fails when:
+#   - the roadmap is invalid (for example Complete without recorded verification evidence),
+#   - ROADMAP.md, docs/dev-status.json, docs/dev-status(-dark).svg or README.md's block do not match it,
+#   - a pushed commit changed product code without updating the roadmap or naming its items in a
+#     "Roadmap:" trailer, or
+#   - the roadmap lost an item, or an item left Complete without a recorded reason.
+#
+# The generated files are committed by the author together with the change (CLAUDE.md). This workflow never
+# commits or pushes: read-only token, no write permissions, so it cannot bypass the rulesets on main or start
+# a commit loop. When the files are stale it uploads the regenerated set as an artifact and fails.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-status-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  status:
+    name: Development status
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0             # reconciliation reads the pushed commits and the previous roadmap
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Validate the roadmap and check the generated files
+        id: check
+        run: |
+          if node scripts/dev-status.mjs --check; then
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Reconcile pushed commits with the roadmap
+        id: reconcile
+        shell: bash                  # -eo pipefail: the tee pipeline keeps the script's exit status
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then BASE="$PR_BASE"; else BASE="${PUSH_BEFORE:-0}"; fi
+          if node scripts/dev-status.mjs --reconcile "$BASE" "$HEAD_SHA" | tee reconcile.log; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Recalculate
+        id: regen
+        run: |
+          node scripts/dev-status.mjs || true
+          git diff --stat
+          node -e '
+            const s = require("./docs/dev-status.json");
+            const fmt = (p) => p + "%";
+            const out = [
+              `## Development status: ${fmt(s.overall.percent)} (${s.overall.complete} of ${s.overall.total} items verified complete)`, "",
+              "| Status | Items |", "|---|---:|", ...s.statuses.map((x) => `| ${x.label} | ${x.count} |`), "",
+              "| Capability | State |", "|---|---|", ...s.capabilities.map((c) => `| ${c.title} | ${c.label} |`), "",
+              "| Area | Complete | Tracked | % |", "|---|---:|---:|---:|",
+              ...s.categories.map((c) => `| ${c.title} | ${c.complete} | ${c.total} | ${fmt(c.percent)} |`), "",
+            ];
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join("\n") + "\n");'
+          {
+            if [ "${{ steps.check.outputs.stale }}" = "true" ]; then
+              echo "**Generated files are out of date or the roadmap is invalid.** Run \`node scripts/dev-status.mjs\` and commit the result with the change; the regenerated files are attached to this run as the \`dev-status\` artifact."
+            else
+              echo "Generated files match docs/roadmap.json."
+            fi
+            echo
+            echo "Roadmap reconciliation: $(tail -n 1 reconcile.log)"
+            grep '::error::' reconcile.log | sed 's/^::error::/- /' || true
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the regenerated files
+        if: steps.check.outputs.stale == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dev-status
+          path: |
+            ROADMAP.md
+            README.md
+            docs/dev-status.json
+            docs/dev-status.svg
+            docs/dev-status-dark.svg
+
+      - name: Test the calculation and the rules
+        run: node --test scripts/dev-status.test.mjs
+
+      - name: Fail on stale status or unreconciled commits
+        if: steps.check.outputs.stale == 'true' || steps.reconcile.outputs.ok != 'true'
+        run: |
+          echo "::error::Development status check failed: see the job summary."
+          exit 1

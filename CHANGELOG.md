@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Roadmap and development status.** `docs/roadmap.json` is now the authoritative roadmap: 91 items in 16 areas,
+  each with a status and the evidence behind it. `scripts/dev-status.mjs` generates `ROADMAP.md`,
+  `docs/dev-status.json`, light and dark status images and a *Development status* section in the README. Only
+  verified items count as complete, and successful backups, replication, verified recovery and immutable
+  backups are reported separately. Replication and recovery drills are implemented but not yet verified on a
+  real installation, and St0r has no immutable backups.
+- **CI checks the roadmap on every push** (`.github/workflows/dev-status.yml`, also part of *Build and test*). It
+  fails when the roadmap is invalid, generated files are stale, a product commit was not reconciled with the
+  roadmap, an item was removed, or a completed item was downgraded without a reason. `AGENTS.md` and
+  `CLAUDE.md` make this a permanent rule for every change.
+
+### Changed
+- `SECURITY.md` now gives the bcrypt cost actually used (10, not 12).
+- The scripts README describes what `backup-urbackup-database.sh` actually does (it stops UrBackup while it copies).
+
+### Removed
+- `build-package.sh`, which built an unsigned `urbackup-gui.tar.gz` that nothing installs any more. Releases are
+  built and signed with `scripts/sign-release.sh`.
+
 ## [3.2.148] - 2026-11-26
 
 ### Fixed

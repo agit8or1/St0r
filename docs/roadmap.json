@@ -1,0 +1,663 @@
+{
+  "schema": "st0r-roadmap/1",
+  "product": "St0r",
+  "updated": "2026-11-30",
+  "version_reviewed": "3.2.148",
+  "reference_installation": "The maintainer's production St0r installation: one UrBackup 2.5.x server on Ubuntu, St0r installed from signed releases, managing real endpoints over the internet.",
+  "capabilities": [
+    {
+      "id": "backups",
+      "title": "Successful backups",
+      "state": "verified",
+      "summary": "UrBackup performs the backups; St0r schedules, starts, monitors and reports them. File and image backups complete on the reference installation and St0r shows them.",
+      "items": ["SCH-1", "SCH-2", "SCH-4"]
+    },
+    {
+      "id": "replication",
+      "title": "Successful offsite replication",
+      "state": "not_verified",
+      "summary": "Push replication to a standby server over SSH/rsync (or btrfs send/receive) is implemented, but no replication run has completed on a real installation yet. Replication copies deletions and corruption too.",
+      "items": ["REP-1", "REP-2", "REP-3"]
+    },
+    {
+      "id": "recovery",
+      "title": "Verified recovery",
+      "state": "not_verified",
+      "summary": "Restore drills (canary file restore from the offsite copy, isolated Proxmox boot) are implemented and pass their CI tests against real disk images and a real SSH standby, but no drill has run on a real installation. File downloads from the primary store work in production; that is not a verified restore test.",
+      "items": ["DRL-1", "DRL-2", "RES-1"]
+    },
+    {
+      "id": "immutable",
+      "title": "Immutable backups",
+      "state": "not_available",
+      "summary": "St0r has no immutable, append-only or WORM backup copy. Anyone with root on the backup server, or on the replication standby, can delete or encrypt backups.",
+      "items": ["INT-2", "INT-3"]
+    }
+  ],
+  "categories": [
+    {
+      "id": "urbackup",
+      "title": "UrBackup integration",
+      "items": [
+        {
+          "id": "URB-1", "title": "Read clients, backups, images and job logs from UrBackup's SQLite databases",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Dashboard, endpoint list and backup history show the reference installation's file and image backups."}]
+        },
+        {
+          "id": "URB-2", "title": "UrBackup HTTP API sessions, including passwordless admin installs",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Status, live progress and settings calls work against the reference installation's UrBackup server."}]
+        },
+        {
+          "id": "URB-3", "title": "Per-endpoint setting overrides pushed with UrBackup's correct `use` bitmask",
+          "status": "complete", "requires": "production",
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/exclusion-sync.test.mjs"},
+            {"kind": "production", "date": "2026-11-26", "note": "Server-pushed backup paths and exclusions reached a Windows endpoint."}
+          ],
+          "refs": ["PR #71", "v3.2.148"]
+        },
+        {
+          "id": "URB-4", "title": "UrBackup client groups with inherited values and diff-only saves",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/urbackup-settings.test.mjs"}],
+          "refs": ["#57", "PR #59", "v3.2.144"]
+        },
+        {
+          "id": "URB-5", "title": "Scheduled UrBackup server updates inside a maintenance window",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/urbackup-maintenance.test.mjs"}],
+          "notes": "Window and wait-for-backups logic is tested; no scheduled UrBackup upgrade has been observed on a real installation.",
+          "refs": ["v3.2.138"]
+        },
+        {
+          "id": "URB-6", "title": "Manage further St0r/UrBackup hosts through the St0r agent (metrics, OS and St0r updates, reboot)",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/agent-transport.test.mjs"},
+            {"kind": "test", "ref": "agent/tests/security.test.mjs"}
+          ],
+          "notes": "The reference installation manages only its own host; no remote agent has been verified in production."
+        },
+        {
+          "id": "URB-7", "title": "Compatibility testing against UrBackup releases other than 2.5.38",
+          "status": "planned", "requires": "production",
+          "notes": "Other 2.5.x releases and 2.6/3.x are untested rather than known broken."
+        },
+        {
+          "id": "URB-8", "title": "One aggregated view across several UrBackup servers",
+          "status": "deferred", "requires": "production",
+          "notes": "St0r manages the UrBackup instance on its own host. Integrations (Clientst0r, Rem0te) aggregate several St0r installations instead."
+        }
+      ]
+    },
+    {
+      "id": "scheduling",
+      "title": "Backup management and scheduling",
+      "items": [
+        {
+          "id": "SCH-1", "title": "Start and stop file and image backups (full and incremental)",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "File and image backups started and completed on the reference installation."}],
+          "refs": ["#16"]
+        },
+        {
+          "id": "SCH-2", "title": "Live progress of running jobs with throughput and time remaining",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Backup jobs page shows running backups on the reference installation."}]
+        },
+        {
+          "id": "SCH-3", "title": "Backup intervals and windows per endpoint and per group",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-26", "note": "Schedules edited in St0r are applied by UrBackup on the reference installation."}]
+        },
+        {
+          "id": "SCH-4", "title": "Job history, job logs and success/failure statistics",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Activities and job logs list the reference installation's backups."}],
+          "refs": ["#14", "#17"]
+        },
+        {
+          "id": "SCH-5", "title": "Idempotent start-backup for integrations, refused while disabled or already running",
+          "status": "planned", "requires": "test",
+          "refs": ["PR #54"]
+        }
+      ]
+    },
+    {
+      "id": "file-image",
+      "title": "File and image backup management",
+      "items": [
+        {
+          "id": "FIM-1", "title": "Server-managed backup paths that reach the endpoint",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-26", "note": "Paths pushed from St0r populate the endpoint's backup directories."}]
+        },
+        {
+          "id": "FIM-2", "title": "Server exclusions always applied to every endpoint",
+          "status": "complete", "requires": "production",
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/exclusion-sync.test.mjs"},
+            {"kind": "production", "date": "2026-11-26", "note": "Exclusions applied to an endpoint that reported its own list."}
+          ],
+          "refs": ["PR #71", "v3.2.148"]
+        },
+        {
+          "id": "FIM-3", "title": "Delete an individual backup through the root helper, limited to the storage folder",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/privilege-separation.test.mjs"}]
+        },
+        {
+          "id": "FIM-4", "title": "Export an image backup as a downloadable disk image",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/recovery-images.test.mjs"}],
+          "notes": "The VHD reader is tested; the export download has no recorded production use."
+        },
+        {
+          "id": "FIM-5", "title": "Failed-path report per endpoint",
+          "status": "awaiting_verification", "requires": "production",
+          "notes": "Implemented; no test and no recorded production check."
+        }
+      ]
+    },
+    {
+      "id": "endpoints",
+      "title": "Endpoint management",
+      "items": [
+        {
+          "id": "EP-1", "title": "Endpoint list with live online state merged from UrBackup",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Endpoint list shows live state on the reference installation."}],
+          "refs": ["#5", "#7", "#14"]
+        },
+        {
+          "id": "EP-2", "title": "Add an endpoint and download a pre-configured Windows installer that removes an existing client first",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/installer-wrapper.test.mjs"}],
+          "refs": ["PR #58", "v3.2.143"]
+        },
+        {
+          "id": "EP-3", "title": "Pre-configured Linux installer",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/installer-wrapper.test.mjs"}],
+          "notes": "Serves UrBackup's own installer; the reporter of #19 has not confirmed the fix on Debian 12/13.",
+          "refs": ["#19", "v3.2.100"]
+        },
+        {
+          "id": "EP-4", "title": "Rename endpoints, regenerate keys, refuse names UrBackup stores incorrectly",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/client-name.test.mjs"}],
+          "refs": ["v3.2.141"]
+        },
+        {
+          "id": "EP-5", "title": "Remove an endpoint together with its backup data",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/urbackup-maintenance.test.mjs"}],
+          "refs": ["PR #52", "v3.2.138"]
+        },
+        {
+          "id": "EP-6", "title": "Disable and re-enable endpoints and whole customers",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/endpoint-state.test.mjs"}],
+          "refs": ["v3.2.140"]
+        },
+        {
+          "id": "EP-7", "title": "Managed mode: lock the endpoint's tray settings",
+          "status": "partial", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/endpoint-state.test.mjs"}],
+          "notes": "Hides settings and disables exit/start buttons through capability bits, but only while the endpoint holds a persistent command channel (internet_connect_always). UrBackup cannot lock the tray password from the server."
+        },
+        {
+          "id": "EP-8", "title": "Assign endpoints to customers in bulk",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Endpoints are assigned to a customer on the reference installation."}],
+          "refs": ["#8"]
+        },
+        {
+          "id": "EP-9", "title": "Per-endpoint storage quotas",
+          "status": "awaiting_verification", "requires": "production",
+          "notes": "Implemented (migration 004); no test and no recorded quota enforcement in production."
+        }
+      ]
+    },
+    {
+      "id": "restore",
+      "title": "Backup restoration and recovery",
+      "items": [
+        {
+          "id": "RES-1", "title": "Browse a backup and download a file or folder",
+          "status": "complete", "requires": "production",
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/access-control.test.mjs"},
+            {"kind": "production", "date": "2026-11-30", "note": "File browser lists and downloads backup contents on the reference installation."}
+          ],
+          "refs": ["#20"]
+        },
+        {
+          "id": "RES-2", "title": "Restore files back to the endpoint through UrBackup",
+          "status": "awaiting_verification", "requires": "production",
+          "notes": "Calls UrBackup's restore API and is audited; no test and no recorded production restore."
+        },
+        {
+          "id": "RES-3", "title": "Image restores shown in activity history",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Restores from UrBackup's restores table appear in Activities."}],
+          "refs": ["#17"]
+        },
+        {
+          "id": "RES-4", "title": "Bare-metal restore",
+          "status": "partial", "requires": "production",
+          "notes": "St0r gives instructions and links for UrBackup's restore media; the restore itself is run from that media, not driven or tracked by St0r."
+        },
+        {
+          "id": "RES-5", "title": "Approval-gated restore requests with an immutable requester record",
+          "status": "planned", "requires": "test",
+          "refs": ["PR #54"]
+        }
+      ]
+    },
+    {
+      "id": "replication",
+      "title": "Offsite replication",
+      "items": [
+        {
+          "id": "REP-1", "title": "Push replication to a standby server over SSH/rsync with a pinned host key and encrypted credentials",
+          "status": "awaiting_verification", "requires": "production",
+          "notes": "Implemented since v3.2.23. No automated test of a replication run, and no replication target exists on the reference installation.",
+          "refs": ["v3.2.23"]
+        },
+        {
+          "id": "REP-2", "title": "btrfs send/receive replication mode",
+          "status": "partial", "requires": "production",
+          "notes": "Implemented with automatic file-system detection; never tested, automatically or on a real btrfs volume."
+        },
+        {
+          "id": "REP-3", "title": "Replication scheduling, post-backup triggers, run history and lag",
+          "status": "awaiting_verification", "requires": "production",
+          "notes": "Implemented; no recorded runs on a real installation."
+        },
+        {
+          "id": "REP-4", "title": "Replication failure alerts by email and webhook",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/recovery-file-drill.test.mjs"}],
+          "notes": "The shared alert path is exercised by drill tests; no channel is configured on the reference installation."
+        },
+        {
+          "id": "REP-5", "title": "Replication to object storage (S3-compatible)",
+          "status": "deferred", "requires": "production",
+          "notes": "Not started. Pull-based and immutable copies (INT-2, INT-3) come first."
+        }
+      ]
+    },
+    {
+      "id": "verification",
+      "title": "Recovery verification and automated restore testing",
+      "items": [
+        {
+          "id": "DRL-1", "title": "Scheduled canary file-restore drills from the offsite copy",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/recovery-file-drill.test.mjs"}],
+          "notes": "CI restores from a real sshd standby and checks SHA-256. No drill, canary or replication target exists on the reference installation yet.",
+          "refs": ["v3.2.133"]
+        },
+        {
+          "id": "DRL-2", "title": "Isolated Proxmox boot drills of Windows UEFI/GPT image backups",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/recovery-boot-drill.test.mjs"},
+            {"kind": "test", "ref": "backend/tests/recovery-images.test.mjs"}
+          ],
+          "notes": "Tested against a fake Proxmox API with real disk images. Never run on a real Proxmox node; the reference installation's newest C: image is missing its VHD and its 2 TB disk exceeds the default quota.",
+          "refs": ["v3.2.133"]
+        },
+        {
+          "id": "DRL-3", "title": "Simulated drills that never count as verified recovery",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/recovery-sql.test.mjs"}]
+        },
+        {
+          "id": "DRL-4", "title": "Drill cleanup with ownership checks, retry sweeper and restart recovery",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/recovery-boot-drill.test.mjs"}]
+        },
+        {
+          "id": "DRL-5", "title": "Backup, replication and verified recovery kept as three separate statuses",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/recovery-sql.test.mjs"}]
+        },
+        {
+          "id": "DRL-6", "title": "File-restore drills against the primary store, without a replication target",
+          "status": "planned", "requires": "production"
+        },
+        {
+          "id": "DRL-7", "title": "Boot drills for BIOS/MBR, Linux, multi-disk and BitLocker systems",
+          "status": "deferred", "requires": "production",
+          "notes": "Refused at run start today."
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "title": "Storage and retention management",
+      "items": [
+        {
+          "id": "STO-1", "title": "Retention settings with minimum-not-above-maximum validation",
+          "status": "awaiting_verification", "requires": "test",
+          "notes": "Implemented in the settings save path; no automated test covers the refusal yet.",
+          "refs": ["#18", "v3.2.97", "PR #59"]
+        },
+        {
+          "id": "STO-2", "title": "Disk guard: warn, then pause backups before the volume fills, and resume after cleanup",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Disk guard events are recorded on the reference installation."}],
+          "refs": ["#18", "v3.2.97"]
+        },
+        {
+          "id": "STO-3", "title": "Storage use per endpoint and per customer",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Storage figures shown on the reference installation."}]
+        },
+        {
+          "id": "STO-4", "title": "Reclaim space and prune orphaned backup folders",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/privilege-separation.test.mjs"}],
+          "notes": "Helper argument checks are tested; reclaim results are not."
+        },
+        {
+          "id": "STO-5", "title": "Backup and restore of St0r's own database from the panel",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/request-parsing.test.mjs"}],
+          "notes": "Upload handling is tested; a full restore from a St0r database backup has not been verified."
+        }
+      ]
+    },
+    {
+      "id": "integrity",
+      "title": "Backup integrity and ransomware resilience",
+      "items": [
+        {
+          "id": "INT-1", "title": "Show UrBackup's stored-backup integrity checks in St0r",
+          "status": "planned", "requires": "production",
+          "notes": "St0r does not verify stored backups itself. Only drills (DRL-1, DRL-2) check restored data."
+        },
+        {
+          "id": "INT-2", "title": "Immutable (WORM) backup copies",
+          "status": "planned", "requires": "production",
+          "notes": "No immutability exists today."
+        },
+        {
+          "id": "INT-3", "title": "Pull-based, append-only offsite copy with snapshot retention on the standby",
+          "status": "planned", "requires": "production",
+          "notes": "Today the primary pushes, so a compromised primary can delete or overwrite the offsite copy."
+        },
+        {
+          "id": "INT-4", "title": "Alert on abnormal change volume between backups (possible ransomware)",
+          "status": "planned", "requires": "production"
+        },
+        {
+          "id": "INT-5", "title": "Destructive actions run only through a root-owned helper with argument checks",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/privilege-separation.test.mjs"}],
+          "refs": ["v3.2.133"]
+        }
+      ]
+    },
+    {
+      "id": "alerts",
+      "title": "Alerts and notifications",
+      "items": [
+        {
+          "id": "ALR-1", "title": "Alert rules saved and evaluated (backup failure, offline, low storage, old backup)",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/alert-rules.test.mjs"}],
+          "refs": ["#13", "#27", "v3.2.134"]
+        },
+        {
+          "id": "ALR-2", "title": "Alert delivery by email",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/mail-recipients.test.mjs"}],
+          "notes": "Recipient handling is tested; sending real mail since the nodemailer 10 upgrade has not been verified."
+        },
+        {
+          "id": "ALR-3", "title": "Alert delivery by Pushover",
+          "status": "awaiting_verification", "requires": "production"
+        },
+        {
+          "id": "ALR-4", "title": "Signed webhooks and an event feed for integrations",
+          "status": "planned", "requires": "test",
+          "refs": ["PR #54"]
+        }
+      ]
+    },
+    {
+      "id": "reporting",
+      "title": "Customer reporting",
+      "items": [
+        {
+          "id": "RPT-1", "title": "Customers with customer-scoped user accounts",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/access-control.test.mjs"}],
+          "refs": ["#21"]
+        },
+        {
+          "id": "RPT-2", "title": "Backup report with CSV export and a printable PDF view",
+          "status": "awaiting_verification", "requires": "production",
+          "notes": "Built in the browser; no test."
+        },
+        {
+          "id": "RPT-3", "title": "Customer recovery report separating real restores from simulations",
+          "status": "awaiting_verification", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/recovery-sql.test.mjs"}],
+          "notes": "Has nothing real to report until DRL-1 or DRL-2 runs in production."
+        },
+        {
+          "id": "RPT-4", "title": "Scheduled customer reports by email",
+          "status": "planned", "requires": "production"
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "title": "Security and access control",
+      "items": [
+        {
+          "id": "SEC-1", "title": "HttpOnly session cookie, revoked on password change, no tokens in URLs",
+          "status": "complete", "requires": "test",
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/session-revocation.test.mjs"},
+            {"kind": "test", "ref": "backend/tests/auth-hardening.test.mjs"}
+          ]
+        },
+        {
+          "id": "SEC-2", "title": "Generated first-run admin password with a forced change",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/auth-hardening.test.mjs"}],
+          "refs": ["#4", "v3.2.130"]
+        },
+        {
+          "id": "SEC-3", "title": "TOTP two-factor authentication",
+          "status": "awaiting_verification", "requires": "production",
+          "notes": "Fixed in v3.2.145 (#60); no automated test, and the reporter has not confirmed.",
+          "refs": ["#60", "PR #61"]
+        },
+        {
+          "id": "SEC-4", "title": "St0r runs as its own `st0r` account; root actions only through a sudo-restricted helper",
+          "status": "complete", "requires": "production",
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/privilege-separation.test.mjs"},
+            {"kind": "production", "date": "2026-11-10", "note": "Reference installation migrated to the st0r account."}
+          ],
+          "refs": ["v3.2.133"]
+        },
+        {
+          "id": "SEC-5", "title": "Request parsing hardened against malformed, compressed and oversized bodies",
+          "status": "complete", "requires": "test",
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/request-parsing.test.mjs"},
+            {"kind": "test", "ref": "agent/tests/security.test.mjs"}
+          ]
+        },
+        {
+          "id": "SEC-6", "title": "Stop logging UrBackup session ids, salts and password-derived hashes",
+          "status": "planned", "requires": "test",
+          "notes": "`services/urbackup.ts` still logs them at info level.",
+          "refs": ["PR #54"]
+        },
+        {
+          "id": "SEC-7", "title": "Restrict alert rules, settings and system metrics to administrators",
+          "status": "planned", "requires": "test",
+          "notes": "Readable by any signed-in user today.",
+          "refs": ["PR #54"]
+        },
+        {
+          "id": "SEC-8", "title": "HTTPS and locked CORS by default",
+          "status": "partial", "requires": "production",
+          "notes": "`install.sh --domain` sets up Let's Encrypt and CORS_LOCK=true locks origins, but both are opt-in; the default install serves plain HTTP."
+        },
+        {
+          "id": "SEC-9", "title": "Persistent, queryable audit log",
+          "status": "partial", "requires": "test",
+          "notes": "Downloads, restores and exports write `[audit]` lines to the service journal only; the `audit_logs` table is unused and starting a backup is not audited."
+        },
+        {
+          "id": "SEC-10", "title": "Dependency audit gate with expiring, scoped exceptions",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": ".github/scripts/audit-gate.test.mjs"}]
+        }
+      ]
+    },
+    {
+      "id": "integrations",
+      "title": "Clientst0r and Rem0te integrations",
+      "items": [
+        {
+          "id": "INTG-1", "title": "Hashed, scoped and revocable integration tokens",
+          "status": "planned", "requires": "test",
+          "refs": ["PR #54"]
+        },
+        {
+          "id": "INTG-2", "title": "Versioned read-only `/api/v1` with an OpenAPI description",
+          "status": "planned", "requires": "test",
+          "refs": ["PR #54"]
+        },
+        {
+          "id": "INTG-3", "title": "Push backup status to Rem0te (st0r-push-contract v1)",
+          "status": "planned", "requires": "production",
+          "notes": "Rem0te accepts the push contract; St0r has no sender yet. Must keep completion, integrity and restore drills as separate facts."
+        },
+        {
+          "id": "INTG-4", "title": "Backup status in Clientst0r's customer and device views",
+          "status": "planned", "requires": "production",
+          "notes": "Needs INTG-1 and INTG-2."
+        }
+      ]
+    },
+    {
+      "id": "install",
+      "title": "Installation and upgrades",
+      "items": [
+        {
+          "id": "INS-1", "title": "One-command installer for Ubuntu and Debian",
+          "status": "complete", "requires": "production",
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/release-scripts.test.mjs"},
+            {"kind": "production", "date": "2026-11-10", "note": "Reference installation re-run through install.sh."}
+          ],
+          "refs": ["#1", "#4", "#10"]
+        },
+        {
+          "id": "INS-2", "title": "Signed releases; installer and updater refuse unsigned or mismatched assets",
+          "status": "complete", "requires": "production",
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/release-scripts.test.mjs"},
+            {"kind": "production", "date": "2026-11-26", "note": "v3.2.148 installed through the signed in-panel update."}
+          ],
+          "refs": ["v3.2.130"]
+        },
+        {
+          "id": "INS-3", "title": "In-panel update with backup, database migrations and automatic rollback",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-26", "note": "Update to v3.2.148 applied migration 011 and completed."}],
+          "refs": ["v3.2.106", "v3.2.119"]
+        },
+        {
+          "id": "INS-4", "title": "Offline or air-gapped installation (container image or standalone build)",
+          "status": "deferred", "requires": "production",
+          "notes": "A community Docker packaging exists outside this repository.",
+          "refs": ["#23"]
+        },
+        {
+          "id": "INS-5", "title": "Installer support for non-apt distributions",
+          "status": "deferred", "requires": "production"
+        }
+      ]
+    },
+    {
+      "id": "ui",
+      "title": "User interface and experience",
+      "items": [
+        {
+          "id": "UX-1", "title": "Dashboard with endpoint status, jobs, storage, replication and server health",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Dashboard in use on the reference installation."}],
+          "refs": ["PR #70"]
+        },
+        {
+          "id": "UX-2", "title": "Light and dark themes",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Both themes in use; captured in docs/screenshots.md."}]
+        },
+        {
+          "id": "UX-3", "title": "Settings grouped in tabs with UrBackup defaults and inherited values shown",
+          "status": "complete", "requires": "production",
+          "evidence": [{"kind": "production", "date": "2026-11-21", "note": "Endpoint and group settings show inherited values on the reference installation."}],
+          "refs": ["#2", "#57"]
+        },
+        {
+          "id": "UX-4", "title": "Inline feedback instead of browser alert and confirm dialogs",
+          "status": "partial", "requires": "production",
+          "notes": "Done on the pages that broke behind HTTPS; not audited across every page."
+        },
+        {
+          "id": "UX-5", "title": "Accessibility review (keyboard, contrast, screen readers)",
+          "status": "planned", "requires": "test"
+        }
+      ]
+    },
+    {
+      "id": "testing",
+      "title": "Testing and production readiness",
+      "items": [
+        {
+          "id": "TST-1", "title": "CI builds backend, agent and frontend, lints, and runs every test suite",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": ".github/workflows/ci.yml"}]
+        },
+        {
+          "id": "TST-2", "title": "Development status and roadmap reconciliation checked on every push",
+          "status": "complete", "requires": "test",
+          "evidence": [
+            {"kind": "test", "ref": "scripts/dev-status.test.mjs"},
+            {"kind": "test", "ref": ".github/workflows/dev-status.yml"}
+          ]
+        },
+        {
+          "id": "TST-3", "title": "MariaDB-backed tests running in CI",
+          "status": "partial", "requires": "test",
+          "notes": "The SQL store tests skip on GitHub's runner, which ships MySQL; they run only on a machine with MariaDB."
+        },
+        {
+          "id": "TST-4", "title": "Frontend tests beyond the API client (components, end-to-end)",
+          "status": "partial", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "frontend/tests/api-client.test.mjs"}],
+          "notes": "Only the API client is tested."
+        },
+        {
+          "id": "TST-5", "title": "End-to-end test against a real UrBackup server and client in CI",
+          "status": "planned", "requires": "test"
+        }
+      ]
+    }
+  ]
+}
