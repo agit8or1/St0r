@@ -9,10 +9,10 @@ only **Complete** means implemented *and* verified.
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: 43.9% complete, 40 of 91 roadmap items verified complete; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: 46.1% complete, 42 of 91 roadmap items verified complete; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**43.9% complete**: 40 of 91 items verified complete. Complete **40** · Awaiting verification **20** · Partial **8** · In progress **0** · Planned **18** · Blocked **0** · Deferred **5**.
+**46.1% complete**: 42 of 91 items verified complete. Complete **42** · Awaiting verification **20** · Partial **8** · In progress **0** · Planned **16** · Blocked **0** · Deferred **5**.
 
 ## What St0r can and cannot do today
 
@@ -65,7 +65,7 @@ whether its offsite copy exists, and neither says the data can be restored.
 | [Backup integrity and ransomware resilience](#integrity) | 1 | 5 | 20% |
 | [Alerts and notifications](#alerts) | 1 | 4 | 25% |
 | [Customer reporting](#reporting) | 1 | 4 | 25% |
-| [Security and access control](#security) | 5 | 10 | 50% |
+| [Security and access control](#security) | 7 | 10 | 70% |
 | [Clientst0r and Rem0te integrations](#integrations) | 0 | 4 | 0% |
 | [Installation and upgrades](#install) | 3 | 5 | 60% |
 | [User interface and experience](#ui) | 3 | 5 | 60% |
@@ -236,7 +236,7 @@ whether its offsite copy exists, and neither says the data can be restored.
 
 ## Security and access control
 
-5 of 10 complete (50%).
+7 of 10 complete (70%).
 
 | ID | Item | Status | Verification and notes |
 |---|---|---|---|
@@ -245,8 +245,8 @@ whether its offsite copy exists, and neither says the data can be restored.
 | SEC-3 | TOTP two-factor authentication | Awaiting verification | No verification recorded. · Fixed in v3.2.145 (#60); no automated test, and the reporter has not confirmed. · [#60](https://github.com/agit8or1/St0r/issues/60), [PR #61](https://github.com/agit8or1/St0r/pull/61) |
 | SEC-4 | St0r runs as its own `st0r` account; root actions only through a sudo-restricted helper | Complete | Test: [`backend/tests/privilege-separation.test.mjs`](backend/tests/privilege-separation.test.mjs) · Reference installation, 2026-11-10: Reference installation migrated to the st0r account. · [v3.2.133](https://github.com/agit8or1/St0r/releases/tag/v3.2.133) |
 | SEC-5 | Request parsing hardened against malformed, compressed and oversized bodies | Complete | Test: [`backend/tests/request-parsing.test.mjs`](backend/tests/request-parsing.test.mjs) · Test: [`agent/tests/security.test.mjs`](agent/tests/security.test.mjs) |
-| SEC-6 | Stop logging UrBackup session ids, salts and password-derived hashes | Planned | `services/urbackup.ts` still logs them at info level. · [PR #54](https://github.com/agit8or1/St0r/pull/54) |
-| SEC-7 | Restrict alert rules, settings and system metrics to administrators | Planned | Readable by any signed-in user today. · [PR #54](https://github.com/agit8or1/St0r/pull/54) |
+| SEC-6 | Stop logging UrBackup session ids, salts and password-derived hashes | Complete | Test: [`backend/tests/log-redaction.test.mjs`](backend/tests/log-redaction.test.mjs) · The logger masks session ids, salts, nonces, password hashes and client auth keys on every line. The UrBackup client no longer logs them, and its request and response dumps are debug-level. · [PR #54](https://github.com/agit8or1/St0r/pull/54) |
+| SEC-7 | Restrict alert rules, settings and system metrics to administrators | Complete | Test: [`backend/tests/admin-routes.test.mjs`](backend/tests/admin-routes.test.mjs) · `GET /api/alerts/rules`, `/api/settings` and `/api/system-update/metrics` answer 403 to non-administrators; the Alerts page and Dashboard no longer request them for other accounts. · [PR #54](https://github.com/agit8or1/St0r/pull/54) |
 | SEC-8 | HTTPS and locked CORS by default | Partial | No verification recorded. · `install.sh --domain` sets up Let's Encrypt and CORS_LOCK=true locks origins, but both are opt-in; the default install serves plain HTTP. |
 | SEC-9 | Persistent, queryable audit log | Partial | No verification recorded. · Downloads, restores and exports write `[audit]` lines to the service journal only; the `audit_logs` table is unused and starting a backup is not audited. |
 | SEC-10 | Dependency audit gate with expiring, scoped exceptions | Complete | Test: [`.github/scripts/audit-gate.test.mjs`](.github/scripts/audit-gate.test.mjs) |

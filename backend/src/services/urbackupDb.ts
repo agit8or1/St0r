@@ -867,7 +867,7 @@ export class UrBackupDbService {
         [clientId, JSON.stringify(origSettings)]
       );
 
-      logger.info(`Client ${clientName} added with ID ${clientId}, authkey: ${authkey}, internet settings configured`);
+      logger.info(`Client ${clientName} added with ID ${clientId}, internet settings configured`);
 
       return {
         clientId: clientId,
@@ -975,7 +975,7 @@ export class UrBackupDbService {
           )
         ).join('');
 
-        logger.info(`Generated new authkey for client ${clientId}: ${authkey}`);
+        logger.info(`Generated new authkey for client ${clientId}`);
         return authkey;
       }
 

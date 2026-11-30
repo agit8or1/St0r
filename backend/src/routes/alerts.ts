@@ -9,7 +9,8 @@ import {
 const router = Router();
 router.use(authenticate);
 
-router.get('/rules', async (_req: AuthRequest, res: Response) => {
+// Rules carry thresholds and notification channels: administrators only (SEC-7).
+router.get('/rules', requireAdmin, async (_req: AuthRequest, res: Response) => {
   try {
     res.json(await getAlertRules());
   } catch (err) {

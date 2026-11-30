@@ -14,8 +14,8 @@ const router = Router();
 // If the cookie has expired, the user will need to log in again.
 router.use(authenticate);
 
-// System resource metrics (CPU, memory, network)
-router.get('/metrics', getSystemMetrics);
+// System resource metrics (CPU, memory, network): administrators only (SEC-7)
+router.get('/metrics', requireAdmin, getSystemMetrics);
 
 // Trigger system update
 router.post('/update', requireAdmin, triggerUpdate);

@@ -14,6 +14,7 @@ import { Tooltip } from '../components/Tooltip';
 import { api } from '../services/api';
 import type { Client, Activity, ReplicationTargetStatus, SystemMetrics } from '../types';
 import { formatBytes, formatTimeAgo } from '../utils/format';
+import { useAuth } from '../hooks/useAuth';
 
 function Gauge({ pct, label, sublabel, color }: { pct: number; label: string; sublabel: string; color: string }) {
   const r = 34;
@@ -40,6 +41,7 @@ function Gauge({ pct, label, sublabel, color }: { pct: number; label: string; su
 
 export function Dashboard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,6 +56,16 @@ export function Dashboard() {
     const interval = setInterval(loadData, 30000);
     return () => clearInterval(interval);
   }, []);
+
+  // Server metrics are administrator-only (SEC-7); other accounts don't request them.
+  const isAdmin = !!user?.isAdmin;
+  useEffect(() => {
+    if (!isAdmin) return;
+    const load = () => { api.getSystemMetrics().then(setMetrics).catch(() => {}); };
+    load();
+    const interval = setInterval(load, 30000);
+    return () => clearInterval(interval);
+  }, [isAdmin]);
 
   const loadData = async () => {
     // Load fast data first so the dashboard renders immediately
@@ -83,7 +95,6 @@ export function Dashboard() {
     // Load slow data in background — updates cards when ready
     api.getTotalStorage().then(s => setDiskUsage({ used: s.used, available: s.available })).catch(() => {});
     api.getReplicationStatus().then(setReplStatuses).catch(() => {});
-    api.getSystemMetrics().then(setMetrics).catch(() => {});
   };
 
   if (loading) {

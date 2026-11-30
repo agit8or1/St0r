@@ -36,9 +36,10 @@ export function Alerts() {
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    loadRules();
+    // Alert rules are administrator-only (SEC-7); other accounts see the active alerts.
+    if (isAdmin) loadRules();
     loadActiveAlerts();
-  }, []);
+  }, [isAdmin]);
 
   const loadRules = async () => {
     try {
@@ -240,7 +241,8 @@ export function Alerts() {
           )}
         </div>
 
-        {/* Alert Rules */}
+        {/* Alert Rules (administrators only) */}
+        {isAdmin && (
         <div className="card">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
@@ -337,6 +339,7 @@ export function Alerts() {
             ))}
           </div>
         </div>
+        )}
 
         {/* Acknowledged Alerts */}
         {activeAlerts.filter(a => a.acknowledged).length > 0 && (

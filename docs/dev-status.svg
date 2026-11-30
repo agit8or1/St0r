@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="742" viewBox="0 0 880 742" role="img" aria-labelledby="title desc">
-<title id="title">St0r development status</title><desc id="desc">St0r: 43.9% complete, 40 of 91 roadmap items verified complete. Complete 40, Awaiting verification 20, Partial 8, In progress 0, Planned 18, Blocked 0, Deferred 5. Successful backups: Verified in production. Successful offsite replication: Implemented, not yet verified on a real installation. Verified recovery: Implemented, not yet verified on a real installation. Immutable backups: Not available.</desc>
+<title id="title">St0r development status</title><desc id="desc">St0r: 46.1% complete, 42 of 91 roadmap items verified complete. Complete 42, Awaiting verification 20, Partial 8, In progress 0, Planned 16, Blocked 0, Deferred 5. Successful backups: Verified in production. Successful offsite replication: Implemented, not yet verified on a real installation. Verified recovery: Implemented, not yet verified on a real installation. Immutable backups: Not available.</desc>
 <style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}</style>
 <rect x="0.5" y="0.5" width="879" height="741" rx="8" fill="#ffffff" stroke="#d0d7de"/>
 <text x="24" y="38" font-size="18" font-weight="600" fill="#1f2328">St0r development status</text>
 <text x="856" y="38" font-size="13" text-anchor="end" fill="#59636e">roadmap as of 2026-11-30</text>
-<text x="24" y="80" font-size="30" font-weight="700" fill="#1f2328">43.9%</text>
-<text x="142" y="78" font-size="14" fill="#59636e">40 of 91 roadmap items verified complete</text>
+<text x="24" y="80" font-size="30" font-weight="700" fill="#1f2328">46.1%</text>
+<text x="142" y="78" font-size="14" fill="#59636e">42 of 91 roadmap items verified complete</text>
 <rect x="24" y="94" width="832" height="14" rx="3" fill="#eef1f4"/>
-<rect x="24" y="94" width="365.7" height="14" fill="#008300"><title>Complete: 40</title></rect>
-<rect x="389.7" y="94" width="182.9" height="14" fill="#1baf7a"><title>Awaiting verification: 20</title></rect>
-<rect x="572.6" y="94" width="73.1" height="14" fill="#6250d6"><title>Partial: 8</title></rect>
-<rect x="645.7" y="94" width="164.6" height="14" fill="#a3abb5"><title>Planned: 18</title></rect>
+<rect x="24" y="94" width="384" height="14" fill="#008300"><title>Complete: 42</title></rect>
+<rect x="408" y="94" width="182.9" height="14" fill="#1baf7a"><title>Awaiting verification: 20</title></rect>
+<rect x="590.9" y="94" width="73.1" height="14" fill="#6250d6"><title>Partial: 8</title></rect>
+<rect x="664" y="94" width="146.3" height="14" fill="#a3abb5"><title>Planned: 16</title></rect>
 <rect x="810.3" y="94" width="45.7" height="14" fill="#d4d9df"><title>Deferred: 5</title></rect>
 <rect x="24" y="124" width="10" height="10" rx="2" fill="#008300"/>
-<text x="40" y="134" font-size="13" fill="#1f2328">Complete <tspan font-weight="600">40</tspan></text>
+<text x="40" y="134" font-size="13" fill="#1f2328">Complete <tspan font-weight="600">42</tspan></text>
 <rect x="232" y="124" width="10" height="10" rx="2" fill="#1baf7a"/>
 <text x="248" y="134" font-size="13" fill="#1f2328">Awaiting verification <tspan font-weight="600">20</tspan></text>
 <rect x="440" y="124" width="10" height="10" rx="2" fill="#6250d6"/>
@@ -21,7 +21,7 @@
 <rect x="648" y="124" width="10" height="10" rx="2" fill="#eda100"/>
 <text x="664" y="134" font-size="13" fill="#1f2328">In progress <tspan font-weight="600">0</tspan></text>
 <rect x="24" y="146" width="10" height="10" rx="2" fill="#a3abb5"/>
-<text x="40" y="156" font-size="13" fill="#1f2328">Planned <tspan font-weight="600">18</tspan></text>
+<text x="40" y="156" font-size="13" fill="#1f2328">Planned <tspan font-weight="600">16</tspan></text>
 <rect x="232" y="146" width="10" height="10" rx="2" fill="#e34948"/>
 <text x="248" y="156" font-size="13" fill="#1f2328">Blocked <tspan font-weight="600">0</tspan></text>
 <rect x="440" y="146" width="10" height="10" rx="2" fill="#d4d9df"/>
@@ -108,11 +108,10 @@
 <text x="856" y="595" font-size="12" text-anchor="end" fill="#1f2328">1/4 · <tspan font-weight="600">25%</tspan></text>
 <text x="24" y="619" font-size="12" fill="#1f2328">Security and access control</text>
 <rect x="350" y="610" width="410" height="10" rx="2" fill="#eef1f4"/>
-<rect x="350" y="610" width="205" height="10" fill="#008300"><title>Complete: 5</title></rect>
-<rect x="555" y="610" width="41" height="10" fill="#1baf7a"><title>Awaiting verification: 1</title></rect>
-<rect x="596" y="610" width="82" height="10" fill="#6250d6"><title>Partial: 2</title></rect>
-<rect x="678" y="610" width="82" height="10" fill="#a3abb5"><title>Planned: 2</title></rect>
-<text x="856" y="619" font-size="12" text-anchor="end" fill="#1f2328">5/10 · <tspan font-weight="600">50%</tspan></text>
+<rect x="350" y="610" width="287" height="10" fill="#008300"><title>Complete: 7</title></rect>
+<rect x="637" y="610" width="41" height="10" fill="#1baf7a"><title>Awaiting verification: 1</title></rect>
+<rect x="678" y="610" width="82" height="10" fill="#6250d6"><title>Partial: 2</title></rect>
+<text x="856" y="619" font-size="12" text-anchor="end" fill="#1f2328">7/10 · <tspan font-weight="600">70%</tspan></text>
 <text x="24" y="643" font-size="12" fill="#1f2328">Clientst0r and Rem0te integrations</text>
 <rect x="350" y="634" width="410" height="10" rx="2" fill="#eef1f4"/>
 <rect x="350" y="634" width="410" height="10" fill="#a3abb5"><title>Planned: 4</title></rect>
