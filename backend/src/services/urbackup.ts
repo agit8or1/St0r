@@ -43,14 +43,14 @@ export class UrBackupService {
   private async login(): Promise<string> {
     // Check if we have a cached valid session
     if (this.sessionId && this.sessionExpiry && Date.now() < this.sessionExpiry) {
-      logger.info(`[UrBackup API] Using cached session: ${this.sessionId}`);
+      logger.debug('[UrBackup API] Using cached session');
       return this.sessionId;
     }
 
     try {
       const crypto = await import('crypto');
 
-      logger.info(`[UrBackup API] Step 1: Getting salt from UrBackup server`);
+      logger.debug(`[UrBackup API] Step 1: Getting salt from UrBackup server`);
 
       // Step 1: Get salt and session (with retry for error 3)
       let saltData: any = null;
@@ -92,16 +92,16 @@ export class UrBackupService {
         throw new Error('Failed to get salt/session from UrBackup server');
       }
 
-      logger.info(`[UrBackup API] Salt response: ${JSON.stringify(saltData)}`);
+      logger.debug(`[UrBackup API] Salt response received (${saltData.noPassword ? 'no-password mode' : 'password mode'})`);
 
       // No-password mode: salt endpoint returned ses but no salt.
       // Use simple GET login with the configured password (may be empty).
       if (saltData.noPassword) {
-        logger.info(`[UrBackup API] No-password mode — using simple GET login`);
+        logger.debug(`[UrBackup API] No-password mode — using simple GET login`);
         const loginUrl = `${URBACKUP_API_URL}?a=login&username=${encodeURIComponent(URBACKUP_USERNAME)}&password=${encodeURIComponent(URBACKUP_PASSWORD)}`;
         const loginResponse = await fetch(loginUrl);
         const loginData: any = JSON.parse(await loginResponse.text());
-        logger.info(`[UrBackup API] Simple login response: ${JSON.stringify(loginData)}`);
+        logger.debug(`[UrBackup API] Simple login ${loginData.success ? 'succeeded' : `failed (error ${loginData.error})`}`);
         if (!loginData.success) {
           // Salt endpoint reported no-password mode, but login was still rejected.
           // Most commonly this means the account actually has a password set —
@@ -113,11 +113,9 @@ export class UrBackupService {
         }
         this.sessionId = loginData.session || saltData.ses;
         this.sessionExpiry = Date.now() + (10 * 60 * 1000);
-        logger.info(`[UrBackup API] ✓ Authenticated (no-password mode)! Session: ${this.sessionId}`);
+        logger.info('[UrBackup API] Authenticated (no-password mode)');
         return this.sessionId;
       }
-
-      logger.info(`[UrBackup API] Got salt: ${saltData.salt}, session: ${saltData.ses}`);
 
       // Password mode was detected (salt present) but St0r has no password configured.
       // Fail early with an actionable message instead of computing a hash of the empty
@@ -140,7 +138,6 @@ export class UrBackupService {
         const md5Binary = crypto.createHash('md5')
           .update(saltData.salt + URBACKUP_PASSWORD)
           .digest();  // Keep as binary Buffer
-        logger.info(`[UrBackup API] MD5(salt+password): ${md5Binary.toString('hex')}`);
 
         // Step 2b: PBKDF2(md5_binary, salt, rounds) to get password_md5
         const pbkdf2Hash = crypto.pbkdf2Sync(
@@ -150,13 +147,11 @@ export class UrBackupService {
           32,
           'sha256'
         ).toString('hex').toLowerCase();
-        logger.info(`[UrBackup API] PBKDF2 hash (password_md5): ${pbkdf2Hash}`);
 
         // Step 2c: MD5(rnd + password_md5) - This is the key step!
         finalPassword = crypto.createHash('md5')
           .update(saltData.rnd + pbkdf2Hash)
           .digest('hex').toLowerCase();
-        logger.info(`[UrBackup API] Final password MD5(rnd + password_md5): ${finalPassword}`);
       } else {
         // Use MD5 for older UrBackup versions (no PBKDF2)
         logger.info(`[UrBackup API] Using session-based auth with MD5 only`);
@@ -170,7 +165,7 @@ export class UrBackupService {
           .digest('hex').toLowerCase();
       }
 
-      logger.info(`[UrBackup API] Step 3: Logging in with session-based auth`);
+      logger.debug(`[UrBackup API] Step 3: Logging in with session-based auth`);
 
       // Step 3: Login with hashed password (NO plainpw flag for session-based auth)
       const loginResponse = await fetch(`${URBACKUP_API_URL}?a=login`, {
@@ -183,10 +178,8 @@ export class UrBackupService {
       });
 
       const loginText = await loginResponse.text();
-      logger.info(`[UrBackup API] Login response text: ${loginText}`);
 
       const loginData: any = JSON.parse(loginText);
-      logger.info(`[UrBackup API] Login response parsed:`, JSON.stringify(loginData));
 
       // A successful session-based login returns either success:true or a fresh
       // authenticated `session`. UrBackup rejects bad credentials with error 2
@@ -212,7 +205,7 @@ export class UrBackupService {
       this.sessionId = loginData.session || saltData.ses;
       this.sessionExpiry = Date.now() + (30 * 60 * 1000); // 30 minute expiry
 
-      logger.info(`[UrBackup API] ✓ Authenticated successfully! Session: ${this.sessionId}`);
+      logger.info('[UrBackup API] Authenticated');
       return this.sessionId;
     } catch (error: any) {
       logger.error('[UrBackup API] Failed to login to UrBackup server:', error);
@@ -287,7 +280,7 @@ export class UrBackupService {
    * Make an authenticated API call to UrBackup
    */
   private async apiCall(action: string, params: Record<string, any> = {}): Promise<any> {
-    logger.info(`[UrBackup API] ==> apiCall: action='${action}', params=`, JSON.stringify(params));
+    logger.debug(`[UrBackup API] ==> apiCall: action='${action}', params=`, JSON.stringify(params));
 
     // Actions that REQUIRE a session - always get session first
     const requiresSession = ['start_backup', 'stop_backup', 'start_incr_file_backup', 'start_full_file_backup',
@@ -299,7 +292,7 @@ export class UrBackupService {
 
     if (requiresSession.includes(action)) {
       // Get session first for actions that require it
-      logger.info(`[UrBackup API] Action '${action}' requires session - getting session first`);
+      logger.debug(`[UrBackup API] Action '${action}' requires session - getting session first`);
       const session = await this.login();
       sessionForUrl = session;
       queryParams = new URLSearchParams({
@@ -321,8 +314,8 @@ export class UrBackupService {
         : `${URBACKUP_API_URL}?a=${action}`;
       const body = queryParams.toString();
 
-      logger.info(`[UrBackup API] POST ${url}`);
-      logger.info(`[UrBackup API] Body: ${body}`);
+      logger.debug(`[UrBackup API] POST ${url}`);
+      logger.debug(`[UrBackup API] Body: ${body}`);
 
       // UrBackup API requires POST requests, not GET!
       let response = await fetch(url, {
@@ -334,18 +327,18 @@ export class UrBackupService {
         body: body
       });
 
-      logger.info(`[UrBackup API] Response: ${response.status} ${response.statusText}`);
+      logger.debug(`[UrBackup API] Response: ${response.status} ${response.statusText}`);
 
       // Get response text first to check if it's empty
       const responseText = await response.text();
-      logger.info(`[UrBackup API] Response body: '${responseText}' (${responseText.length} bytes)`);
+      logger.debug(`[UrBackup API] Response body: '${responseText}' (${responseText.length} bytes)`);
 
       let result: any;
 
       try {
         // Try to parse as JSON
         result = responseText ? JSON.parse(responseText) : {};
-        logger.info(`[UrBackup API] Parsed result:`, JSON.stringify(result));
+        logger.debug(`[UrBackup API] Parsed result:`, JSON.stringify(result));
       } catch (parseError) {
         logger.warn(`[UrBackup API] JSON parse error: ${parseError}`);
         // If parsing fails and status is 200, treat as success
@@ -371,7 +364,7 @@ export class UrBackupService {
         });
         const retryText = await retryResp.text();
         result = retryText ? JSON.parse(retryText) : {};
-        logger.info(`[UrBackup API] Re-auth retry result:`, JSON.stringify(result));
+        logger.debug(`[UrBackup API] Re-auth retry result:`, JSON.stringify(result));
       }
 
       // If we get an error AND we didn't already use a session, try with session
@@ -379,7 +372,7 @@ export class UrBackupService {
         logger.warn(`[UrBackup API] Got error response, trying with session...`);
         try{
           const session = await this.login();
-          logger.info(`[UrBackup API] Retrying with session: ${session}`);
+          logger.debug('[UrBackup API] Retrying with a session');
 
           queryParams = new URLSearchParams({
             ...params,
@@ -390,8 +383,8 @@ export class UrBackupService {
           const retryUrl = `${URBACKUP_API_URL}?a=${action}&ses=${session}`;
           const retryBody = queryParams.toString();
 
-          logger.info(`[UrBackup API] Retry POST ${retryUrl}`);
-          logger.info(`[UrBackup API] Retry Body: ${retryBody}`);
+          logger.debug(`[UrBackup API] Retry POST ${retryUrl}`);
+          logger.debug(`[UrBackup API] Retry Body: ${retryBody}`);
 
           response = await fetch(retryUrl, {
             method: 'POST',
@@ -402,14 +395,14 @@ export class UrBackupService {
             body: retryBody
           });
 
-          logger.info(`[UrBackup API] Retry Response: ${response.status} ${response.statusText}`);
+          logger.debug(`[UrBackup API] Retry Response: ${response.status} ${response.statusText}`);
 
           const authResponseText = await response.text();
-          logger.info(`[UrBackup API] Retry Response body: '${authResponseText}' (${authResponseText.length} bytes)`);
+          logger.debug(`[UrBackup API] Retry Response body: '${authResponseText}' (${authResponseText.length} bytes)`);
 
           try {
             result = authResponseText ? JSON.parse(authResponseText) : {};
-            logger.info(`[UrBackup API] Retry Parsed result:`, JSON.stringify(result));
+            logger.debug(`[UrBackup API] Retry Parsed result:`, JSON.stringify(result));
           } catch (parseError) {
             logger.warn(`[UrBackup API] Retry JSON parse error: ${parseError}`);
             if (response.status === 200 || response.status === 204) {
@@ -435,7 +428,7 @@ export class UrBackupService {
         return { success: true };
       }
 
-      logger.info(`[UrBackup API] <== Returning result:`, JSON.stringify(result));
+      logger.debug(`[UrBackup API] <== Returning result:`, JSON.stringify(result));
       return result;
     } catch (error) {
       logger.error(`API call failed for action ${action}:`, error);

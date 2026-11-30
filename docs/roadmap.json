@@ -500,14 +500,16 @@
         },
         {
           "id": "SEC-6", "title": "Stop logging UrBackup session ids, salts and password-derived hashes",
-          "status": "planned", "requires": "test",
-          "notes": "`services/urbackup.ts` still logs them at info level.",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/log-redaction.test.mjs"}],
+          "notes": "The logger masks session ids, salts, nonces, password hashes and client auth keys on every line. The UrBackup client no longer logs them, and its request and response dumps are debug-level.",
           "refs": ["PR #54"]
         },
         {
           "id": "SEC-7", "title": "Restrict alert rules, settings and system metrics to administrators",
-          "status": "planned", "requires": "test",
-          "notes": "Readable by any signed-in user today.",
+          "status": "complete", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/admin-routes.test.mjs"}],
+          "notes": "`GET /api/alerts/rules`, `/api/settings` and `/api/system-update/metrics` answer 403 to non-administrators; the Alerts page and Dashboard no longer request them for other accounts.",
           "refs": ["PR #54"]
         },
         {

@@ -8,7 +8,7 @@ const router = Router();
 router.use(authenticate);
 
 // Get settings
-router.get('/', getSettings);
+router.get('/', requireAdmin, getSettings);
 
 // Update settings (admin only)
 router.put('/', requireAdmin, updateSettings);

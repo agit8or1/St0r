@@ -60,11 +60,13 @@ You will receive a response within 5 business days. If confirmed, a fix will be 
 - Role-based: `admin` (full access) and standard users (read-only by default)
 - Admin-only endpoints checked server-side on every request
 - Non-admin users are limited to the endpoints of the customers they are assigned to; with no assignment they see nothing
+- Server configuration is administrator-only, including reads: St0r settings, alert rules and server metrics
 
 ### Audit Logging
 - File and folder downloads, image exports, file restores and database backup downloads/restores are logged with the user, source IP and what was accessed
 - Lines are prefixed `[audit]`: `journalctl -u urbackup-gui | grep '\[audit\]'`
 - UrBackup-level operations proxied through the authenticated backend — never exposed directly
+- The service log never contains UrBackup session ids, login salts, password hashes or client auth keys: every log line is masked before it is written, and raw UrBackup requests and responses are logged only at debug level
 
 ### Installs and updates
 - Releases are signed with the St0r release key (an SSH signature on `st0r-<tag>.tar.gz`); the private key is not stored on GitHub

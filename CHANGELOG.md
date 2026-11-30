@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **The service log no longer contains UrBackup credentials** (SEC-6). St0r logged the UrBackup session id, the
+  login salt and the password-derived hashes on every sign-in, and its request and response dumps carried
+  session ids and client auth keys. The logger now masks these on every line, the sign-in no longer logs them,
+  and the raw UrBackup dumps are logged only at debug level. Logs written by earlier versions still contain them.
+- **Alert rules, St0r settings and server metrics are administrator-only** (SEC-7). Any signed-in account could
+  read them before. Other accounts still see active alerts; the Dashboard shows server gauges to administrators
+  only.
+
 ### Added
 - **Roadmap and development status.** `docs/roadmap.json` is now the authoritative roadmap: 91 items in 16 areas,
   each with a status and the evidence behind it. `scripts/dev-status.mjs` generates `ROADMAP.md`,

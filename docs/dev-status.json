@@ -5,16 +5,16 @@
   "source": "docs/roadmap.json",
   "method": "percent = items Complete / all tracked items (including Deferred and Blocked), rounded down. Complete requires recorded verification evidence.",
   "overall": {
-    "complete": 40,
+    "complete": 42,
     "total": 91,
-    "percent": 43.9
+    "percent": 46.1
   },
   "counts": {
-    "complete": 40,
+    "complete": 42,
     "awaiting_verification": 20,
     "partial": 8,
     "in_progress": 0,
-    "planned": 18,
+    "planned": 16,
     "blocked": 0,
     "deferred": 5
   },
@@ -22,7 +22,7 @@
     {
       "key": "complete",
       "label": "Complete",
-      "count": 40,
+      "count": 42,
       "description": "Implemented and verified: by an automated test that runs in CI, or, where the behaviour depends on systems outside St0r, by a dated observation on a real installation."
     },
     {
@@ -46,7 +46,7 @@
     {
       "key": "planned",
       "label": "Planned",
-      "count": 18,
+      "count": 16,
       "description": "Agreed, not started."
     },
     {
@@ -324,15 +324,15 @@
     {
       "id": "security",
       "title": "Security and access control",
-      "complete": 5,
+      "complete": 7,
       "total": 10,
-      "percent": 50,
+      "percent": 70,
       "counts": {
-        "complete": 5,
+        "complete": 7,
         "awaiting_verification": 1,
         "partial": 2,
         "in_progress": 0,
-        "planned": 2,
+        "planned": 0,
         "blocked": 0,
         "deferred": 0
       }
@@ -809,13 +809,13 @@
       "id": "SEC-6",
       "category": "security",
       "title": "Stop logging UrBackup session ids, salts and password-derived hashes",
-      "status": "planned"
+      "status": "complete"
     },
     {
       "id": "SEC-7",
       "category": "security",
       "title": "Restrict alert rules, settings and system metrics to administrators",
-      "status": "planned"
+      "status": "complete"
     },
     {
       "id": "SEC-8",
