@@ -1,67 +1,123 @@
 {
-  "schema": "st0r-dev-status/1",
+  "schema": "st0r-dev-status/2",
   "product": "St0r",
   "updated": "2026-11-30",
   "source": "docs/roadmap.json",
-  "method": "percent = items Complete / all tracked items (including Deferred and Blocked), rounded down. Complete requires recorded verification evidence.",
-  "overall": {
-    "complete": 42,
-    "total": 91,
-    "percent": 46.1
+  "method": {
+    "scope": "Indicators cover current-release items only. Future items are listed but excluded. Percentages are rounded down.",
+    "indicators": [
+      {
+        "key": "development",
+        "label": "Development completion",
+        "description": "Implementation credit of the current-release items: Implemented 100%, Substantially 75%, Partially 50%, Early 25%, Not started 0%. Testing and acceptance do not affect it."
+      },
+      {
+        "key": "testing",
+        "label": "Testing & validation",
+        "description": "Current-release items with at least one automated test that CI runs, or a dated check on a real installation."
+      },
+      {
+        "key": "readiness",
+        "label": "Production readiness",
+        "description": "Current-release items that are fully implemented and verified the way their kind of work requires (production checks for anything that depends on systems outside St0r)."
+      }
+    ],
+    "implementation_credit": [
+      {
+        "key": "complete",
+        "label": "Implemented",
+        "credit": 1,
+        "description": "Works end to end. Counts in full whether or not it is tested yet, and with minor bugs or cosmetic issues."
+      },
+      {
+        "key": "substantial",
+        "label": "Substantially implemented",
+        "credit": 0.75,
+        "description": "Does its main job; a clearly bounded part is still missing."
+      },
+      {
+        "key": "partial",
+        "label": "Partially implemented",
+        "credit": 0.5,
+        "description": "Part of the functionality exists; important parts are missing or have major defects."
+      },
+      {
+        "key": "early",
+        "label": "Early implementation",
+        "credit": 0.25,
+        "description": "A first piece exists; most of the functionality is missing."
+      },
+      {
+        "key": "not_started",
+        "label": "Not started",
+        "credit": 0,
+        "description": "Nothing that works yet. Placeholders, mock implementations, empty interfaces and stubs count as not started."
+      }
+    ],
+    "states": [
+      {
+        "key": "validated",
+        "label": "Validated",
+        "description": "Implemented and verified the way its kind of work requires: an automated test that CI runs, or, where the behaviour depends on systems outside St0r, a dated observation on a real installation."
+      },
+      {
+        "key": "tested",
+        "label": "Implemented, tested",
+        "description": "Implemented and covered by an automated test, but it depends on systems outside St0r and has not yet been checked on a real installation."
+      },
+      {
+        "key": "untested",
+        "label": "Implemented, untested",
+        "description": "Implemented; no automated test and no production check yet."
+      },
+      {
+        "key": "in_development",
+        "label": "In development",
+        "description": "Not fully implemented: substantially, partially or early implemented, or not started."
+      },
+      {
+        "key": "future",
+        "label": "Future",
+        "description": "A later release, optional enhancement or long-term item. Listed on the roadmap; excluded from the current-release indicators."
+      }
+    ]
   },
-  "counts": {
-    "complete": 42,
-    "awaiting_verification": 20,
-    "partial": 8,
-    "in_progress": 0,
-    "planned": 16,
-    "blocked": 0,
-    "deferred": 5
-  },
-  "statuses": [
-    {
-      "key": "complete",
-      "label": "Complete",
+  "indicators": {
+    "development": {
+      "label": "Development completion",
+      "percent": 95.4,
+      "credit": 67.75,
+      "of": 71
+    },
+    "testing": {
+      "label": "Testing & validation",
+      "percent": 77.4,
+      "count": 55,
+      "of": 71
+    },
+    "readiness": {
+      "label": "Production readiness",
+      "percent": 59.1,
       "count": 42,
-      "description": "Implemented and verified: by an automated test that runs in CI, or, where the behaviour depends on systems outside St0r, by a dated observation on a real installation."
-    },
-    {
-      "key": "awaiting_verification",
-      "label": "Awaiting verification",
-      "count": 20,
-      "description": "Implemented. The verification its kind of work requires has not happened yet (for example, tested only against fakes in CI, or never run on a real installation)."
-    },
-    {
-      "key": "partial",
-      "label": "Partial",
-      "count": 8,
-      "description": "Works, with known gaps or limits that keep it from doing the whole job."
-    },
-    {
-      "key": "in_progress",
-      "label": "In progress",
-      "count": 0,
-      "description": "Being built now."
-    },
-    {
-      "key": "planned",
-      "label": "Planned",
-      "count": 16,
-      "description": "Agreed, not started."
-    },
-    {
-      "key": "blocked",
-      "label": "Blocked",
-      "count": 0,
-      "description": "Cannot proceed until something outside the work is resolved."
-    },
-    {
-      "key": "deferred",
-      "label": "Deferred",
-      "count": 5,
-      "description": "Deliberately postponed or out of scope for now. Still counted in the total."
+      "of": 71
     }
-  ],
+  },
+  "items_current": 71,
+  "items_future": 20,
+  "implementation": {
+    "complete": 65,
+    "substantial": 1,
+    "partial": 3,
+    "early": 2,
+    "not_started": 0
+  },
+  "states": {
+    "validated": 42,
+    "tested": 12,
+    "untested": 11,
+    "in_development": 6,
+    "future": 20
+  },
   "capabilities": [
     {
       "id": "backups",
@@ -72,15 +128,15 @@
       "items": [
         {
           "id": "SCH-1",
-          "status": "complete"
+          "state": "validated"
         },
         {
           "id": "SCH-2",
-          "status": "complete"
+          "state": "validated"
         },
         {
           "id": "SCH-4",
-          "status": "complete"
+          "state": "validated"
         }
       ]
     },
@@ -93,15 +149,15 @@
       "items": [
         {
           "id": "REP-1",
-          "status": "awaiting_verification"
+          "state": "untested"
         },
         {
           "id": "REP-2",
-          "status": "partial"
+          "state": "untested"
         },
         {
           "id": "REP-3",
-          "status": "awaiting_verification"
+          "state": "untested"
         }
       ]
     },
@@ -114,15 +170,15 @@
       "items": [
         {
           "id": "DRL-1",
-          "status": "awaiting_verification"
+          "state": "tested"
         },
         {
           "id": "DRL-2",
-          "status": "awaiting_verification"
+          "state": "tested"
         },
         {
           "id": "RES-1",
-          "status": "complete"
+          "state": "validated"
         }
       ]
     },
@@ -135,11 +191,11 @@
       "items": [
         {
           "id": "INT-2",
-          "status": "planned"
+          "state": "future"
         },
         {
           "id": "INT-3",
-          "status": "planned"
+          "state": "future"
         }
       ]
     }
@@ -148,257 +204,257 @@
     {
       "id": "urbackup",
       "title": "UrBackup integration",
-      "complete": 4,
-      "total": 8,
-      "percent": 50,
-      "counts": {
-        "complete": 4,
-        "awaiting_verification": 2,
-        "partial": 0,
-        "in_progress": 0,
-        "planned": 1,
-        "blocked": 0,
-        "deferred": 1
+      "current": 7,
+      "future": 1,
+      "development": 100,
+      "testing": 85.7,
+      "readiness": 57.1,
+      "states": {
+        "validated": 4,
+        "tested": 2,
+        "untested": 1,
+        "in_development": 0,
+        "future": 1
       }
     },
     {
       "id": "scheduling",
       "title": "Backup management and scheduling",
-      "complete": 4,
-      "total": 5,
-      "percent": 80,
-      "counts": {
-        "complete": 4,
-        "awaiting_verification": 0,
-        "partial": 0,
-        "in_progress": 0,
-        "planned": 1,
-        "blocked": 0,
-        "deferred": 0
+      "current": 4,
+      "future": 1,
+      "development": 100,
+      "testing": 100,
+      "readiness": 100,
+      "states": {
+        "validated": 4,
+        "tested": 0,
+        "untested": 0,
+        "in_development": 0,
+        "future": 1
       }
     },
     {
       "id": "file-image",
       "title": "File and image backup management",
-      "complete": 3,
-      "total": 5,
-      "percent": 60,
-      "counts": {
-        "complete": 3,
-        "awaiting_verification": 2,
-        "partial": 0,
-        "in_progress": 0,
-        "planned": 0,
-        "blocked": 0,
-        "deferred": 0
+      "current": 5,
+      "future": 0,
+      "development": 100,
+      "testing": 80,
+      "readiness": 60,
+      "states": {
+        "validated": 3,
+        "tested": 1,
+        "untested": 1,
+        "in_development": 0,
+        "future": 0
       }
     },
     {
       "id": "endpoints",
       "title": "Endpoint management",
-      "complete": 6,
-      "total": 9,
-      "percent": 66.6,
-      "counts": {
-        "complete": 6,
-        "awaiting_verification": 2,
-        "partial": 1,
-        "in_progress": 0,
-        "planned": 0,
-        "blocked": 0,
-        "deferred": 0
+      "current": 9,
+      "future": 0,
+      "development": 100,
+      "testing": 88.8,
+      "readiness": 66.6,
+      "states": {
+        "validated": 6,
+        "tested": 2,
+        "untested": 1,
+        "in_development": 0,
+        "future": 0
       }
     },
     {
       "id": "restore",
       "title": "Backup restoration and recovery",
-      "complete": 2,
-      "total": 5,
-      "percent": 40,
-      "counts": {
-        "complete": 2,
-        "awaiting_verification": 1,
-        "partial": 1,
-        "in_progress": 0,
-        "planned": 1,
-        "blocked": 0,
-        "deferred": 0
+      "current": 4,
+      "future": 1,
+      "development": 81.2,
+      "testing": 50,
+      "readiness": 50,
+      "states": {
+        "validated": 2,
+        "tested": 0,
+        "untested": 1,
+        "in_development": 1,
+        "future": 1
       }
     },
     {
       "id": "replication",
       "title": "Offsite replication",
-      "complete": 0,
-      "total": 5,
-      "percent": 0,
-      "counts": {
-        "complete": 0,
-        "awaiting_verification": 3,
-        "partial": 1,
-        "in_progress": 0,
-        "planned": 0,
-        "blocked": 0,
-        "deferred": 1
+      "current": 4,
+      "future": 1,
+      "development": 100,
+      "testing": 25,
+      "readiness": 0,
+      "states": {
+        "validated": 0,
+        "tested": 1,
+        "untested": 3,
+        "in_development": 0,
+        "future": 1
       }
     },
     {
       "id": "verification",
       "title": "Recovery verification and automated restore testing",
-      "complete": 3,
-      "total": 7,
-      "percent": 42.8,
-      "counts": {
-        "complete": 3,
-        "awaiting_verification": 2,
-        "partial": 0,
-        "in_progress": 0,
-        "planned": 1,
-        "blocked": 0,
-        "deferred": 1
+      "current": 5,
+      "future": 2,
+      "development": 100,
+      "testing": 100,
+      "readiness": 60,
+      "states": {
+        "validated": 3,
+        "tested": 2,
+        "untested": 0,
+        "in_development": 0,
+        "future": 2
       }
     },
     {
       "id": "storage",
       "title": "Storage and retention management",
-      "complete": 2,
-      "total": 5,
-      "percent": 40,
-      "counts": {
-        "complete": 2,
-        "awaiting_verification": 3,
-        "partial": 0,
-        "in_progress": 0,
-        "planned": 0,
-        "blocked": 0,
-        "deferred": 0
+      "current": 5,
+      "future": 0,
+      "development": 100,
+      "testing": 80,
+      "readiness": 40,
+      "states": {
+        "validated": 2,
+        "tested": 2,
+        "untested": 1,
+        "in_development": 0,
+        "future": 0
       }
     },
     {
       "id": "integrity",
       "title": "Backup integrity and ransomware resilience",
-      "complete": 1,
-      "total": 5,
-      "percent": 20,
-      "counts": {
-        "complete": 1,
-        "awaiting_verification": 0,
-        "partial": 0,
-        "in_progress": 0,
-        "planned": 4,
-        "blocked": 0,
-        "deferred": 0
+      "current": 1,
+      "future": 4,
+      "development": 100,
+      "testing": 100,
+      "readiness": 100,
+      "states": {
+        "validated": 1,
+        "tested": 0,
+        "untested": 0,
+        "in_development": 0,
+        "future": 4
       }
     },
     {
       "id": "alerts",
       "title": "Alerts and notifications",
-      "complete": 1,
-      "total": 4,
-      "percent": 25,
-      "counts": {
-        "complete": 1,
-        "awaiting_verification": 2,
-        "partial": 0,
-        "in_progress": 0,
-        "planned": 1,
-        "blocked": 0,
-        "deferred": 0
+      "current": 3,
+      "future": 1,
+      "development": 100,
+      "testing": 66.6,
+      "readiness": 33.3,
+      "states": {
+        "validated": 1,
+        "tested": 1,
+        "untested": 1,
+        "in_development": 0,
+        "future": 1
       }
     },
     {
       "id": "reporting",
       "title": "Customer reporting",
-      "complete": 1,
-      "total": 4,
-      "percent": 25,
-      "counts": {
-        "complete": 1,
-        "awaiting_verification": 2,
-        "partial": 0,
-        "in_progress": 0,
-        "planned": 1,
-        "blocked": 0,
-        "deferred": 0
+      "current": 3,
+      "future": 1,
+      "development": 100,
+      "testing": 66.6,
+      "readiness": 33.3,
+      "states": {
+        "validated": 1,
+        "tested": 1,
+        "untested": 1,
+        "in_development": 0,
+        "future": 1
       }
     },
     {
       "id": "security",
       "title": "Security and access control",
-      "complete": 7,
-      "total": 10,
-      "percent": 70,
-      "counts": {
-        "complete": 7,
-        "awaiting_verification": 1,
-        "partial": 2,
-        "in_progress": 0,
-        "planned": 0,
-        "blocked": 0,
-        "deferred": 0
+      "current": 10,
+      "future": 0,
+      "development": 90,
+      "testing": 70,
+      "readiness": 70,
+      "states": {
+        "validated": 7,
+        "tested": 0,
+        "untested": 1,
+        "in_development": 2,
+        "future": 0
       }
     },
     {
       "id": "integrations",
       "title": "Clientst0r and Rem0te integrations",
-      "complete": 0,
-      "total": 4,
-      "percent": 0,
-      "counts": {
-        "complete": 0,
-        "awaiting_verification": 0,
-        "partial": 0,
-        "in_progress": 0,
-        "planned": 4,
-        "blocked": 0,
-        "deferred": 0
+      "current": 0,
+      "future": 4,
+      "development": 0,
+      "testing": 0,
+      "readiness": 0,
+      "states": {
+        "validated": 0,
+        "tested": 0,
+        "untested": 0,
+        "in_development": 0,
+        "future": 4
       }
     },
     {
       "id": "install",
       "title": "Installation and upgrades",
-      "complete": 3,
-      "total": 5,
-      "percent": 60,
-      "counts": {
-        "complete": 3,
-        "awaiting_verification": 0,
-        "partial": 0,
-        "in_progress": 0,
-        "planned": 0,
-        "blocked": 0,
-        "deferred": 2
+      "current": 3,
+      "future": 2,
+      "development": 100,
+      "testing": 100,
+      "readiness": 100,
+      "states": {
+        "validated": 3,
+        "tested": 0,
+        "untested": 0,
+        "in_development": 0,
+        "future": 2
       }
     },
     {
       "id": "ui",
       "title": "User interface and experience",
-      "complete": 3,
-      "total": 5,
-      "percent": 60,
-      "counts": {
-        "complete": 3,
-        "awaiting_verification": 0,
-        "partial": 1,
-        "in_progress": 0,
-        "planned": 1,
-        "blocked": 0,
-        "deferred": 0
+      "current": 4,
+      "future": 1,
+      "development": 93.7,
+      "testing": 75,
+      "readiness": 75,
+      "states": {
+        "validated": 3,
+        "tested": 0,
+        "untested": 0,
+        "in_development": 1,
+        "future": 1
       }
     },
     {
       "id": "testing",
       "title": "Testing and production readiness",
-      "complete": 2,
-      "total": 5,
-      "percent": 40,
-      "counts": {
-        "complete": 2,
-        "awaiting_verification": 0,
-        "partial": 2,
-        "in_progress": 0,
-        "planned": 1,
-        "blocked": 0,
-        "deferred": 0
+      "current": 4,
+      "future": 1,
+      "development": 68.7,
+      "testing": 75,
+      "readiness": 50,
+      "states": {
+        "validated": 2,
+        "tested": 0,
+        "untested": 0,
+        "in_development": 2,
+        "future": 1
       }
     }
   ],
@@ -407,547 +463,1093 @@
       "id": "URB-1",
       "category": "urbackup",
       "title": "Read clients, backups, images and job logs from UrBackup's SQLite databases",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "URB-2",
       "category": "urbackup",
       "title": "UrBackup HTTP API sessions, including passwordless admin installs",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "URB-3",
       "category": "urbackup",
       "title": "Per-endpoint setting overrides pushed with UrBackup's correct `use` bitmask",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "URB-4",
       "category": "urbackup",
       "title": "UrBackup client groups with inherited values and diff-only saves",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "URB-5",
       "category": "urbackup",
       "title": "Scheduled UrBackup server updates inside a maintenance window",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "URB-6",
       "category": "urbackup",
       "title": "Manage further St0r/UrBackup hosts through the St0r agent (metrics, OS and St0r updates, reboot)",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "URB-7",
       "category": "urbackup",
       "title": "Compatibility testing against UrBackup releases other than 2.5.38",
-      "status": "planned"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "URB-8",
       "category": "urbackup",
       "title": "One aggregated view across several UrBackup servers",
-      "status": "deferred"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "SCH-1",
       "category": "scheduling",
       "title": "Start and stop file and image backups (full and incremental)",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SCH-2",
       "category": "scheduling",
       "title": "Live progress of running jobs with throughput and time remaining",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SCH-3",
       "category": "scheduling",
       "title": "Backup intervals and windows per endpoint and per group",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SCH-4",
       "category": "scheduling",
       "title": "Job history, job logs and success/failure statistics",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SCH-5",
       "category": "scheduling",
       "title": "Idempotent start-backup for integrations, refused while disabled or already running",
-      "status": "planned"
+      "release": "future",
+      "implementation": "early",
+      "credit": 0.25,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "FIM-1",
       "category": "file-image",
       "title": "Server-managed backup paths that reach the endpoint",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "FIM-2",
       "category": "file-image",
       "title": "Server exclusions always applied to every endpoint",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "FIM-3",
       "category": "file-image",
       "title": "Delete an individual backup through the root helper, limited to the storage folder",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "FIM-4",
       "category": "file-image",
       "title": "Export an image backup as a downloadable disk image",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "FIM-5",
       "category": "file-image",
       "title": "Failed-path report per endpoint",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "EP-1",
       "category": "endpoints",
       "title": "Endpoint list with live online state merged from UrBackup",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "EP-2",
       "category": "endpoints",
       "title": "Add an endpoint and download a pre-configured Windows installer that removes an existing client first",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "EP-3",
       "category": "endpoints",
       "title": "Pre-configured Linux installer",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "EP-4",
       "category": "endpoints",
       "title": "Rename endpoints, regenerate keys, refuse names UrBackup stores incorrectly",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "EP-5",
       "category": "endpoints",
       "title": "Remove an endpoint together with its backup data",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "EP-6",
       "category": "endpoints",
       "title": "Disable and re-enable endpoints and whole customers",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "EP-7",
       "category": "endpoints",
       "title": "Managed mode: lock the endpoint's tray settings",
-      "status": "partial"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "EP-8",
       "category": "endpoints",
       "title": "Assign endpoints to customers in bulk",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "EP-9",
       "category": "endpoints",
       "title": "Per-endpoint storage quotas",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "RES-1",
       "category": "restore",
       "title": "Browse a backup and download a file or folder",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "RES-2",
       "category": "restore",
       "title": "Restore files back to the endpoint through UrBackup",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "RES-3",
       "category": "restore",
       "title": "Image restores shown in activity history",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "RES-4",
       "category": "restore",
       "title": "Bare-metal restore",
-      "status": "partial"
+      "release": "current",
+      "implementation": "early",
+      "credit": 0.25,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
     },
     {
       "id": "RES-5",
       "category": "restore",
       "title": "Approval-gated restore requests with an immutable requester record",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "REP-1",
       "category": "replication",
       "title": "Push replication to a standby server over SSH/rsync with a pinned host key and encrypted credentials",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "REP-2",
       "category": "replication",
       "title": "btrfs send/receive replication mode",
-      "status": "partial"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "REP-3",
       "category": "replication",
       "title": "Replication scheduling, post-backup triggers, run history and lag",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "REP-4",
       "category": "replication",
       "title": "Replication failure alerts by email and webhook",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "REP-5",
       "category": "replication",
       "title": "Replication to object storage (S3-compatible)",
-      "status": "deferred"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "DRL-1",
       "category": "verification",
       "title": "Scheduled canary file-restore drills from the offsite copy",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "DRL-2",
       "category": "verification",
       "title": "Isolated Proxmox boot drills of Windows UEFI/GPT image backups",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "DRL-3",
       "category": "verification",
       "title": "Simulated drills that never count as verified recovery",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "DRL-4",
       "category": "verification",
       "title": "Drill cleanup with ownership checks, retry sweeper and restart recovery",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "DRL-5",
       "category": "verification",
       "title": "Backup, replication and verified recovery kept as three separate statuses",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "DRL-6",
       "category": "verification",
       "title": "File-restore drills against the primary store, without a replication target",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "DRL-7",
       "category": "verification",
       "title": "Boot drills for BIOS/MBR, Linux, multi-disk and BitLocker systems",
-      "status": "deferred"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "STO-1",
       "category": "storage",
       "title": "Retention settings with minimum-not-above-maximum validation",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "STO-2",
       "category": "storage",
       "title": "Disk guard: warn, then pause backups before the volume fills, and resume after cleanup",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "STO-3",
       "category": "storage",
       "title": "Storage use per endpoint and per customer",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "STO-4",
       "category": "storage",
       "title": "Reclaim space and prune orphaned backup folders",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "STO-5",
       "category": "storage",
       "title": "Backup and restore of St0r's own database from the panel",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "INT-1",
       "category": "integrity",
       "title": "Show UrBackup's stored-backup integrity checks in St0r",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "INT-2",
       "category": "integrity",
       "title": "Immutable (WORM) backup copies",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "INT-3",
       "category": "integrity",
       "title": "Pull-based, append-only offsite copy with snapshot retention on the standby",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "INT-4",
       "category": "integrity",
       "title": "Alert on abnormal change volume between backups (possible ransomware)",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "INT-5",
       "category": "integrity",
       "title": "Destructive actions run only through a root-owned helper with argument checks",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "ALR-1",
       "category": "alerts",
       "title": "Alert rules saved and evaluated (backup failure, offline, low storage, old backup)",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "ALR-2",
       "category": "alerts",
       "title": "Alert delivery by email",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "ALR-3",
       "category": "alerts",
       "title": "Alert delivery by Pushover",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "ALR-4",
       "category": "alerts",
       "title": "Signed webhooks and an event feed for integrations",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "RPT-1",
       "category": "reporting",
       "title": "Customers with customer-scoped user accounts",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "RPT-2",
       "category": "reporting",
       "title": "Backup report with CSV export and a printable PDF view",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "RPT-3",
       "category": "reporting",
       "title": "Customer recovery report separating real restores from simulations",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
     },
     {
       "id": "RPT-4",
       "category": "reporting",
       "title": "Scheduled customer reports by email",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "SEC-1",
       "category": "security",
       "title": "HttpOnly session cookie, revoked on password change, no tokens in URLs",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SEC-2",
       "category": "security",
       "title": "Generated first-run admin password with a forced change",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SEC-3",
       "category": "security",
       "title": "TOTP two-factor authentication",
-      "status": "awaiting_verification"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "untested"
     },
     {
       "id": "SEC-4",
       "category": "security",
       "title": "St0r runs as its own `st0r` account; root actions only through a sudo-restricted helper",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SEC-5",
       "category": "security",
       "title": "Request parsing hardened against malformed, compressed and oversized bodies",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SEC-6",
       "category": "security",
       "title": "Stop logging UrBackup session ids, salts and password-derived hashes",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SEC-7",
       "category": "security",
       "title": "Restrict alert rules, settings and system metrics to administrators",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SEC-8",
       "category": "security",
       "title": "HTTPS and locked CORS by default",
-      "status": "partial"
+      "release": "current",
+      "implementation": "partial",
+      "credit": 0.5,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
     },
     {
       "id": "SEC-9",
       "category": "security",
       "title": "Persistent, queryable audit log",
-      "status": "partial"
+      "release": "current",
+      "implementation": "partial",
+      "credit": 0.5,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
     },
     {
       "id": "SEC-10",
       "category": "security",
       "title": "Dependency audit gate with expiring, scoped exceptions",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "INTG-1",
       "category": "integrations",
       "title": "Hashed, scoped and revocable integration tokens",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "INTG-2",
       "category": "integrations",
       "title": "Versioned read-only `/api/v1` with an OpenAPI description",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "INTG-3",
       "category": "integrations",
       "title": "Push backup status to Rem0te (st0r-push-contract v1)",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "INTG-4",
       "category": "integrations",
       "title": "Backup status in Clientst0r's customer and device views",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "INS-1",
       "category": "install",
       "title": "One-command installer for Ubuntu and Debian",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "INS-2",
       "category": "install",
       "title": "Signed releases; installer and updater refuse unsigned or mismatched assets",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "INS-3",
       "category": "install",
       "title": "In-panel update with backup, database migrations and automatic rollback",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "INS-4",
       "category": "install",
       "title": "Offline or air-gapped installation (container image or standalone build)",
-      "status": "deferred"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "INS-5",
       "category": "install",
       "title": "Installer support for non-apt distributions",
-      "status": "deferred"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "UX-1",
       "category": "ui",
       "title": "Dashboard with endpoint status, jobs, storage, replication and server health",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "UX-2",
       "category": "ui",
       "title": "Light and dark themes",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "UX-3",
       "category": "ui",
       "title": "Settings grouped in tabs with UrBackup defaults and inherited values shown",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "UX-4",
       "category": "ui",
       "title": "Inline feedback instead of browser alert and confirm dialogs",
-      "status": "partial"
+      "release": "current",
+      "implementation": "substantial",
+      "credit": 0.75,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
     },
     {
       "id": "UX-5",
       "category": "ui",
       "title": "Accessibility review (keyboard, contrast, screen readers)",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "TST-1",
       "category": "testing",
       "title": "CI builds backend, agent and frontend, lints, and runs every test suite",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "TST-2",
       "category": "testing",
       "title": "Development status and roadmap reconciliation checked on every push",
-      "status": "complete"
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "TST-3",
       "category": "testing",
       "title": "MariaDB-backed tests running in CI",
-      "status": "partial"
+      "release": "current",
+      "implementation": "partial",
+      "credit": 0.5,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
     },
     {
       "id": "TST-4",
       "category": "testing",
       "title": "Frontend tests beyond the API client (components, end-to-end)",
-      "status": "partial"
+      "release": "current",
+      "implementation": "early",
+      "credit": 0.25,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "in_development"
     },
     {
       "id": "TST-5",
       "category": "testing",
       "title": "End-to-end test against a real UrBackup server and client in CI",
-      "status": "planned"
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     }
   ]
 }

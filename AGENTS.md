@@ -11,45 +11,84 @@ and API and changes its settings only where the user asks.
 
 ## Mandatory: roadmap and development status
 
-[`docs/roadmap.json`](docs/roadmap.json) is the authoritative roadmap. [`ROADMAP.md`](ROADMAP.md),
-`docs/dev-status.json`, `docs/dev-status.svg`, `docs/dev-status-dark.svg` and the *Development status* block in
-`README.md` are generated from it by `scripts/dev-status.mjs` and are never edited by hand.
+[`docs/roadmap.json`](docs/roadmap.json) is the authoritative feature inventory. [`ROADMAP.md`](ROADMAP.md),
+`docs/dev-status.json`, `docs/dev-status.svg`, `docs/dev-status-dark.svg`, the badge data in `docs/badges/` and the
+*Development status* block in `README.md` are generated from it by `scripts/dev-status.mjs` and are never edited by
+hand.
 
 **No development task is complete until the roadmap and the development status are reconciled and the CI
-checks pass.** Before every push:
+checks pass.** This applies to features, bug fixes, security fixes, dependency updates and releases.
+
+### How progress is measured
+
+Each item records three facts separately, and three indicators come from them. They are never combined into
+one number:
+
+| Field | Values | Feeds |
+|---|---|---|
+| `implementation` | `complete` 100% · `substantial` 75% · `partial` 50% · `early` 25% · `not_started` 0% | **Development completion** |
+| `evidence` | `test` (a test file in this repository that CI runs) or `production` (a dated observation on a real installation) | **Testing & validation**: items with any evidence |
+| `requires` | `test` or `production`: the evidence that validates the item | **Production readiness**: implemented items with the evidence `requires` demands |
+| `release` | `current` or `future` | Future items are listed but excluded from all three indicators |
+
+- **Set `implementation` from what the code does, not from testing status.** Implemented-but-untested work,
+  and implemented work with minor bugs or cosmetic issues, is `complete`. Testing, QA, security review,
+  documentation review and formal acceptance never lower the implementation level; they show up in the other
+  two indicators.
+- Work with fundamentally missing functionality or major functional defects gets partial credit
+  (`substantial`, `partial` or `early`), with `notes` saying what is missing.
+- Placeholders, mock implementations, empty interfaces and nonfunctional stubs are `not_started`.
+- **`future`** is for later releases, optional enhancements, and aspirational or long-term items. Adding future
+  work never changes the current-release indicators. Implemented work cannot be `future`.
+- **Evidence is never invented.** A `requires: "production"` item (anything that depends on UrBackup, an
+  endpoint, an SSH standby, a hypervisor or a mail server) is production-ready only with a dated observation on
+  a real installation. Tests against fakes count for Testing & validation, not for readiness. A closed issue, a
+  merged PR, a passing build or a screenshot from demo data is not evidence.
+- Keep successful backups, successful replication, verified recovery and immutable backups as separate facts
+  (the `capabilities` section). Never describe one as implying another, and never describe planned work as if
+  it exists, in the roadmap, the README, release notes or the UI.
+- Count each feature once: one item per feature, with no overlapping items.
+
+### Before every push
 
 1. **Reconcile the change against the roadmap.** For each change, find the roadmap items it affects.
-   - Add newly found features, deficiencies, limitations and outstanding work as new items. Give each new item
-     the next free id in its category (`SEC-11`, `EP-10` …); ids are never reused or renumbered.
-   - Update an item's `status`, `evidence` and `notes` whenever its implementation or verification changes.
-2. **Never inflate completion.**
-   - `complete` means implemented **and** verified. A `requires: "test"` item needs an automated test in this
-     repository that CI runs and that exercises the behaviour. A `requires: "production"` item (anything that
-     depends on UrBackup, an endpoint, an SSH standby, a hypervisor or a mail server) needs a dated observation
-     on a real installation. Tests against fakes leave it at `awaiting_verification`.
-   - A closed issue, a merged PR, a passing build or a screenshot from demo data is not evidence.
-   - Keep successful backups, successful replication, verified recovery and immutable backups as separate facts
-     (the `capabilities` section). Never describe one as implying another, and never describe planned work as
-     if it exists, in the roadmap, the README, release notes or the UI.
-3. **Never remove items to move the percentage.** Completed items stay in the roadmap. Work that is dropped or
-   out of scope becomes `deferred` with a note and stays counted. An item that leaves `complete` (a regression,
-   or evidence that turned out to be wrong) gets a `history` entry: `{date, from, to, reason}`. CI refuses
-   deleted items and unexplained downgrades.
-4. **Regenerate** with `node scripts/dev-status.mjs`, and bump `updated` in `docs/roadmap.json` when statuses
-   or evidence change.
-5. **Commit the generated files in the same commit** as the development change they describe.
-6. **Name the roadmap items in the commit.** A commit that changes product code (`backend/src`,
+   - Add newly found features, deficiencies, limitations and outstanding work as new items, giving each the
+     next free id in its category (`SEC-11`, `EP-10` …). Ids are never reused or renumbered.
+   - Update `implementation`, `evidence` and `notes` whenever an item's implementation or verification changes.
+2. **Never move items to change a percentage without a recorded reason.**
+   - Items are never deleted; dropped work becomes `future`.
+   - These changes need a `history` entry `{date, field, from, to, reason}`, where `field` is
+     `implementation`, `release` or `validation`:
+     - lowering an implementation level;
+     - moving an item from `current` to `future`;
+     - losing validation;
+     - raising an implementation level in a change that touches no product code (a reassessment).
+
+     CI refuses them otherwise.
+3. **Regenerate** with `node scripts/dev-status.mjs`, and bump `updated` in `docs/roadmap.json` when levels or
+   evidence change.
+4. **Commit the generated files in the same commit** as the development change they describe.
+5. **Name the roadmap items in the commit.** A commit that changes product code (`backend/src`,
    `frontend/src`, `agent/src`, `database/`, `setup/`, `install.sh` or a `package.json`) and does not touch
    `docs/roadmap.json` must end its message with a trailer naming the items, for example
    `Roadmap: EP-6, SEC-9`, or `Roadmap: none - <reason>` when it has no roadmap effect (a pure refactor).
-7. **Check locally before pushing**: `node scripts/dev-status.mjs --check` and
+6. **Check locally before pushing**: `node scripts/dev-status.mjs --check` and
    `node --test scripts/dev-status.test.mjs`.
 
-CI enforces this independently on every push to every branch and on pull requests
-(`.github/workflows/dev-status.yml`; the same tests also run in the required *Build and test* check). It fails
-when the roadmap is invalid, a generated file is stale, a pushed commit is not reconciled, an item disappeared
-or a Complete item was downgraded without a reason, and reports each failure in the job summary. The workflow
-is read-only: it never commits, so it cannot bypass branch protection or loop.
+CI enforces this independently on every push to every branch, including the default branch, and on pull
+requests (`.github/workflows/dev-status.yml`; the same tests also run in the required *Build and test* check). It
+recalculates all three indicators and reports them in the job summary. It fails, and reports each failure there,
+when:
+- the roadmap is invalid;
+- a generated file differs from the recalculation;
+- a pushed commit is not reconciled;
+- an item disappeared;
+- a level, release or validation change has no recorded reason.
+
+The workflow is read-only and never commits, so it cannot bypass branch protection or loop. Because every commit
+must carry its regenerated files, what is on `main` is always the recalculated status. The badges read
+`docs/badges/*.json` from `main` through shields.io, so they follow automatically, and so can any website that
+embeds them.
 
 ## Other repository rules
 

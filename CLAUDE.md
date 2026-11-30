@@ -7,9 +7,13 @@
 The rules in [AGENTS.md](AGENTS.md) are mandatory for every session in this repository: features, bug fixes,
 security fixes, dependency updates and releases. In short:
 
+- Progress is three separate indicators: **development completion** (from each item's `implementation` level:
+  100/75/50/25/0%), **testing & validation** and **production readiness**. Only current-release items count;
+  `future` items are excluded. Untested but implemented work is `complete`; missing tests lower the other two
+  indicators, never development completion. Never invent evidence.
 - Before every push, reconcile the change against `docs/roadmap.json`: add new work and deficiencies, update
-  statuses and evidence, never remove items, never mark anything Complete without the verification its
-  `requires` field demands.
+  implementation levels and evidence, and never delete items. Lowering a level, moving work to `future`, losing
+  validation, or raising a level without a code change needs a `history` entry with the reason.
 - Run `node scripts/dev-status.mjs` and commit the regenerated files in the same commit as the change. Commits
   that change product code without touching the roadmap carry a `Roadmap: <ids>` or
   `Roadmap: none - <reason>` trailer.

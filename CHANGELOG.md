@@ -17,15 +17,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only.
 
 ### Added
-- **Roadmap and development status.** `docs/roadmap.json` is now the authoritative roadmap: 91 items in 16 areas,
-  each with a status and the evidence behind it. `scripts/dev-status.mjs` generates `ROADMAP.md`,
-  `docs/dev-status.json`, light and dark status images and a *Development status* section in the README. Only
-  verified items count as complete, and successful backups, replication, verified recovery and immutable
-  backups are reported separately. Replication and recovery drills are implemented but not yet verified on a
-  real installation, and St0r has no immutable backups.
+- **Roadmap and development status.** `docs/roadmap.json` is now the authoritative feature inventory: 91 items in 16
+  areas. `scripts/dev-status.mjs` generates from it:
+  - `ROADMAP.md` and `docs/dev-status.json`;
+  - light and dark status images and shields.io badge data (`docs/badges/`);
+  - a *Development status* section in the README.
+
+  It reports three separate indicators for the current release, never combined:
+  - **Development completion**: credit by implementation level, 100/75/50/25/0%. Untested but implemented work
+    counts in full.
+  - **Testing & validation**: items with a CI test or a production check.
+  - **Production readiness**: implemented items verified the way their kind of work requires.
+
+  Future and optional items are listed but excluded. Successful backups, replication, verified recovery and
+  immutable backups are reported separately: replication and recovery drills are implemented but not yet
+  verified on a real installation, and St0r has no immutable backups.
 - **CI checks the roadmap on every push** (`.github/workflows/dev-status.yml`, also part of *Build and test*). It
-  fails when the roadmap is invalid, generated files are stale, a product commit was not reconciled with the
-  roadmap, an item was removed, or a completed item was downgraded without a reason. `AGENTS.md` and
+  fails in these cases:
+  - the roadmap is invalid or generated files are stale;
+  - a product commit was not reconciled with the roadmap;
+  - an item was removed;
+  - an item's implementation level dropped, it moved to a future release, or it lost its validation, without a
+    recorded reason. `AGENTS.md` and
   `CLAUDE.md` make this a permanent rule for every change.
 
 ### Changed
