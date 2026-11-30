@@ -2,13 +2,20 @@ name: Development status
 
 # Recalculates St0r's development status from docs/roadmap.json (scripts/dev-status.mjs, Node standard
 # library only) on every push to every branch and on pull requests, and fails when:
-#   - the roadmap is invalid (for example Complete without recorded verification evidence),
-#   - ROADMAP.md, docs/dev-status.json, docs/dev-status(-dark).svg or README.md's block do not match it,
+#   - the roadmap is invalid (for example test evidence naming a file that does not exist, or implemented work
+#     marked as future),
+#   - ROADMAP.md, docs/dev-status.json, docs/dev-status(-dark).svg, docs/badges/*.json or README.md's block do not
+#     match it,
 #   - a pushed commit changed product code without updating the roadmap or naming its items in a
 #     "Roadmap:" trailer, or
-#   - the roadmap lost an item, or an item left Complete without a recorded reason.
+#   - the roadmap lost an item, or an item's implementation level dropped, it moved from the current release to
+#     future, or it lost its validation, without a recorded reason in its history.
 #
-# The generated files are committed by the author together with the change (CLAUDE.md). This workflow never
+# It reports three separate indicators (development completion, testing & validation, production readiness) in
+# the job summary. On pushes to main the committed files are therefore always the recalculated ones: a commit
+# whose files differ from the recalculation fails here and in the required "Build and test" check.
+#
+# The generated files are committed by the author together with the change (AGENTS.md). This workflow never
 # commits or pushes: read-only token, no write permissions, so it cannot bypass the rulesets on main or start
 # a commit loop. When the files are stale it uploads the regenerated set as an artifact and fails.
 
@@ -74,11 +81,15 @@ jobs:
             const s = require("./docs/dev-status.json");
             const fmt = (p) => p + "%";
             const out = [
-              `## Development status: ${fmt(s.overall.percent)} (${s.overall.complete} of ${s.overall.total} items verified complete)`, "",
-              "| Status | Items |", "|---|---:|", ...s.statuses.map((x) => `| ${x.label} | ${x.count} |`), "",
+              "## Development status (current release: " + s.items_current + " items; " + s.items_future + " future items not counted)", "",
+              "| Indicator | % | Basis |", "|---|---:|---|",
+              `| Development completion | ${fmt(s.indicators.development.percent)} | ${s.indicators.development.credit} of ${s.indicators.development.of} items, weighted by implementation level |`,
+              `| Testing & validation | ${fmt(s.indicators.testing.percent)} | ${s.indicators.testing.count} of ${s.indicators.testing.of} items with a CI test or production check |`,
+              `| Production readiness | ${fmt(s.indicators.readiness.percent)} | ${s.indicators.readiness.count} of ${s.indicators.readiness.of} items implemented and validated as required |`, "",
+              "| State | Items |", "|---|---:|", ...s.method.states.map((x) => `| ${x.label} | ${s.states[x.key]} |`), "",
               "| Capability | State |", "|---|---|", ...s.capabilities.map((c) => `| ${c.title} | ${c.label} |`), "",
-              "| Area | Complete | Tracked | % |", "|---|---:|---:|---:|",
-              ...s.categories.map((c) => `| ${c.title} | ${c.complete} | ${c.total} | ${fmt(c.percent)} |`), "",
+              "| Area | Current | Future | Development | Testing | Readiness |", "|---|---:|---:|---:|---:|---:|",
+              ...s.categories.map((c) => c.current ? `| ${c.title} | ${c.current} | ${c.future} | ${fmt(c.development)} | ${fmt(c.testing)} | ${fmt(c.readiness)} |` : `| ${c.title} | 0 | ${c.future} | – | – | – |`), "",
             ];
             require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join("\n") + "\n");'
           {
@@ -103,6 +114,7 @@ jobs:
             docs/dev-status.json
             docs/dev-status.svg
             docs/dev-status-dark.svg
+            docs/badges/
 
       - name: Test the calculation and the rules
         run: node --test scripts/dev-status.test.mjs
