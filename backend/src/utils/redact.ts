@@ -15,7 +15,8 @@ const KEYS = [
   'authkey', 'internet_authkey', 'client_authkey', 'new_authkey', 'token', 'secret',
   'api_key', 'apikey', 'pushover_token', 'pushover_user_key',
 ];
-const NAMES = KEYS.join('|');
+// A field also counts when a prefix names whose it is: `urbackup_password`, `pushover_api_token`.
+const NAMES = `(?:[a-z0-9]+_)*(?:${KEYS.join('|')})`;
 
 export const REDACTED = '[redacted]';
 

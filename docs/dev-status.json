@@ -91,14 +91,14 @@
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 77.4,
-      "count": 55,
+      "percent": 78.8,
+      "count": 56,
       "of": 71
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 59.1,
-      "count": 42,
+      "percent": 60.5,
+      "count": 43,
       "of": 71
     }
   },
@@ -112,9 +112,9 @@
     "not_started": 0
   },
   "states": {
-    "validated": 42,
+    "validated": 43,
     "tested": 12,
-    "untested": 11,
+    "untested": 10,
     "in_development": 6,
     "future": 20
   },
@@ -319,12 +319,12 @@
       "current": 5,
       "future": 0,
       "development": 100,
-      "testing": 80,
-      "readiness": 40,
+      "testing": 100,
+      "readiness": 60,
       "states": {
-        "validated": 2,
+        "validated": 3,
         "tested": 2,
-        "untested": 1,
+        "untested": 0,
         "in_development": 0,
         "future": 0
       }
@@ -995,9 +995,9 @@
       "implementation": "complete",
       "credit": 1,
       "requires": "test",
-      "tested": false,
-      "validated": false,
-      "state": "untested"
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "STO-2",

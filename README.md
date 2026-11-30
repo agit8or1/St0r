@@ -26,12 +26,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 95.4%, testing and validation 77.4%, production readiness 59.1%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 95.4%, testing and validation 78.8%, production readiness 60.5%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 95.4%** · **Testing & validation 77.4%** · **Production readiness 59.1%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
+**Development completion 95.4%** · **Testing & validation 78.8%** · **Production readiness 60.5%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
 
-Validated **42** · Implemented, tested **12** · Implemented, untested **11** · In development **6** · Future **20**.
+Validated **43** · Implemented, tested **12** · Implemented, untested **10** · In development **6** · Future **20**.
 
 | Capability | State |
 |---|---|
@@ -51,7 +51,7 @@ Validated **42** · Implemented, tested **12** · Implemented, untested **11** �
 | Backup restoration and recovery | 4 | 1 | 81.2% | 50% | 50% |
 | Offsite replication | 4 | 1 | 100% | 25% | 0% |
 | Recovery verification and automated restore testing | 5 | 2 | 100% | 100% | 60% |
-| Storage and retention management | 5 | 0 | 100% | 80% | 40% |
+| Storage and retention management | 5 | 0 | 100% | 100% | 60% |
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 66.6% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 66.6% | 33.3% |

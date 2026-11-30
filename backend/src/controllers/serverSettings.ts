@@ -296,8 +296,8 @@ export async function setServerSettings(req: AuthRequest, res: Response): Promis
       return;
     }
 
-    // Log the entire request body to see what fields are being sent
-    logger.info(`setServerSettings request body: ${JSON.stringify(req.body)}`);
+    // Field names only: the body can carry the UrBackup password and Pushover keys.
+    logger.debug(`setServerSettings fields: ${Object.keys(req.body || {}).join(', ')}`);
 
     const { serverFqdn, serverPort, internetServerName, internet_server, urbackup_password, ...urbackupSettings } = req.body;
 
