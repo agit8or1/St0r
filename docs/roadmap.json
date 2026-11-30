@@ -367,7 +367,8 @@
         {
           "id": "STO-1", "title": "Retention settings with minimum-not-above-maximum validation",
           "implementation": "complete", "release": "current", "requires": "test",
-          "notes": "Implemented in the settings save path; no automated test covers the refusal yet.",
+          "evidence": [{"kind": "test", "ref": "backend/tests/retention-settings.test.mjs"}],
+          "notes": "The server settings save refuses a minimum above its maximum, checked against the stored value when only one side changes, and refuses negative counts, before anything is written.",
           "refs": ["#18", "v3.2.97", "PR #59"]
         },
         {
@@ -543,7 +544,7 @@
           "id": "SEC-6", "title": "Stop logging UrBackup session ids, salts and password-derived hashes",
           "implementation": "complete", "release": "current", "requires": "test",
           "evidence": [{"kind": "test", "ref": "backend/tests/log-redaction.test.mjs"}],
-          "notes": "The logger masks session ids, salts, nonces, password hashes and client auth keys on every line. The UrBackup client no longer logs them, and its request and response dumps are debug-level.",
+          "notes": "The logger masks session ids, salts, nonces, password hashes, client auth keys and prefixed fields such as `urbackup_password` and `pushover_api_token` on every line. The UrBackup client no longer logs them, its request and response dumps are debug-level, and the settings save logs field names only.",
           "refs": ["PR #54"]
         },
         {

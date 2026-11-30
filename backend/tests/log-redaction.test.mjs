@@ -37,6 +37,16 @@ test('JSON responses', () => {
   assert.equal(redactSecrets('{"clients":[{"name":"pc1","online":true}]}'), '{"clients":[{"name":"pc1","online":true}]}');
 });
 
+test('field names with a prefix: the settings-save request body', () => {
+  const body = JSON.stringify({ urbackup_password: SECRET, pushover_api_token: SECRET, pushover_user_key: SECRET,
+    smtp_password: SECRET, min_file_incr: 20, internet_server: 'backup.example.org' });
+  const out = redactSecrets(`setServerSettings request body: ${body}`);
+  assert.ok(!out.includes(SECRET), out);
+  assert.match(out, /"min_file_incr":20/);
+  assert.match(out, /"internet_server":"backup.example.org"/);
+  assert.ok(!redactSecrets(`a=x&urbackup_password=${SECRET}`).includes(SECRET));
+});
+
 test('prose', () => {
   for (const text of [`Session: ${SECRET}`, `authkey: ${SECRET}`, `Got salt: ${SECRET}, session: ${SECRET}`]) {
     assert.ok(!redactSecrets(text).includes(SECRET), text);
