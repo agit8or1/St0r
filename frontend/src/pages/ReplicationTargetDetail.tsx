@@ -51,6 +51,7 @@ export function ReplicationTargetDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [runningId, setRunningId] = useState<string | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
   const [expandedRun, setExpandedRun] = useState<string | null>(null);
   const [runDetails, setRunDetails] = useState<Record<string, ReplicationRun>>({});
   const [showEditModal, setShowEditModal] = useState(false);
@@ -81,11 +82,12 @@ export function ReplicationTargetDetail() {
   const handleRunNow = async () => {
     if (!id) return;
     setRunningId(id);
+    setRunError(null);
     try {
       await api.runReplicationTarget(id);
       await loadData();
     } catch (err: any) {
-      alert(err.response?.data?.error || err.message);
+      setRunError(err.response?.data?.error || err.message || 'Could not start the replication run');
     } finally {
       setRunningId(null);
     }
@@ -160,6 +162,10 @@ export function ReplicationTargetDetail() {
             </button>
           </div>
         </div>
+
+        {runError && (
+          <div className="p-3 rounded-sm bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200 text-sm">{runError}</div>
+        )}
 
         {/* Stats */}
         {latestRun && (

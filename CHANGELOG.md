@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only.
 
 ### Added
+- **A searchable audit log** (SEC-9). St0r stores audit events in `audit_logs`, which existed but was never
+  written, and adds an admin-only **Audit Log** page and API (`/api/audit`) with filters and CSV export.
+  - Recorded: sign-ins and failed sign-ins, data downloads, restores and exports, backups started and stopped,
+    settings saves (field names only), and every other successful change made through the API (method, path
+    and status, never the request body).
+  - Secrets in details are masked, and the username survives deletion of the account.
+  - The `[audit]` journal lines remain.
+  - Migration `012_audit_log.sql`, also applied at startup.
 - A test for the retention guard (STO-1): a server settings save with a minimum above its maximum is refused
   before anything is written, including when only one side changes.
 - **Roadmap and development status.** `docs/roadmap.json` is now the authoritative feature inventory: 91 items in 16
@@ -46,6 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `CLAUDE.md` make this a permanent rule for every change.
 
 ### Changed
+- **No more browser pop-up dialogs** (UX-4). Deleting a user and removing a server now confirm inline, and
+  failures loading an endpoint's auth key or starting a replication run show on the page. Browsers can
+  suppress pop-ups, which silently skipped confirmations and hid errors. A test keeps them out.
 - `SECURITY.md` now gives the bcrypt cost actually used (10, not 12).
 - The scripts README describes what `backup-urbackup-database.sh` actually does (it stops UrBackup while it copies).
 

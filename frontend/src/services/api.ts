@@ -676,3 +676,29 @@ class AlertsApi {
   async active() { return (await this.api.get<ActiveAlert[]>('/alerts/active')).data; }
 }
 export const alertsApi = new AlertsApi();
+
+export interface AuditEntry {
+  id: number;
+  created_at: string;
+  user_id: number | null;
+  username: string | null;
+  action: string;
+  entity_type: string | null;
+  entity_id: string | null;
+  details: Record<string, unknown> | null;
+  ip_address: string | null;
+}
+export interface AuditFilter { q?: string; user?: string; action?: string; since?: string; until?: string; before?: number; limit?: number }
+class AuditApi {
+  private api = new HttpClient();
+  async list(f: AuditFilter) {
+    return (await this.api.get<{ entries: AuditEntry[]; nextBefore: number | null }>('/audit', { params: f as Record<string, unknown> })).data;
+  }
+  /** The same filters as a CSV download URL (the session cookie authenticates it). */
+  exportUrl(f: AuditFilter) {
+    const u = new URL('/api/audit/export.csv', window.location.origin);
+    for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== '' && k !== 'before' && k !== 'limit') u.searchParams.set(k, String(v));
+    return u.pathname + u.search;
+  }
+}
+export const auditApi = new AuditApi();

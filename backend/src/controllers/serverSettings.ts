@@ -7,6 +7,7 @@ import { readFile, writeFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 import { syncAllExclusionsSoon } from '../services/exclusionSync.js';
+import { audit } from '../utils/audit.js';
 
 const dbService = new UrBackupDbService();
 const urbackupService = new UrBackupService();
@@ -381,6 +382,8 @@ export async function setServerSettings(req: AuthRequest, res: Response): Promis
       }
     }
 
+    // Field names only: values can be passwords and keys.
+    audit(req, 'settings.server.update', { fields: Object.keys(req.body || {}).sort() });
     res.json({
       success: true,
       message: 'Settings saved successfully',

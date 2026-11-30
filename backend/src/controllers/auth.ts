@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { findUserByUsername, updateLastLogin } from '../models/user.js';
 import { comparePassword, generateToken, credentialVersion, cookieSecure } from '../utils/auth.js';
 import { logger } from '../utils/logger.js';
+import { auditAs } from '../utils/audit.js';
 import { pool } from '../config/database.js';
 import { createRequire } from 'module';
 
@@ -20,6 +21,7 @@ export async function login(req: Request, res: Response): Promise<void> {
     const user = await findUserByUsername(username);
 
     if (!user) {
+      auditAs(req, String(username).slice(0, 255), null, 'auth.login-failed', { reason: 'unknown user' });
       res.status(401).json({ error: 'Invalid credentials' });
       return;
     }
@@ -27,6 +29,7 @@ export async function login(req: Request, res: Response): Promise<void> {
     const isValidPassword = await comparePassword(password, user.password_hash);
 
     if (!isValidPassword) {
+      auditAs(req, user.username, user.id, 'auth.login-failed', { reason: 'wrong password' });
       res.status(401).json({ error: 'Invalid credentials' });
       return;
     }
@@ -59,12 +62,14 @@ export async function login(req: Request, res: Response): Promise<void> {
       });
 
       if (!verified) {
+        auditAs(req, user.username, user.id, 'auth.login-failed', { reason: 'wrong 2FA code' });
         res.status(401).json({ error: 'Invalid 2FA code' });
         return;
       }
     }
 
     await updateLastLogin(user.id);
+    auditAs(req, user.username, user.id, 'auth.login', { twoFactor: twoFAEnabled });
 
     const token = generateToken({
       userId: user.id,

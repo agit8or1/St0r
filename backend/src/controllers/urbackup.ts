@@ -268,6 +268,7 @@ export async function startBackup(req: AuthRequest, res: Response): Promise<void
       return;
     }
 
+    audit(req, 'backup.start', { clientId: clientId ?? null, client: clientName, type: backupType, incremental: !!isIncremental });
     res.json({ success: true, result });
   } catch (error: any) {
     logger.error('Failed to start backup:', error);
@@ -293,6 +294,7 @@ export async function stopActivity(req: AuthRequest, res: Response): Promise<voi
     }
 
     const result = await service.stopActivity(activityId, clientId);
+    audit(req, 'backup.stop', { activityId, clientId: clientId ?? null });
     res.json(result);
   } catch (error) {
     logger.error('Failed to stop activity:', error);
