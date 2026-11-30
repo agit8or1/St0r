@@ -462,6 +462,7 @@ function ServerCard({ server, onEdit, onDelete, onRefresh }: ServerCardProps) {
   const [metricsError, setMetricsError] = useState('');
   const [online, setOnline] = useState<boolean | null>(null);
   const [loadingMetrics, setLoadingMetrics] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Operation state
   const [op, setOp] = useState<string | null>(null); // current operation name
@@ -691,9 +692,17 @@ function ServerCard({ server, onEdit, onDelete, onRefresh }: ServerCardProps) {
               <button onClick={onEdit} className="p-2 rounded-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400">
                 <Edit3 className="h-4 w-4" />
               </button>
-              <button onClick={onDelete} className="p-2 rounded-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400">
-                <Trash2 className="h-4 w-4" />
-              </button>
+              {confirmDelete ? (
+                <span className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  Remove from St0r? The agent stays installed.
+                  <button onClick={() => { setConfirmDelete(false); onDelete(); }} className="px-2 py-1 rounded-sm bg-red-600 hover:bg-red-700 text-white">Remove</button>
+                  <button onClick={() => setConfirmDelete(false)} className="px-2 py-1 rounded-sm bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">Cancel</button>
+                </span>
+              ) : (
+                <button onClick={() => setConfirmDelete(true)} className="p-2 rounded-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
             </>
           )}
           <button onClick={() => setExpanded(v => !v)} className="p-2 rounded-sm hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400">
@@ -898,7 +907,7 @@ export function Servers() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingServer, setEditingServer] = useState<ManagedServer | null>(null);
-  const [, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadServers = async () => {
     try {
@@ -911,9 +920,16 @@ export function Servers() {
   useEffect(() => { loadServers(); }, []);
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Remove this server from St0r? This will not uninstall the agent.')) return;
-    await fetch(`/api/servers/${id}`, { method: 'DELETE', credentials: 'include' });
-    setDeletingId(null);
+    setDeleteError(null);
+    try {
+      const resp = await fetch(`/api/servers/${id}`, { method: 'DELETE', credentials: 'include' });
+      if (!resp.ok) {
+        const body = await resp.json().catch(() => ({}));
+        setDeleteError(body.error || `Could not remove the server (HTTP ${resp.status})`);
+      }
+    } catch {
+      setDeleteError('Could not remove the server: network error');
+    }
     loadServers();
   };
 
@@ -955,6 +971,10 @@ export function Servers() {
               </div>
             </div>
           </div>
+        )}
+
+        {deleteError && (
+          <div className="p-3 rounded-sm bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200 text-sm">{deleteError}</div>
         )}
 
         {/* Server cards */}

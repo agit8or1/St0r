@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.js';
 import { logger } from '../utils/logger.js';
+import { audit } from '../utils/audit.js';
 import { readFile, writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -185,6 +186,7 @@ export async function updateSettings(req: AuthRequest, res: Response): Promise<v
       }
     }
 
+    audit(req, 'settings.update', { fields: Object.keys(req.body || {}).sort() });
     res.json({
       success: true,
       message: 'Settings updated successfully',

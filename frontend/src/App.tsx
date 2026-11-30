@@ -11,6 +11,7 @@ import { BareMetalRestore } from './pages/BareMetalRestore';
 import { ClientSettings } from './pages/ClientSettings';
 import { Activities } from './pages/Activities';
 import { Logs } from './pages/Logs';
+import { AuditLog } from './pages/AuditLog';
 import { Settings } from './pages/Settings';
 import { Customers } from './pages/Customers';
 import { Groups } from './pages/Groups';
@@ -145,6 +146,14 @@ function App() {
             element={
               <AdminRoute>
                 <Logs />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/audit"
+            element={
+              <AdminRoute>
+                <AuditLog />
               </AdminRoute>
             }
           />

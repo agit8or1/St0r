@@ -85,37 +85,37 @@
   "indicators": {
     "development": {
       "label": "Development completion",
-      "percent": 95.4,
-      "credit": 67.75,
+      "percent": 96.4,
+      "credit": 68.5,
       "of": 71
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 78.8,
-      "count": 56,
+      "percent": 81.6,
+      "count": 58,
       "of": 71
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 60.5,
-      "count": 43,
+      "percent": 61.9,
+      "count": 44,
       "of": 71
     }
   },
   "items_current": 71,
   "items_future": 20,
   "implementation": {
-    "complete": 65,
-    "substantial": 1,
-    "partial": 3,
+    "complete": 67,
+    "substantial": 0,
+    "partial": 2,
     "early": 2,
     "not_started": 0
   },
   "states": {
-    "validated": 43,
-    "tested": 12,
+    "validated": 44,
+    "tested": 13,
     "untested": 10,
-    "in_development": 6,
+    "in_development": 4,
     "future": 20
   },
   "capabilities": [
@@ -382,14 +382,14 @@
       "title": "Security and access control",
       "current": 10,
       "future": 0,
-      "development": 90,
-      "testing": 70,
-      "readiness": 70,
+      "development": 95,
+      "testing": 80,
+      "readiness": 80,
       "states": {
-        "validated": 7,
+        "validated": 8,
         "tested": 0,
         "untested": 1,
-        "in_development": 2,
+        "in_development": 1,
         "future": 0
       }
     },
@@ -430,14 +430,14 @@
       "title": "User interface and experience",
       "current": 4,
       "future": 1,
-      "development": 93.7,
-      "testing": 75,
+      "development": 100,
+      "testing": 100,
       "readiness": 75,
       "states": {
         "validated": 3,
-        "tested": 0,
+        "tested": 1,
         "untested": 0,
-        "in_development": 1,
+        "in_development": 0,
         "future": 1
       }
     },
@@ -1304,12 +1304,12 @@
       "category": "security",
       "title": "Persistent, queryable audit log",
       "release": "current",
-      "implementation": "partial",
-      "credit": 0.5,
+      "implementation": "complete",
+      "credit": 1,
       "requires": "test",
-      "tested": false,
-      "validated": false,
-      "state": "in_development"
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SEC-10",
@@ -1472,12 +1472,12 @@
       "category": "ui",
       "title": "Inline feedback instead of browser alert and confirm dialogs",
       "release": "current",
-      "implementation": "substantial",
-      "credit": 0.75,
+      "implementation": "complete",
+      "credit": 1,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
-      "state": "in_development"
+      "state": "tested"
     },
     {
       "id": "UX-5",

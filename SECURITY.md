@@ -63,8 +63,17 @@ You will receive a response within 5 business days. If confirmed, a fix will be 
 - Server configuration is administrator-only, including reads: St0r settings, alert rules and server metrics
 
 ### Audit Logging
-- File and folder downloads, image exports, file restores and database backup downloads/restores are logged with the user, source IP and what was accessed
-- Lines are prefixed `[audit]`: `journalctl -u urbackup-gui | grep '\[audit\]'`
+- Audited events are stored in the database (`audit_logs`) with the user, source IP, time, action and what it applied to. Administrators search, filter and export them as CSV on the **Audit Log** page (`GET /api/audit`, `/api/audit/export.csv`)
+- Recorded:
+  - sign-ins and failed sign-ins (unknown user, wrong password, wrong 2FA code);
+  - file and folder downloads, image exports and file restores;
+  - database backup downloads and restores;
+  - backups started and stopped;
+  - endpoint and customer removal, disabling and enabling;
+  - settings saves, with field names only;
+  - every other successful change made through the API: method, path and status, never the request body
+- Secrets in event details are masked before they are stored, and the username is kept when an account is deleted later
+- Each event is also written to the service journal, prefixed `[audit]`, so it survives a database outage: `journalctl -u urbackup-gui | grep '\[audit\]'`
 - UrBackup-level operations proxied through the authenticated backend — never exposed directly
 - The service log never contains UrBackup session ids, login salts, password hashes or client auth keys: every log line is masked before it is written, and raw UrBackup requests and responses are logged only at debug level
 

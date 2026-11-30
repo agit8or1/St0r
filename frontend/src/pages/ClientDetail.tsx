@@ -47,6 +47,7 @@ export function ClientDetail() {
   const [authKey, setAuthKey] = useState<string | null>(null);
   const [showAuthKey, setShowAuthKey] = useState(false);
   const [loadingAuthKey, setLoadingAuthKey] = useState(false);
+  const [authKeyError, setAuthKeyError] = useState<string | null>(null);
   const [serverInfo, setServerInfo] = useState<{ serverIP: string; serverPort: string; serverUrl: string } | null>(null);
   const [backupMessage, setBackupMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [installerBuild, setInstallerBuild] = useState<{ platform: 'windows' | 'linux'; progress: InstallerProgress } | null>(null);
@@ -165,12 +166,13 @@ export function ClientDetail() {
     if (!client?.id || authKey) return;
 
     setLoadingAuthKey(true);
+    setAuthKeyError(null);
     try {
       const result = await api.getClientAuthkey(client.id);
       setAuthKey(result.authkey);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load auth key:', err);
-      alert('Failed to load authentication key');
+      setAuthKeyError(err?.response?.data?.error || 'Failed to load the authentication key');
     } finally {
       setLoadingAuthKey(false);
     }
@@ -400,6 +402,9 @@ export function ClientDetail() {
                   )}
                 </button>
               </div>
+              {authKeyError && (
+                <p className="text-sm text-red-700 dark:text-red-300">{authKeyError}</p>
+              )}
               {showAuthKey && authKey && (
                 <code className="block px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-sm text-xs font-mono text-gray-900 dark:text-gray-100 break-all">
                   {authKey}

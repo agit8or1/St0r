@@ -12,6 +12,8 @@ import { dirname, resolve } from 'path';
 
 // Import routes
 import authRoutes from './routes/auth.js';
+import auditRoutes from './routes/audit.js';
+import { auditChanges } from './utils/audit.js';
 import urbackupRoutes from './routes/urbackup.js';
 import logsRoutes from './routes/logs.js';
 import clientSettingsRoutes from './routes/clientSettings.js';
@@ -133,6 +135,9 @@ app.head('/api/recovery/artifacts/:token/:filename', serveArtifact);
 // routes carry `requireAdmin` as well).
 app.use('/api/', requireWriteAccess);
 
+// Every successful change through the API lands in the audit log (SEC-9).
+app.use('/api/', auditChanges);
+
 // API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/urbackup', urbackupRoutes);
@@ -157,6 +162,7 @@ app.use('/api/alerts', alertsRoutes);
 app.use('/api/storage-limits', storageLimitsRoutes);
 app.use('/api/groups', groupsRoutes);
 app.use('/api/disk-guard', diskGuardRoutes);
+app.use('/api/audit', auditRoutes);
 // Public agent install endpoints (no auth — token-protected)
 app.get('/api/agent-install/:token', serveInstallScript);
 app.get('/api/agent-package/:token', serveAgentPackage);
@@ -252,6 +258,8 @@ async function ensureTables() {
   await ensureEndpointStateTables();
   const { ensureExclusionTable } = await import('./services/exclusionSync.js');
   await ensureExclusionTable();
+  const { ensureAuditTable } = await import('./services/auditLog.js');
+  await ensureAuditTable();
 }
 
 // Where the generated first-run password is written for the installer to read.

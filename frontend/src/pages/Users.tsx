@@ -43,6 +43,7 @@ export function Users() {
     customerIds: []
   });
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   useEffect(() => {
     loadUsers();
@@ -139,8 +140,7 @@ export function Users() {
   };
 
   const handleDelete = async (userId: number) => {
-    if (!confirm('Are you sure you want to delete this user?')) return;
-
+    setConfirmDeleteId(null);
     try {
       const response = await fetch(`/api/users/${userId}`, {
         method: 'DELETE',
@@ -285,14 +285,22 @@ export function Users() {
                             <Edit className="h-4 w-4" />
                           </button>
                         </Tooltip>
-                        <Tooltip text="Delete this user account permanently">
-                          <button
-                            onClick={() => handleDelete(user.id)}
-                            className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-sm"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </Tooltip>
+                        {confirmDeleteId === user.id ? (
+                          <span className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                            Delete {user.username}?
+                            <button onClick={() => handleDelete(user.id)} className="px-2 py-1 rounded-sm bg-red-600 hover:bg-red-700 text-white">Delete</button>
+                            <button onClick={() => setConfirmDeleteId(null)} className="px-2 py-1 rounded-sm bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">Cancel</button>
+                          </span>
+                        ) : (
+                          <Tooltip text="Delete this user account permanently">
+                            <button
+                              onClick={() => setConfirmDeleteId(user.id)}
+                              className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-sm"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </Tooltip>
+                        )}
                       </div>
                     </td>
                   </tr>

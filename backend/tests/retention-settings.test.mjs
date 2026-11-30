@@ -34,6 +34,8 @@ mock.module('../dist/services/urbackup.js', { namedExports: {
 } });
 mock.module('../dist/services/urbackupDb.js', { namedExports: { UrBackupDbService: class {} } });
 mock.module('../dist/services/exclusionSync.js', { namedExports: { syncAllExclusionsSoon() {} } });
+const audited = [];
+mock.module('../dist/utils/audit.js', { namedExports: { audit: (_req, action, details) => audited.push({ action, details }) } });
 
 const { setServerSettings } = await import('../dist/controllers/serverSettings.js');
 const admin = { userId: 1, username: 'admin', isAdmin: true };
@@ -49,6 +51,7 @@ async function save(body) {
 test('a minimum above its maximum is refused and nothing is saved', async () => {
   const r = await save({ min_file_incr: 40, max_file_incr: 20 });
   assert.equal(r.code, 400);
+  assert.equal(audited.length, 0);
   assert.match(r.body.error, /Minimum incremental file backups \(min_file_incr=40\) cannot be more than the maximum \(max_file_incr=20\)/);
   assert.deepEqual(saved, []);
 });
@@ -76,6 +79,8 @@ test('minimum equal to maximum, and valid changes, are saved', async () => {
   const r = await save({ min_file_full: 1, max_file_full: 1 });
   assert.equal(r.code, 200);
   assert.deepEqual(saved, [{ min_file_full: 1, max_file_full: 1 }]);
+  // Saved settings are audited by field name only (SEC-9).
+  assert.deepEqual(audited.at(-1), { action: 'settings.server.update', details: { fields: ['max_file_full', 'min_file_full'] } });
   const r2 = await save({ max_image_incr: 30, update_freq_incr: 3600 });
   assert.equal(r2.code, 200);
   assert.deepEqual(saved, [{ max_image_incr: 30, update_freq_incr: 3600 }]);

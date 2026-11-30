@@ -26,12 +26,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 95.4%, testing and validation 78.8%, production readiness 60.5%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 96.4%, testing and validation 81.6%, production readiness 61.9%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 95.4%** · **Testing & validation 78.8%** · **Production readiness 60.5%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
+**Development completion 96.4%** · **Testing & validation 81.6%** · **Production readiness 61.9%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
 
-Validated **43** · Implemented, tested **12** · Implemented, untested **10** · In development **6** · Future **20**.
+Validated **44** · Implemented, tested **13** · Implemented, untested **10** · In development **4** · Future **20**.
 
 | Capability | State |
 |---|---|
@@ -55,10 +55,10 @@ Validated **43** · Implemented, tested **12** · Implemented, untested **10** �
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 66.6% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 66.6% | 33.3% |
-| Security and access control | 10 | 0 | 90% | 70% | 70% |
+| Security and access control | 10 | 0 | 95% | 80% | 80% |
 | Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
 | Installation and upgrades | 3 | 2 | 100% | 100% | 100% |
-| User interface and experience | 4 | 1 | 93.7% | 75% | 75% |
+| User interface and experience | 4 | 1 | 100% | 100% | 75% |
 | Testing and production readiness | 4 | 1 | 68.7% | 75% | 50% |
 
 </details>
@@ -293,6 +293,9 @@ Manual, step-by-step installation is in [docs/installation.md](docs/installation
 Please do not report security issues in public GitHub issues. Use a
 [private security advisory](https://github.com/agit8or1/St0r/security/advisories/new), or email the
 maintainer. Full policy: [SECURITY.md](SECURITY.md).
+
+Sign-ins, access to backup data and every change made through St0r are recorded in a searchable audit log
+(**Audit Log**, administrators only).
 
 ## Support and contributions
 

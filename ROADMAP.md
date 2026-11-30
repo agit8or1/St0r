@@ -7,12 +7,12 @@ badges and the block in the README are all generated from [`docs/roadmap.json`](
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 95.4%, testing and validation 78.8%, production readiness 60.5%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 96.4%, testing and validation 81.6%, production readiness 61.9%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 95.4%** · **Testing & validation 78.8%** · **Production readiness 60.5%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
+**Development completion 96.4%** · **Testing & validation 81.6%** · **Production readiness 61.9%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
 
-Validated **43** · Implemented, tested **12** · Implemented, untested **10** · In development **6** · Future **20**.
+Validated **44** · Implemented, tested **13** · Implemented, untested **10** · In development **4** · Future **20**.
 
 ## What St0r can and cannot do today
 
@@ -92,10 +92,10 @@ do not lower an item's level; they show up in the other two indicators.
 | [Backup integrity and ransomware resilience](#integrity) | 1 | 4 | 100% | 100% | 100% |
 | [Alerts and notifications](#alerts) | 3 | 1 | 100% | 66.6% | 33.3% |
 | [Customer reporting](#reporting) | 3 | 1 | 100% | 66.6% | 33.3% |
-| [Security and access control](#security) | 10 | 0 | 90% | 70% | 70% |
+| [Security and access control](#security) | 10 | 0 | 95% | 80% | 80% |
 | [Clientst0r and Rem0te integrations](#integrations) | 0 | 4 | – | – | – |
 | [Installation and upgrades](#install) | 3 | 2 | 100% | 100% | 100% |
-| [User interface and experience](#ui) | 4 | 1 | 93.7% | 75% | 75% |
+| [User interface and experience](#ui) | 4 | 1 | 100% | 100% | 75% |
 | [Testing and production readiness](#testing) | 4 | 1 | 68.7% | 75% | 50% |
 
 <a id="urbackup"></a>
@@ -263,7 +263,7 @@ Current release: 3 items, development 100%, testing & validation 66.6%, producti
 
 ## Security and access control
 
-Current release: 10 items, development 90%, testing & validation 70%, production readiness 70%.
+Current release: 10 items, development 95%, testing & validation 80%, production readiness 80%.
 
 | ID | Item | Implementation | State | Evidence and notes |
 |---|---|---|---|---|
@@ -275,7 +275,7 @@ Current release: 10 items, development 90%, testing & validation 70%, production
 | SEC-6 | Stop logging UrBackup session ids, salts and password-derived hashes | Implemented | Validated | Test: [`backend/tests/log-redaction.test.mjs`](backend/tests/log-redaction.test.mjs) · The logger masks session ids, salts, nonces, password hashes, client auth keys and prefixed fields such as `urbackup_password` and `pushover_api_token` on every line. The UrBackup client no longer logs them, its request and response dumps are debug-level, and the settings save logs field names only. · [PR #54](https://github.com/agit8or1/St0r/pull/54) |
 | SEC-7 | Restrict alert rules, settings and system metrics to administrators | Implemented | Validated | Test: [`backend/tests/admin-routes.test.mjs`](backend/tests/admin-routes.test.mjs) · `GET /api/alerts/rules`, `/api/settings` and `/api/system-update/metrics` answer 403 to non-administrators; the Alerts page and Dashboard no longer request them for other accounts. · [PR #54](https://github.com/agit8or1/St0r/pull/54) |
 | SEC-8 | HTTPS and locked CORS by default | Partially implemented | In development | `install.sh --domain` sets up Let's Encrypt and CORS_LOCK=true locks origins, but both are opt-in; the default install serves plain HTTP. |
-| SEC-9 | Persistent, queryable audit log | Partially implemented | In development | Downloads, restores and exports write `[audit]` lines to the service journal only; the `audit_logs` table is unused and starting a backup is not audited. |
+| SEC-9 | Persistent, queryable audit log | Implemented | Validated | Test: [`backend/tests/audit-log.test.mjs`](backend/tests/audit-log.test.mjs) · Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part of the test skips in CI (TST-3); the faked part runs there. |
 | SEC-10 | Dependency audit gate with expiring, scoped exceptions | Implemented | Validated | Test: [`.github/scripts/audit-gate.test.mjs`](.github/scripts/audit-gate.test.mjs) |
 
 <a id="integrations"></a>
@@ -309,14 +309,14 @@ Current release: 3 items, development 100%, testing & validation 100%, productio
 
 ## User interface and experience
 
-Current release: 4 items, development 93.7%, testing & validation 75%, production readiness 75%. 1 future item.
+Current release: 4 items, development 100%, testing & validation 100%, production readiness 75%. 1 future item.
 
 | ID | Item | Implementation | State | Evidence and notes |
 |---|---|---|---|---|
 | UX-1 | Dashboard with endpoint status, jobs, storage, replication and server health | Implemented | Validated | Reference installation, 2026-11-30: Dashboard in use on the reference installation. · [PR #70](https://github.com/agit8or1/St0r/pull/70) |
 | UX-2 | Light and dark themes | Implemented | Validated | Reference installation, 2026-11-30: Both themes in use; captured in docs/screenshots.md. |
 | UX-3 | Settings grouped in tabs with UrBackup defaults and inherited values shown | Implemented | Validated | Reference installation, 2026-11-21: Endpoint and group settings show inherited values on the reference installation. · [#2](https://github.com/agit8or1/St0r/issues/2), [#57](https://github.com/agit8or1/St0r/issues/57) |
-| UX-4 | Inline feedback instead of browser alert and confirm dialogs | Substantially implemented | In development | Done everywhere except four dialogs (user deletion, server removal, two error messages). · 2026-11-30: Partially implemented → Substantially implemented: Reassessed against the code: four browser dialogs remain (user deletion, server removal, the endpoint auth-key error and the replication target error); every other page uses inline feedback. |
+| UX-4 | Inline feedback instead of browser alert and confirm dialogs | Implemented | Implemented, tested | Awaiting a production check. · Test: [`frontend/tests/no-browser-dialogs.test.mjs`](frontend/tests/no-browser-dialogs.test.mjs) · No browser alert, confirm or prompt dialogs remain; user deletion and server removal confirm inline, and errors show on the page. Not yet checked behind HTTPS on a real installation. · 2026-11-30: Partially implemented → Substantially implemented: Reassessed against the code: four browser dialogs remain (user deletion, server removal, the endpoint auth-key error and the replication target error); every other page uses inline feedback. |
 | UX-5 | Accessibility review (keyboard, contrast, screen readers) | Not started | Future | 2026-11-30: Current release → Future: An accessibility review is planned for a later release. |
 
 <a id="testing"></a>
