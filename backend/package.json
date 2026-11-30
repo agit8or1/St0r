@@ -53,12 +53,12 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.5",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/nodemailer": "^7.0.3",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "tsx": "^4.23.15",
     "typescript": "^5.3.3",
-    "typescript-eslint": "^8.72.1"
+    "typescript-eslint": "^8.74.0"
   }
 }
