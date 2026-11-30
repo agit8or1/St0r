@@ -26,7 +26,7 @@ You will receive a response within 5 business days. If confirmed, a fix will be 
 ## Security Features
 
 ### Authentication
-- Password hashing with **bcrypt** (cost factor 12)
+- Password hashing with **bcrypt** (cost factor 10)
 - JWT tokens stored in **HttpOnly cookies** — not accessible to JavaScript
 - Sessions expire after 24 hours, and are revoked at once when the password changes or the account is disabled
 - Rate limiting on `/api/auth/login`: 10 failed attempts per IP per 15 minutes (successful sign-ins are not counted)

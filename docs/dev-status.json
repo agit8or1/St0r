@@ -1,0 +1,953 @@
+{
+  "schema": "st0r-dev-status/1",
+  "product": "St0r",
+  "updated": "2026-11-30",
+  "source": "docs/roadmap.json",
+  "method": "percent = items Complete / all tracked items (including Deferred and Blocked), rounded down. Complete requires recorded verification evidence.",
+  "overall": {
+    "complete": 40,
+    "total": 91,
+    "percent": 43.9
+  },
+  "counts": {
+    "complete": 40,
+    "awaiting_verification": 20,
+    "partial": 8,
+    "in_progress": 0,
+    "planned": 18,
+    "blocked": 0,
+    "deferred": 5
+  },
+  "statuses": [
+    {
+      "key": "complete",
+      "label": "Complete",
+      "count": 40,
+      "description": "Implemented and verified: by an automated test that runs in CI, or, where the behaviour depends on systems outside St0r, by a dated observation on a real installation."
+    },
+    {
+      "key": "awaiting_verification",
+      "label": "Awaiting verification",
+      "count": 20,
+      "description": "Implemented. The verification its kind of work requires has not happened yet (for example, tested only against fakes in CI, or never run on a real installation)."
+    },
+    {
+      "key": "partial",
+      "label": "Partial",
+      "count": 8,
+      "description": "Works, with known gaps or limits that keep it from doing the whole job."
+    },
+    {
+      "key": "in_progress",
+      "label": "In progress",
+      "count": 0,
+      "description": "Being built now."
+    },
+    {
+      "key": "planned",
+      "label": "Planned",
+      "count": 18,
+      "description": "Agreed, not started."
+    },
+    {
+      "key": "blocked",
+      "label": "Blocked",
+      "count": 0,
+      "description": "Cannot proceed until something outside the work is resolved."
+    },
+    {
+      "key": "deferred",
+      "label": "Deferred",
+      "count": 5,
+      "description": "Deliberately postponed or out of scope for now. Still counted in the total."
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "backups",
+      "title": "Successful backups",
+      "state": "verified",
+      "label": "Verified in production",
+      "summary": "UrBackup performs the backups; St0r schedules, starts, monitors and reports them. File and image backups complete on the reference installation and St0r shows them.",
+      "items": [
+        {
+          "id": "SCH-1",
+          "status": "complete"
+        },
+        {
+          "id": "SCH-2",
+          "status": "complete"
+        },
+        {
+          "id": "SCH-4",
+          "status": "complete"
+        }
+      ]
+    },
+    {
+      "id": "replication",
+      "title": "Successful offsite replication",
+      "state": "not_verified",
+      "label": "Implemented, not yet verified on a real installation",
+      "summary": "Push replication to a standby server over SSH/rsync (or btrfs send/receive) is implemented, but no replication run has completed on a real installation yet. Replication copies deletions and corruption too.",
+      "items": [
+        {
+          "id": "REP-1",
+          "status": "awaiting_verification"
+        },
+        {
+          "id": "REP-2",
+          "status": "partial"
+        },
+        {
+          "id": "REP-3",
+          "status": "awaiting_verification"
+        }
+      ]
+    },
+    {
+      "id": "recovery",
+      "title": "Verified recovery",
+      "state": "not_verified",
+      "label": "Implemented, not yet verified on a real installation",
+      "summary": "Restore drills (canary file restore from the offsite copy, isolated Proxmox boot) are implemented and pass their CI tests against real disk images and a real SSH standby, but no drill has run on a real installation. File downloads from the primary store work in production; that is not a verified restore test.",
+      "items": [
+        {
+          "id": "DRL-1",
+          "status": "awaiting_verification"
+        },
+        {
+          "id": "DRL-2",
+          "status": "awaiting_verification"
+        },
+        {
+          "id": "RES-1",
+          "status": "complete"
+        }
+      ]
+    },
+    {
+      "id": "immutable",
+      "title": "Immutable backups",
+      "state": "not_available",
+      "label": "Not available",
+      "summary": "St0r has no immutable, append-only or WORM backup copy. Anyone with root on the backup server, or on the replication standby, can delete or encrypt backups.",
+      "items": [
+        {
+          "id": "INT-2",
+          "status": "planned"
+        },
+        {
+          "id": "INT-3",
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "urbackup",
+      "title": "UrBackup integration",
+      "complete": 4,
+      "total": 8,
+      "percent": 50,
+      "counts": {
+        "complete": 4,
+        "awaiting_verification": 2,
+        "partial": 0,
+        "in_progress": 0,
+        "planned": 1,
+        "blocked": 0,
+        "deferred": 1
+      }
+    },
+    {
+      "id": "scheduling",
+      "title": "Backup management and scheduling",
+      "complete": 4,
+      "total": 5,
+      "percent": 80,
+      "counts": {
+        "complete": 4,
+        "awaiting_verification": 0,
+        "partial": 0,
+        "in_progress": 0,
+        "planned": 1,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "file-image",
+      "title": "File and image backup management",
+      "complete": 3,
+      "total": 5,
+      "percent": 60,
+      "counts": {
+        "complete": 3,
+        "awaiting_verification": 2,
+        "partial": 0,
+        "in_progress": 0,
+        "planned": 0,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "endpoints",
+      "title": "Endpoint management",
+      "complete": 6,
+      "total": 9,
+      "percent": 66.6,
+      "counts": {
+        "complete": 6,
+        "awaiting_verification": 2,
+        "partial": 1,
+        "in_progress": 0,
+        "planned": 0,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "restore",
+      "title": "Backup restoration and recovery",
+      "complete": 2,
+      "total": 5,
+      "percent": 40,
+      "counts": {
+        "complete": 2,
+        "awaiting_verification": 1,
+        "partial": 1,
+        "in_progress": 0,
+        "planned": 1,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "replication",
+      "title": "Offsite replication",
+      "complete": 0,
+      "total": 5,
+      "percent": 0,
+      "counts": {
+        "complete": 0,
+        "awaiting_verification": 3,
+        "partial": 1,
+        "in_progress": 0,
+        "planned": 0,
+        "blocked": 0,
+        "deferred": 1
+      }
+    },
+    {
+      "id": "verification",
+      "title": "Recovery verification and automated restore testing",
+      "complete": 3,
+      "total": 7,
+      "percent": 42.8,
+      "counts": {
+        "complete": 3,
+        "awaiting_verification": 2,
+        "partial": 0,
+        "in_progress": 0,
+        "planned": 1,
+        "blocked": 0,
+        "deferred": 1
+      }
+    },
+    {
+      "id": "storage",
+      "title": "Storage and retention management",
+      "complete": 2,
+      "total": 5,
+      "percent": 40,
+      "counts": {
+        "complete": 2,
+        "awaiting_verification": 3,
+        "partial": 0,
+        "in_progress": 0,
+        "planned": 0,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "integrity",
+      "title": "Backup integrity and ransomware resilience",
+      "complete": 1,
+      "total": 5,
+      "percent": 20,
+      "counts": {
+        "complete": 1,
+        "awaiting_verification": 0,
+        "partial": 0,
+        "in_progress": 0,
+        "planned": 4,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "alerts",
+      "title": "Alerts and notifications",
+      "complete": 1,
+      "total": 4,
+      "percent": 25,
+      "counts": {
+        "complete": 1,
+        "awaiting_verification": 2,
+        "partial": 0,
+        "in_progress": 0,
+        "planned": 1,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "reporting",
+      "title": "Customer reporting",
+      "complete": 1,
+      "total": 4,
+      "percent": 25,
+      "counts": {
+        "complete": 1,
+        "awaiting_verification": 2,
+        "partial": 0,
+        "in_progress": 0,
+        "planned": 1,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "security",
+      "title": "Security and access control",
+      "complete": 5,
+      "total": 10,
+      "percent": 50,
+      "counts": {
+        "complete": 5,
+        "awaiting_verification": 1,
+        "partial": 2,
+        "in_progress": 0,
+        "planned": 2,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "integrations",
+      "title": "Clientst0r and Rem0te integrations",
+      "complete": 0,
+      "total": 4,
+      "percent": 0,
+      "counts": {
+        "complete": 0,
+        "awaiting_verification": 0,
+        "partial": 0,
+        "in_progress": 0,
+        "planned": 4,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "install",
+      "title": "Installation and upgrades",
+      "complete": 3,
+      "total": 5,
+      "percent": 60,
+      "counts": {
+        "complete": 3,
+        "awaiting_verification": 0,
+        "partial": 0,
+        "in_progress": 0,
+        "planned": 0,
+        "blocked": 0,
+        "deferred": 2
+      }
+    },
+    {
+      "id": "ui",
+      "title": "User interface and experience",
+      "complete": 3,
+      "total": 5,
+      "percent": 60,
+      "counts": {
+        "complete": 3,
+        "awaiting_verification": 0,
+        "partial": 1,
+        "in_progress": 0,
+        "planned": 1,
+        "blocked": 0,
+        "deferred": 0
+      }
+    },
+    {
+      "id": "testing",
+      "title": "Testing and production readiness",
+      "complete": 2,
+      "total": 5,
+      "percent": 40,
+      "counts": {
+        "complete": 2,
+        "awaiting_verification": 0,
+        "partial": 2,
+        "in_progress": 0,
+        "planned": 1,
+        "blocked": 0,
+        "deferred": 0
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "URB-1",
+      "category": "urbackup",
+      "title": "Read clients, backups, images and job logs from UrBackup's SQLite databases",
+      "status": "complete"
+    },
+    {
+      "id": "URB-2",
+      "category": "urbackup",
+      "title": "UrBackup HTTP API sessions, including passwordless admin installs",
+      "status": "complete"
+    },
+    {
+      "id": "URB-3",
+      "category": "urbackup",
+      "title": "Per-endpoint setting overrides pushed with UrBackup's correct `use` bitmask",
+      "status": "complete"
+    },
+    {
+      "id": "URB-4",
+      "category": "urbackup",
+      "title": "UrBackup client groups with inherited values and diff-only saves",
+      "status": "complete"
+    },
+    {
+      "id": "URB-5",
+      "category": "urbackup",
+      "title": "Scheduled UrBackup server updates inside a maintenance window",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "URB-6",
+      "category": "urbackup",
+      "title": "Manage further St0r/UrBackup hosts through the St0r agent (metrics, OS and St0r updates, reboot)",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "URB-7",
+      "category": "urbackup",
+      "title": "Compatibility testing against UrBackup releases other than 2.5.38",
+      "status": "planned"
+    },
+    {
+      "id": "URB-8",
+      "category": "urbackup",
+      "title": "One aggregated view across several UrBackup servers",
+      "status": "deferred"
+    },
+    {
+      "id": "SCH-1",
+      "category": "scheduling",
+      "title": "Start and stop file and image backups (full and incremental)",
+      "status": "complete"
+    },
+    {
+      "id": "SCH-2",
+      "category": "scheduling",
+      "title": "Live progress of running jobs with throughput and time remaining",
+      "status": "complete"
+    },
+    {
+      "id": "SCH-3",
+      "category": "scheduling",
+      "title": "Backup intervals and windows per endpoint and per group",
+      "status": "complete"
+    },
+    {
+      "id": "SCH-4",
+      "category": "scheduling",
+      "title": "Job history, job logs and success/failure statistics",
+      "status": "complete"
+    },
+    {
+      "id": "SCH-5",
+      "category": "scheduling",
+      "title": "Idempotent start-backup for integrations, refused while disabled or already running",
+      "status": "planned"
+    },
+    {
+      "id": "FIM-1",
+      "category": "file-image",
+      "title": "Server-managed backup paths that reach the endpoint",
+      "status": "complete"
+    },
+    {
+      "id": "FIM-2",
+      "category": "file-image",
+      "title": "Server exclusions always applied to every endpoint",
+      "status": "complete"
+    },
+    {
+      "id": "FIM-3",
+      "category": "file-image",
+      "title": "Delete an individual backup through the root helper, limited to the storage folder",
+      "status": "complete"
+    },
+    {
+      "id": "FIM-4",
+      "category": "file-image",
+      "title": "Export an image backup as a downloadable disk image",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "FIM-5",
+      "category": "file-image",
+      "title": "Failed-path report per endpoint",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "EP-1",
+      "category": "endpoints",
+      "title": "Endpoint list with live online state merged from UrBackup",
+      "status": "complete"
+    },
+    {
+      "id": "EP-2",
+      "category": "endpoints",
+      "title": "Add an endpoint and download a pre-configured Windows installer that removes an existing client first",
+      "status": "complete"
+    },
+    {
+      "id": "EP-3",
+      "category": "endpoints",
+      "title": "Pre-configured Linux installer",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "EP-4",
+      "category": "endpoints",
+      "title": "Rename endpoints, regenerate keys, refuse names UrBackup stores incorrectly",
+      "status": "complete"
+    },
+    {
+      "id": "EP-5",
+      "category": "endpoints",
+      "title": "Remove an endpoint together with its backup data",
+      "status": "complete"
+    },
+    {
+      "id": "EP-6",
+      "category": "endpoints",
+      "title": "Disable and re-enable endpoints and whole customers",
+      "status": "complete"
+    },
+    {
+      "id": "EP-7",
+      "category": "endpoints",
+      "title": "Managed mode: lock the endpoint's tray settings",
+      "status": "partial"
+    },
+    {
+      "id": "EP-8",
+      "category": "endpoints",
+      "title": "Assign endpoints to customers in bulk",
+      "status": "complete"
+    },
+    {
+      "id": "EP-9",
+      "category": "endpoints",
+      "title": "Per-endpoint storage quotas",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "RES-1",
+      "category": "restore",
+      "title": "Browse a backup and download a file or folder",
+      "status": "complete"
+    },
+    {
+      "id": "RES-2",
+      "category": "restore",
+      "title": "Restore files back to the endpoint through UrBackup",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "RES-3",
+      "category": "restore",
+      "title": "Image restores shown in activity history",
+      "status": "complete"
+    },
+    {
+      "id": "RES-4",
+      "category": "restore",
+      "title": "Bare-metal restore",
+      "status": "partial"
+    },
+    {
+      "id": "RES-5",
+      "category": "restore",
+      "title": "Approval-gated restore requests with an immutable requester record",
+      "status": "planned"
+    },
+    {
+      "id": "REP-1",
+      "category": "replication",
+      "title": "Push replication to a standby server over SSH/rsync with a pinned host key and encrypted credentials",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "REP-2",
+      "category": "replication",
+      "title": "btrfs send/receive replication mode",
+      "status": "partial"
+    },
+    {
+      "id": "REP-3",
+      "category": "replication",
+      "title": "Replication scheduling, post-backup triggers, run history and lag",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "REP-4",
+      "category": "replication",
+      "title": "Replication failure alerts by email and webhook",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "REP-5",
+      "category": "replication",
+      "title": "Replication to object storage (S3-compatible)",
+      "status": "deferred"
+    },
+    {
+      "id": "DRL-1",
+      "category": "verification",
+      "title": "Scheduled canary file-restore drills from the offsite copy",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "DRL-2",
+      "category": "verification",
+      "title": "Isolated Proxmox boot drills of Windows UEFI/GPT image backups",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "DRL-3",
+      "category": "verification",
+      "title": "Simulated drills that never count as verified recovery",
+      "status": "complete"
+    },
+    {
+      "id": "DRL-4",
+      "category": "verification",
+      "title": "Drill cleanup with ownership checks, retry sweeper and restart recovery",
+      "status": "complete"
+    },
+    {
+      "id": "DRL-5",
+      "category": "verification",
+      "title": "Backup, replication and verified recovery kept as three separate statuses",
+      "status": "complete"
+    },
+    {
+      "id": "DRL-6",
+      "category": "verification",
+      "title": "File-restore drills against the primary store, without a replication target",
+      "status": "planned"
+    },
+    {
+      "id": "DRL-7",
+      "category": "verification",
+      "title": "Boot drills for BIOS/MBR, Linux, multi-disk and BitLocker systems",
+      "status": "deferred"
+    },
+    {
+      "id": "STO-1",
+      "category": "storage",
+      "title": "Retention settings with minimum-not-above-maximum validation",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "STO-2",
+      "category": "storage",
+      "title": "Disk guard: warn, then pause backups before the volume fills, and resume after cleanup",
+      "status": "complete"
+    },
+    {
+      "id": "STO-3",
+      "category": "storage",
+      "title": "Storage use per endpoint and per customer",
+      "status": "complete"
+    },
+    {
+      "id": "STO-4",
+      "category": "storage",
+      "title": "Reclaim space and prune orphaned backup folders",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "STO-5",
+      "category": "storage",
+      "title": "Backup and restore of St0r's own database from the panel",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "INT-1",
+      "category": "integrity",
+      "title": "Show UrBackup's stored-backup integrity checks in St0r",
+      "status": "planned"
+    },
+    {
+      "id": "INT-2",
+      "category": "integrity",
+      "title": "Immutable (WORM) backup copies",
+      "status": "planned"
+    },
+    {
+      "id": "INT-3",
+      "category": "integrity",
+      "title": "Pull-based, append-only offsite copy with snapshot retention on the standby",
+      "status": "planned"
+    },
+    {
+      "id": "INT-4",
+      "category": "integrity",
+      "title": "Alert on abnormal change volume between backups (possible ransomware)",
+      "status": "planned"
+    },
+    {
+      "id": "INT-5",
+      "category": "integrity",
+      "title": "Destructive actions run only through a root-owned helper with argument checks",
+      "status": "complete"
+    },
+    {
+      "id": "ALR-1",
+      "category": "alerts",
+      "title": "Alert rules saved and evaluated (backup failure, offline, low storage, old backup)",
+      "status": "complete"
+    },
+    {
+      "id": "ALR-2",
+      "category": "alerts",
+      "title": "Alert delivery by email",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "ALR-3",
+      "category": "alerts",
+      "title": "Alert delivery by Pushover",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "ALR-4",
+      "category": "alerts",
+      "title": "Signed webhooks and an event feed for integrations",
+      "status": "planned"
+    },
+    {
+      "id": "RPT-1",
+      "category": "reporting",
+      "title": "Customers with customer-scoped user accounts",
+      "status": "complete"
+    },
+    {
+      "id": "RPT-2",
+      "category": "reporting",
+      "title": "Backup report with CSV export and a printable PDF view",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "RPT-3",
+      "category": "reporting",
+      "title": "Customer recovery report separating real restores from simulations",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "RPT-4",
+      "category": "reporting",
+      "title": "Scheduled customer reports by email",
+      "status": "planned"
+    },
+    {
+      "id": "SEC-1",
+      "category": "security",
+      "title": "HttpOnly session cookie, revoked on password change, no tokens in URLs",
+      "status": "complete"
+    },
+    {
+      "id": "SEC-2",
+      "category": "security",
+      "title": "Generated first-run admin password with a forced change",
+      "status": "complete"
+    },
+    {
+      "id": "SEC-3",
+      "category": "security",
+      "title": "TOTP two-factor authentication",
+      "status": "awaiting_verification"
+    },
+    {
+      "id": "SEC-4",
+      "category": "security",
+      "title": "St0r runs as its own `st0r` account; root actions only through a sudo-restricted helper",
+      "status": "complete"
+    },
+    {
+      "id": "SEC-5",
+      "category": "security",
+      "title": "Request parsing hardened against malformed, compressed and oversized bodies",
+      "status": "complete"
+    },
+    {
+      "id": "SEC-6",
+      "category": "security",
+      "title": "Stop logging UrBackup session ids, salts and password-derived hashes",
+      "status": "planned"
+    },
+    {
+      "id": "SEC-7",
+      "category": "security",
+      "title": "Restrict alert rules, settings and system metrics to administrators",
+      "status": "planned"
+    },
+    {
+      "id": "SEC-8",
+      "category": "security",
+      "title": "HTTPS and locked CORS by default",
+      "status": "partial"
+    },
+    {
+      "id": "SEC-9",
+      "category": "security",
+      "title": "Persistent, queryable audit log",
+      "status": "partial"
+    },
+    {
+      "id": "SEC-10",
+      "category": "security",
+      "title": "Dependency audit gate with expiring, scoped exceptions",
+      "status": "complete"
+    },
+    {
+      "id": "INTG-1",
+      "category": "integrations",
+      "title": "Hashed, scoped and revocable integration tokens",
+      "status": "planned"
+    },
+    {
+      "id": "INTG-2",
+      "category": "integrations",
+      "title": "Versioned read-only `/api/v1` with an OpenAPI description",
+      "status": "planned"
+    },
+    {
+      "id": "INTG-3",
+      "category": "integrations",
+      "title": "Push backup status to Rem0te (st0r-push-contract v1)",
+      "status": "planned"
+    },
+    {
+      "id": "INTG-4",
+      "category": "integrations",
+      "title": "Backup status in Clientst0r's customer and device views",
+      "status": "planned"
+    },
+    {
+      "id": "INS-1",
+      "category": "install",
+      "title": "One-command installer for Ubuntu and Debian",
+      "status": "complete"
+    },
+    {
+      "id": "INS-2",
+      "category": "install",
+      "title": "Signed releases; installer and updater refuse unsigned or mismatched assets",
+      "status": "complete"
+    },
+    {
+      "id": "INS-3",
+      "category": "install",
+      "title": "In-panel update with backup, database migrations and automatic rollback",
+      "status": "complete"
+    },
+    {
+      "id": "INS-4",
+      "category": "install",
+      "title": "Offline or air-gapped installation (container image or standalone build)",
+      "status": "deferred"
+    },
+    {
+      "id": "INS-5",
+      "category": "install",
+      "title": "Installer support for non-apt distributions",
+      "status": "deferred"
+    },
+    {
+      "id": "UX-1",
+      "category": "ui",
+      "title": "Dashboard with endpoint status, jobs, storage, replication and server health",
+      "status": "complete"
+    },
+    {
+      "id": "UX-2",
+      "category": "ui",
+      "title": "Light and dark themes",
+      "status": "complete"
+    },
+    {
+      "id": "UX-3",
+      "category": "ui",
+      "title": "Settings grouped in tabs with UrBackup defaults and inherited values shown",
+      "status": "complete"
+    },
+    {
+      "id": "UX-4",
+      "category": "ui",
+      "title": "Inline feedback instead of browser alert and confirm dialogs",
+      "status": "partial"
+    },
+    {
+      "id": "UX-5",
+      "category": "ui",
+      "title": "Accessibility review (keyboard, contrast, screen readers)",
+      "status": "planned"
+    },
+    {
+      "id": "TST-1",
+      "category": "testing",
+      "title": "CI builds backend, agent and frontend, lints, and runs every test suite",
+      "status": "complete"
+    },
+    {
+      "id": "TST-2",
+      "category": "testing",
+      "title": "Development status and roadmap reconciliation checked on every push",
+      "status": "complete"
+    },
+    {
+      "id": "TST-3",
+      "category": "testing",
+      "title": "MariaDB-backed tests running in CI",
+      "status": "partial"
+    },
+    {
+      "id": "TST-4",
+      "category": "testing",
+      "title": "Frontend tests beyond the API client (components, end-to-end)",
+      "status": "partial"
+    },
+    {
+      "id": "TST-5",
+      "category": "testing",
+      "title": "End-to-end test against a real UrBackup server and client in CI",
+      "status": "planned"
+    }
+  ]
+}

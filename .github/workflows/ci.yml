@@ -63,7 +63,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends gdisk qemu-utils openssh-server nsis
 
-      # Runs every node:test file in backend/tests, agent/tests and frontend/tests, if any.
+      # Runs every node:test file in backend/tests, agent/tests, frontend/tests, scripts and .github/scripts.
       - name: Test
         run: |
           shopt -s nullglob
@@ -81,6 +81,13 @@ jobs:
           for f in frontend/tests/*.test.mjs; do
             echo "::group::$f"
             (cd frontend && node "${f#frontend/}") || status=1
+            echo "::endgroup::"
+          done
+          # The development status (docs/roadmap.json and everything generated from it) must be
+          # valid and current; scripts/dev-status.test.mjs checks both.
+          for f in scripts/*.test.mjs .github/scripts/*.test.mjs; do
+            echo "::group::$f"
+            node "$f" || status=1
             echo "::endgroup::"
           done
           exit $status
