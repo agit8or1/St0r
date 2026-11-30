@@ -56,8 +56,9 @@ signed: install older ones from a checkout. Run from inside a clone (`git clone`
 `ST0R_INSTALL_VERSION`, for example `curl -fsSL …/install.sh | sudo ST0R_INSTALL_VERSION=3.2.118 bash`.
 The first line it prints says which version it chose and why.
 
-To serve St0r over HTTPS from the start, give it a DNS name that already points at the server (port 80 must
-be reachable for the Let's Encrypt challenge):
+St0r is served over HTTPS from the start: a new install gets a self-signed certificate and HTTP redirects to
+HTTPS. For a trusted certificate, give it a DNS name that already points at the server (port 80 must be
+reachable for the Let's Encrypt challenge):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/agit8or1/St0r/main/install.sh \
@@ -65,7 +66,8 @@ curl -fsSL https://raw.githubusercontent.com/agit8or1/St0r/main/install.sh \
 ```
 
 `--email` is optional (expiry notices). Running `install.sh --domain …` on an existing install only enables
-HTTPS.
+HTTPS. `--no-https` installs a plain-HTTP site instead, for a server behind a reverse proxy that terminates
+TLS (it cannot be combined with `--domain`).
 
 The installer will:
 
@@ -81,14 +83,17 @@ The installer will:
    panel's other root actions, each one fixed and validated), the release key
    `/etc/st0r/release-signers`, and `/etc/sudoers.d/st0r-update`, which lets `st0r` run the launcher
    and the helper and nothing else.
-6. On first install, write `/etc/nginx/sites-available/urbackup-gui`, enable it as the **default** site on
-   port 80, and remove `/etc/nginx/sites-enabled/default`. An existing St0r site is never overwritten, so
+6. On first install, create a self-signed certificate in `/etc/ssl/st0r` (key mode 0600, valid ten years),
+   write `/etc/nginx/sites-available/urbackup-gui` serving St0r over HTTPS on port 443 with port 80 redirecting,
+   enable it as the **default** site, and remove `/etc/nginx/sites-enabled/default`. With `--domain` or
+   `--no-https` the site starts as plain HTTP instead. An existing St0r site is never overwritten, so
    re-running the installer keeps Certbot's HTTPS configuration.
 7. Add `st0r` to the `urbackup` group and make `/var/urbackup/backup_server*.db` group-writable.
 8. Install and start the `urbackup-gui` systemd service.
-9. With `--domain`, get a certificate with Certbot and redirect HTTP to HTTPS.
+9. With `--domain`, get a certificate with Certbot and redirect HTTP to HTTPS. If Certbot fails, a new
+   install falls back to the self-signed certificate rather than staying on plain HTTP.
 
-Then open `http://YOUR_SERVER_IP` (or `https://` your domain) and sign in as `admin`. The installer prints the generated password when
+Then open `https://YOUR_SERVER_IP` (or `https://` your domain) and sign in as `admin`. The installer prints the generated password when
 it finishes; it is also in `/opt/urbackup-gui/initial-admin-password.txt` and the service log. You must
 change it at first login. See [First login](../README.md#first-login).
 
@@ -236,8 +241,12 @@ location / {
 
 ## Enabling HTTPS
 
-Without `--domain` the installer configures plain HTTP only, and says so when it finishes. To add HTTPS
-later, re-run it with your domain (this only enables HTTPS on an existing install):
+A new install serves HTTPS with a self-signed certificate. The installer prints the certificate's SHA-256
+fingerprint so you can compare it with what the browser shows before you accept it. Installs made before
+HTTPS became the default (or with `--no-https`) keep plain HTTP until you change it.
+
+For a trusted certificate, or to add HTTPS to an older install, re-run the installer with your domain (this
+only enables HTTPS on an existing install):
 
 ```bash
 sudo ./install.sh --domain backup.example.com          # from a checkout
@@ -255,6 +264,19 @@ Re-running the installer later does not overwrite the Nginx site, so the HTTPS c
 
 Do not expose St0r over plain HTTP to an untrusted network — session cookies and the login form travel in
 clear text.
+
+### Cross-origin requests (CORS)
+
+The API is locked to St0r's own origin: other websites cannot call it from a signed-in browser. St0r's own
+pages work from any address or name. To let another web application call the API, list its origin in
+`backend/.env` and restart St0r:
+
+```bash
+CORS_ALLOWED_ORIGINS=https://portal.example.com,https://other.example.org
+```
+
+`CORS_LOCK=false` (or the switch in **Settings → Security**) turns the lock off entirely; that lets any website
+make requests to St0r on behalf of a signed-in user, so avoid it.
 
 ---
 

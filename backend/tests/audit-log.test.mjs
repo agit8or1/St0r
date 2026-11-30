@@ -149,7 +149,9 @@ test('the audit API answers administrators only', async () => {
 
 // ── Real MariaDB ────────────────────────────────────────────────────────────
 const repo = join(import.meta.dirname, '..', '..');
-const noMaria = !existsSync('/usr/sbin/mariadbd') || !existsSync('/usr/bin/mariadb-install-db') ? 'MariaDB server not installed' : false;
+const noMaria = !existsSync('/usr/sbin/mariadbd') || !existsSync('/usr/bin/mariadb-install-db') || !existsSync('/usr/bin/mariadb') ? 'MariaDB server not installed' : false;
+// CI installs MariaDB and sets this, so this test can never silently stop running there (TST-3).
+if (noMaria && process.env.ST0R_REQUIRE_MARIADB === '1') throw new Error('ST0R_REQUIRE_MARIADB=1 but MariaDB is not installed');
 
 test('schema, migration 012 and queries against a real MariaDB', { skip: noMaria }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'stor-audit-'));

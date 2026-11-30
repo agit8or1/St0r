@@ -556,14 +556,15 @@
         },
         {
           "id": "SEC-8", "title": "HTTPS and locked CORS by default",
-          "implementation": "partial", "release": "current", "requires": "production",
-          "notes": "`install.sh --domain` sets up Let's Encrypt and CORS_LOCK=true locks origins, but both are opt-in; the default install serves plain HTTP."
+          "implementation": "complete", "release": "current", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/https-cors-defaults.test.mjs"}],
+          "notes": "A new install serves HTTPS with a self-signed certificate and HTTP only redirects (`--domain` gets Let's Encrypt and falls back to self-signed; `--no-https` for a TLS proxy). The API's CORS lock is on unless `CORS_LOCK=false`; `CORS_ALLOWED_ORIGINS` adds trusted origins. Existing installs keep their nginx site. The generated site passes `nginx -t` in CI; not yet observed on a fresh real installation."
         },
         {
           "id": "SEC-9", "title": "Persistent, queryable audit log",
           "implementation": "complete", "release": "current", "requires": "test",
           "evidence": [{"kind": "test", "ref": "backend/tests/audit-log.test.mjs"}],
-          "notes": "Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part of the test skips in CI (TST-3); the faked part runs there."
+          "notes": "Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part runs in CI since TST-3."
         },
         {
           "id": "SEC-10", "title": "Dependency audit gate with expiring, scoped exceptions",
@@ -708,8 +709,9 @@
         },
         {
           "id": "TST-3", "title": "MariaDB-backed tests running in CI",
-          "implementation": "partial", "release": "current", "requires": "test",
-          "notes": "The SQL store tests skip on GitHub's runner, which ships MySQL; they run only on a machine with MariaDB."
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [{"kind": "test", "ref": ".github/workflows/ci.yml"}, {"kind": "test", "ref": "backend/tests/recovery-sql.test.mjs"}, {"kind": "test", "ref": "backend/tests/audit-log.test.mjs"}],
+          "notes": "CI replaces the runner's MySQL with MariaDB and sets `ST0R_REQUIRE_MARIADB=1`, so the SQL tests fail instead of skipping if MariaDB is missing."
         },
         {
           "id": "TST-4", "title": "Frontend tests beyond the API client (components, end-to-end)",

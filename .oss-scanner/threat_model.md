@@ -78,8 +78,8 @@ plus credentials for replication targets and managed servers. Treat it as a high
 - Direct SQL against MariaDB (`models/`, controllers) and against the UrBackup SQLite DBs.
 - Frontend rendering of UrBackup-sourced strings (client names, file names, log lines) — React escapes by default,
   so look for `dangerouslySetInnerHTML`, `href`/`src` built from data, and HTML injected into downloads.
-- CSRF: auth is an HttpOnly cookie and CORS allows all origins (with credentials) unless `CORS_LOCK=true`.
-  State-changing requests that a cross-site page can trigger are in scope.
+- CSRF: auth is an HttpOnly `SameSite=Strict` cookie. CORS is locked to St0r's own FQDN (plus `CORS_ALLOWED_ORIGINS`)
+  unless the operator sets `CORS_LOCK=false`. State-changing requests that a cross-site page can trigger are in scope.
 
 ## Lower priority / out of scope
 

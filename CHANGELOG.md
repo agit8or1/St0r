@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- **HTTPS and a locked API by default** (SEC-8). A new install now serves St0r over HTTPS with a self-signed
+  certificate (fingerprint printed at the end of the install) and plain HTTP only redirects. `--domain` still gets
+  a Let's Encrypt certificate and falls back to the self-signed one if Certbot fails; `--no-https` keeps plain
+  HTTP for servers behind a TLS-terminating proxy. Existing installs keep their nginx site unchanged.
+- **CORS is locked unless `CORS_LOCK=false`.** Previously every origin could make signed-in API requests unless
+  the lock was turned on. St0r's own pages are unaffected; `CORS_ALLOWED_ORIGINS` lists extra trusted origins.
+  The Settings text that warned the lock could lock you out (it cannot) is corrected.
 - **The service log no longer contains UrBackup credentials** (SEC-6). St0r logged the UrBackup session id, the
   login salt and the password-derived hashes on every sign-in, and its request and response dumps carried
   session ids and client auth keys. The logger now masks these on every line, the sign-in no longer logs them,
@@ -59,6 +66,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   suppress pop-ups, which silently skipped confirmations and hid errors. A test keeps them out.
 - `SECURITY.md` now gives the bcrypt cost actually used (10, not 12).
 - The scripts README describes what `backup-urbackup-database.sh` actually does (it stops UrBackup while it copies).
+- **The MariaDB-backed tests run in CI** (TST-3). CI swaps the runner's MySQL for MariaDB and requires it, so the
+  SQL store and audit-log tests can no longer skip silently. nginx is installed too, to check the installer's
+  HTTPS site.
+- Dependabot commits that only change `package.json` and lockfiles no longer fail the roadmap trailer check.
 
 ### Removed
 - `build-package.sh`, which built an unsigned `urbackup-gui.tar.gz` that nothing installs any more. Releases are

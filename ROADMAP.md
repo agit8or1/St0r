@@ -7,12 +7,12 @@ badges and the block in the README are all generated from [`docs/roadmap.json`](
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 96.4%, testing and validation 81.6%, production readiness 61.9%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 97.8%, testing and validation 84.5%, production readiness 63.3%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 96.4%** · **Testing & validation 81.6%** · **Production readiness 61.9%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
+**Development completion 97.8%** · **Testing & validation 84.5%** · **Production readiness 63.3%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
 
-Validated **44** · Implemented, tested **13** · Implemented, untested **10** · In development **4** · Future **20**.
+Validated **45** · Implemented, tested **14** · Implemented, untested **10** · In development **2** · Future **20**.
 
 ## What St0r can and cannot do today
 
@@ -92,11 +92,11 @@ do not lower an item's level; they show up in the other two indicators.
 | [Backup integrity and ransomware resilience](#integrity) | 1 | 4 | 100% | 100% | 100% |
 | [Alerts and notifications](#alerts) | 3 | 1 | 100% | 66.6% | 33.3% |
 | [Customer reporting](#reporting) | 3 | 1 | 100% | 66.6% | 33.3% |
-| [Security and access control](#security) | 10 | 0 | 95% | 80% | 80% |
+| [Security and access control](#security) | 10 | 0 | 100% | 90% | 80% |
 | [Clientst0r and Rem0te integrations](#integrations) | 0 | 4 | – | – | – |
 | [Installation and upgrades](#install) | 3 | 2 | 100% | 100% | 100% |
 | [User interface and experience](#ui) | 4 | 1 | 100% | 100% | 75% |
-| [Testing and production readiness](#testing) | 4 | 1 | 68.7% | 75% | 50% |
+| [Testing and production readiness](#testing) | 4 | 1 | 81.2% | 100% | 75% |
 
 <a id="urbackup"></a>
 
@@ -263,7 +263,7 @@ Current release: 3 items, development 100%, testing & validation 66.6%, producti
 
 ## Security and access control
 
-Current release: 10 items, development 95%, testing & validation 80%, production readiness 80%.
+Current release: 10 items, development 100%, testing & validation 90%, production readiness 80%.
 
 | ID | Item | Implementation | State | Evidence and notes |
 |---|---|---|---|---|
@@ -274,8 +274,8 @@ Current release: 10 items, development 95%, testing & validation 80%, production
 | SEC-5 | Request parsing hardened against malformed, compressed and oversized bodies | Implemented | Validated | Test: [`backend/tests/request-parsing.test.mjs`](backend/tests/request-parsing.test.mjs) · Test: [`agent/tests/security.test.mjs`](agent/tests/security.test.mjs) |
 | SEC-6 | Stop logging UrBackup session ids, salts and password-derived hashes | Implemented | Validated | Test: [`backend/tests/log-redaction.test.mjs`](backend/tests/log-redaction.test.mjs) · The logger masks session ids, salts, nonces, password hashes, client auth keys and prefixed fields such as `urbackup_password` and `pushover_api_token` on every line. The UrBackup client no longer logs them, its request and response dumps are debug-level, and the settings save logs field names only. · [PR #54](https://github.com/agit8or1/St0r/pull/54) |
 | SEC-7 | Restrict alert rules, settings and system metrics to administrators | Implemented | Validated | Test: [`backend/tests/admin-routes.test.mjs`](backend/tests/admin-routes.test.mjs) · `GET /api/alerts/rules`, `/api/settings` and `/api/system-update/metrics` answer 403 to non-administrators; the Alerts page and Dashboard no longer request them for other accounts. · [PR #54](https://github.com/agit8or1/St0r/pull/54) |
-| SEC-8 | HTTPS and locked CORS by default | Partially implemented | In development | `install.sh --domain` sets up Let's Encrypt and CORS_LOCK=true locks origins, but both are opt-in; the default install serves plain HTTP. |
-| SEC-9 | Persistent, queryable audit log | Implemented | Validated | Test: [`backend/tests/audit-log.test.mjs`](backend/tests/audit-log.test.mjs) · Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part of the test skips in CI (TST-3); the faked part runs there. |
+| SEC-8 | HTTPS and locked CORS by default | Implemented | Implemented, tested | Awaiting a production check. · Test: [`backend/tests/https-cors-defaults.test.mjs`](backend/tests/https-cors-defaults.test.mjs) · A new install serves HTTPS with a self-signed certificate and HTTP only redirects (`--domain` gets Let's Encrypt and falls back to self-signed; `--no-https` for a TLS proxy). The API's CORS lock is on unless `CORS_LOCK=false`; `CORS_ALLOWED_ORIGINS` adds trusted origins. Existing installs keep their nginx site. The generated site passes `nginx -t` in CI; not yet observed on a fresh real installation. |
+| SEC-9 | Persistent, queryable audit log | Implemented | Validated | Test: [`backend/tests/audit-log.test.mjs`](backend/tests/audit-log.test.mjs) · Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part runs in CI since TST-3. |
 | SEC-10 | Dependency audit gate with expiring, scoped exceptions | Implemented | Validated | Test: [`.github/scripts/audit-gate.test.mjs`](.github/scripts/audit-gate.test.mjs) |
 
 <a id="integrations"></a>
@@ -323,13 +323,13 @@ Current release: 4 items, development 100%, testing & validation 100%, productio
 
 ## Testing and production readiness
 
-Current release: 4 items, development 68.7%, testing & validation 75%, production readiness 50%. 1 future item.
+Current release: 4 items, development 81.2%, testing & validation 100%, production readiness 75%. 1 future item.
 
 | ID | Item | Implementation | State | Evidence and notes |
 |---|---|---|---|---|
 | TST-1 | CI builds backend, agent and frontend, lints, and runs every test suite | Implemented | Validated | Test: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | TST-2 | Development status and roadmap reconciliation checked on every push | Implemented | Validated | Test: [`scripts/dev-status.test.mjs`](scripts/dev-status.test.mjs) · Test: [`.github/workflows/dev-status.yml`](.github/workflows/dev-status.yml) |
-| TST-3 | MariaDB-backed tests running in CI | Partially implemented | In development | The SQL store tests skip on GitHub's runner, which ships MySQL; they run only on a machine with MariaDB. |
+| TST-3 | MariaDB-backed tests running in CI | Implemented | Validated | Test: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) · Test: [`backend/tests/recovery-sql.test.mjs`](backend/tests/recovery-sql.test.mjs) · Test: [`backend/tests/audit-log.test.mjs`](backend/tests/audit-log.test.mjs) · CI replaces the runner's MySQL with MariaDB and sets `ST0R_REQUIRE_MARIADB=1`, so the SQL tests fail instead of skipping if MariaDB is missing. |
 | TST-4 | Frontend tests beyond the API client (components, end-to-end) | Early implementation | In development | Test: [`frontend/tests/api-client.test.mjs`](frontend/tests/api-client.test.mjs) · Only the API client is tested. · 2026-11-30: Partially implemented → Early implementation: Reassessed against the code: only the API client has tests; no component or end-to-end tests exist. |
 | TST-5 | End-to-end test against a real UrBackup server and client in CI | Not started | Future | 2026-11-30: Current release → Future: Long-term: needs a real UrBackup server and client inside CI. |
 

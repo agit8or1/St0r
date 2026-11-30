@@ -55,16 +55,27 @@ jobs:
           (cd backend && npm run lint)
           (cd frontend && npm run lint)
 
-      # Disposable infrastructure for the recovery-drill tests: sgdisk and qemu-img
-      # build and cross-check disk images, sshd plays the offsite standby. (The
-      # MariaDB-backed test skips here: the runner image ships MySQL.)
+      # Disposable infrastructure for the tests: sgdisk and qemu-img build and cross-check disk
+      # images, sshd plays the offsite standby, nginx checks the installer's HTTPS site, and MariaDB
+      # (St0r's database) runs the SQL tests. The runner image ships MySQL instead, which is removed
+      # first; the tests start their own throwaway MariaDB instances, so the service is stopped.
       - name: Install test tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends gdisk qemu-utils openssh-server nsis
+          sudo apt-get install -y --no-install-recommends gdisk qemu-utils openssh-server nsis nginx
+          sudo systemctl stop mysql 2>/dev/null || true
+          sudo apt-get purge -y -q 'mysql-server*' 'mysql-client*' mysql-common
+          sudo rm -rf /etc/mysql /var/lib/mysql
+          sudo apt-get install -y --no-install-recommends mariadb-server mariadb-client
+          sudo systemctl stop mariadb
+          mariadbd --version
 
       # Runs every node:test file in backend/tests, agent/tests, frontend/tests, scripts and .github/scripts.
+      # ST0R_REQUIRE_*: tests that need MariaDB or nginx fail instead of skipping if it is missing.
       - name: Test
+        env:
+          ST0R_REQUIRE_MARIADB: '1'
+          ST0R_REQUIRE_NGINX: '1'
         run: |
           shopt -s nullglob
           status=0

@@ -16,7 +16,7 @@ export function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState<ServerSettings>({});
-  const [clientSettings, setClientSettings] = useState({ urbackupServerHost: '', urbackupServerPort: '55414', corsLock: false });
+  const [clientSettings, setClientSettings] = useState({ urbackupServerHost: '', urbackupServerPort: '55414', corsLock: true });
   const [tab, setTab] = useState<'general' | 'backup' | 'storage' | 'email' | 'client' | 'user'>('general');
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -59,7 +59,7 @@ export function Settings() {
 
       if (response.ok) {
         const data = await response.json();
-        setClientSettings({ urbackupServerHost: data.urbackupServerHost || '', urbackupServerPort: data.urbackupServerPort || '55414', corsLock: !!data.corsLock });
+        setClientSettings({ urbackupServerHost: data.urbackupServerHost || '', urbackupServerPort: data.urbackupServerPort || '55414', corsLock: data.corsLock !== false });
       }
     } catch (err) {
       console.error('Failed to load client settings:', err);
@@ -479,14 +479,15 @@ export function Settings() {
                     </button>
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900 dark:text-gray-100">Lock CORS to configured FQDN</p>
+                    <p className="font-medium text-gray-900 dark:text-gray-100">Lock CORS (recommended)</p>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                      When enabled, the API only accepts requests from <strong>{clientSettings.urbackupServerHost || 'your FQDN'}</strong> and localhost.
-                      Disable this if you access St0r from multiple origins or an IP address.
+                      When on, other websites cannot call the St0r API from a signed-in browser. St0r's own pages keep
+                      working from any address or name you open them with. Allowed in addition: <strong>https://{clientSettings.urbackupServerHost || 'your FQDN'}</strong>
+                      {' '}and the origins in <code>CORS_ALLOWED_ORIGINS</code>.
                     </p>
-                    {clientSettings.corsLock && !clientSettings.urbackupServerHost && (
+                    {!clientSettings.corsLock && (
                       <p className="text-sm text-yellow-600 dark:text-yellow-400 mt-1">
-                        ⚠ Set a Server Hostname / FQDN above before enabling CORS lock, or you may lock yourself out.
+                        ⚠ Unlocked: any website you visit while signed in to St0r can make requests to it on your behalf.
                       </p>
                     )}
                   </div>
