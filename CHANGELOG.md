@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Changing your password no longer signs you out of the browser you changed it in** (SEC-1, SEC-2). Since
+  password changes started ending existing sessions, the change also cleared the session of the browser making it.
+  The forced first-login password change therefore dropped the new administrator back on the sign-in page with no
+  explanation. Every other session still ends; the browser that made the change gets a fresh session.
+
+### Testing
+- **Frontend component and end-to-end tests** (TST-4).
+  - `frontend/tests/components.test.mjs` renders real pages with React in a happy-dom document against a fake API:
+    two-factor setup and removal, the Users page's inline delete, the audit log page, and administrator-only
+    navigation.
+  - `frontend/tests/e2e.test.mjs` runs the real backend and frontend build on a throwaway MariaDB with the demo
+    UrBackup mock, in headless Chromium. It covers the first-login password change, two-factor sign-in, a non-admin
+    account refused administrator pages and APIs, inline deletion and the audit log. It found the sign-out above.
+  - CI installs Chromium and requires both.
+
 ## [3.2.149] - 2026-12-01
 
 Security advisory: [GHSA-6v99-3prp-g6wh](https://github.com/agit8or1/St0r/security/advisories/GHSA-6v99-3prp-g6wh). After updating,

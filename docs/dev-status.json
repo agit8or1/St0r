@@ -85,37 +85,37 @@
   "indicators": {
     "development": {
       "label": "Development completion",
-      "percent": 97.8,
-      "credit": 69.5,
+      "percent": 98.9,
+      "credit": 70.25,
       "of": 71
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 84.5,
-      "count": 60,
+      "percent": 85.9,
+      "count": 61,
       "of": 71
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 63.3,
-      "count": 45,
+      "percent": 64.7,
+      "count": 46,
       "of": 71
     }
   },
   "items_current": 71,
   "items_future": 20,
   "implementation": {
-    "complete": 69,
+    "complete": 70,
     "substantial": 0,
     "partial": 0,
-    "early": 2,
+    "early": 1,
     "not_started": 0
   },
   "states": {
-    "validated": 45,
-    "tested": 14,
-    "untested": 10,
-    "in_development": 2,
+    "validated": 46,
+    "tested": 15,
+    "untested": 9,
+    "in_development": 1,
     "future": 20
   },
   "capabilities": [
@@ -383,12 +383,12 @@
       "current": 10,
       "future": 0,
       "development": 100,
-      "testing": 90,
+      "testing": 100,
       "readiness": 80,
       "states": {
         "validated": 8,
-        "tested": 1,
-        "untested": 1,
+        "tested": 2,
+        "untested": 0,
         "in_development": 0,
         "future": 0
       }
@@ -446,14 +446,14 @@
       "title": "Testing and production readiness",
       "current": 4,
       "future": 1,
-      "development": 81.2,
+      "development": 100,
       "testing": 100,
-      "readiness": 75,
+      "readiness": 100,
       "states": {
-        "validated": 3,
+        "validated": 4,
         "tested": 0,
         "untested": 0,
-        "in_development": 1,
+        "in_development": 0,
         "future": 1
       }
     }
@@ -1235,9 +1235,9 @@
       "implementation": "complete",
       "credit": 1,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
-      "state": "untested"
+      "state": "tested"
     },
     {
       "id": "SEC-4",
@@ -1532,12 +1532,12 @@
       "category": "testing",
       "title": "Frontend tests beyond the API client (components, end-to-end)",
       "release": "current",
-      "implementation": "early",
-      "credit": 0.25,
+      "implementation": "complete",
+      "credit": 1,
       "requires": "test",
       "tested": true,
       "validated": true,
-      "state": "in_development"
+      "state": "validated"
     },
     {
       "id": "TST-5",

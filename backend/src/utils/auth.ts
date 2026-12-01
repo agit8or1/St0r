@@ -1,4 +1,4 @@
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import { createHmac, timingSafeEqual } from 'crypto';
 import jwt from 'jsonwebtoken';
@@ -62,4 +62,25 @@ export function cookieSecure(req: Request): boolean {
   if (setting === 'true') return true;
   if (setting === 'false') return false;
   return req.secure;
+}
+
+/**
+ * Start a session for this account: a signed token in the HttpOnly auth_token
+ * cookie. Its credential version ties it to the current password hash, so a
+ * password change ends every session started before it.
+ */
+export function startSession(req: Request, res: Response,
+  user: { id: number; username: string; is_admin: boolean | number; password_hash: string }): void {
+  const token = generateToken({
+    userId: user.id,
+    username: user.username,
+    isAdmin: !!user.is_admin,
+    credentialVersion: credentialVersion(user.password_hash),
+  });
+  res.cookie('auth_token', token, {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: cookieSecure(req),
+    maxAge: 24 * 60 * 60 * 1000, // 24 hours
+  });
 }

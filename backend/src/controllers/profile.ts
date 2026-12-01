@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { invalidateUserCache } from '../middleware/auth.js';
 import { findUserById, updateUser } from '../models/user.js';
-import { comparePassword, hashPassword } from '../utils/auth.js';
+import { comparePassword, hashPassword, startSession } from '../utils/auth.js';
 import { logger } from '../utils/logger.js';
 
 export async function changePassword(req: Request, res: Response) {
@@ -46,7 +46,11 @@ export async function changePassword(req: Request, res: Response) {
     // Clearing the flag here is what ends the forced-change state.
     await updateUser(userId, { password_hash: newPasswordHash, must_change_password: false });
     invalidateUserCache(userId);
-    res.clearCookie('auth_token');
+    // The new hash ends every session started before the change, this one included.
+    // The caller has just proved the current password, so this browser gets a fresh
+    // session; without it the first-login password change dropped the user back on
+    // the sign-in page with no explanation.
+    startSession(req, res, { ...user, password_hash: newPasswordHash });
 
     logger.info(`User ${user.username} (ID: ${userId}) changed their password`);
 

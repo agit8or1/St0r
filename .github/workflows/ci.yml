@@ -56,8 +56,9 @@ jobs:
           (cd frontend && npm run lint)
 
       # Disposable infrastructure for the tests: sgdisk and qemu-img build and cross-check disk
-      # images, sshd plays the offsite standby, nginx checks the installer's HTTPS site, and MariaDB
-      # (St0r's database) runs the SQL tests. The runner image ships MySQL instead, which is removed
+      # images, sshd plays the offsite standby, nginx checks the installer's HTTPS site, MariaDB
+      # (St0r's database) runs the SQL and end-to-end tests, and headless Chromium (the build
+      # playwright-core expects) drives the end-to-end test. The runner image ships MySQL instead, which is removed
       # first; the tests start their own throwaway MariaDB instances, so the service is stopped.
       - name: Install test tools
         run: |
@@ -69,13 +70,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends mariadb-server mariadb-client
           sudo systemctl stop mariadb
           mariadbd --version
+          (cd frontend && npx --no-install playwright-core install --with-deps chromium)
 
       # Runs every node:test file in backend/tests, agent/tests, frontend/tests, scripts and .github/scripts.
-      # ST0R_REQUIRE_*: tests that need MariaDB or nginx fail instead of skipping if it is missing.
+      # ST0R_REQUIRE_*: tests that need MariaDB, nginx or a browser fail instead of skipping if it is missing.
       - name: Test
         env:
           ST0R_REQUIRE_MARIADB: '1'
           ST0R_REQUIRE_NGINX: '1'
+          ST0R_REQUIRE_E2E: '1'
         run: |
           shopt -s nullglob
           status=0

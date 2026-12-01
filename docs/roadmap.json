@@ -508,19 +508,23 @@
           "implementation": "complete", "release": "current", "requires": "test",
           "evidence": [
             {"kind": "test", "ref": "backend/tests/session-revocation.test.mjs"},
-            {"kind": "test", "ref": "backend/tests/auth-hardening.test.mjs"}
-          ]
+            {"kind": "test", "ref": "backend/tests/auth-hardening.test.mjs"},
+            {"kind": "test", "ref": "backend/tests/password-change-session.test.mjs"}
+          ],
+          "notes": "A password change ends every older session; the browser that made the change gets a fresh one (in 3.2.149 and earlier it was signed out too, which the end-to-end test found)."
         },
         {
           "id": "SEC-2", "title": "Generated first-run admin password with a forced change",
           "implementation": "complete", "release": "current", "requires": "test",
-          "evidence": [{"kind": "test", "ref": "backend/tests/auth-hardening.test.mjs"}],
+          "evidence": [{"kind": "test", "ref": "backend/tests/auth-hardening.test.mjs"}, {"kind": "test", "ref": "frontend/tests/e2e.test.mjs"}],
+          "notes": "The end-to-end test signs in with a one-time password, is refused everything else until it is changed, and continues signed in after the change.",
           "refs": ["#4", "v3.2.130"]
         },
         {
           "id": "SEC-3", "title": "TOTP two-factor authentication",
           "implementation": "complete", "release": "current", "requires": "production",
-          "notes": "Fixed in v3.2.145 (#60); no automated test, and the reporter has not confirmed.",
+          "evidence": [{"kind": "test", "ref": "frontend/tests/components.test.mjs"}, {"kind": "test", "ref": "frontend/tests/e2e.test.mjs"}],
+          "notes": "Fixed in v3.2.145 (#60). Tested end to end in a browser against the real backend: setup with the QR secret, a wrong code refused at sign-in, a correct code accepted; the component test covers turning it off with a current code. Not yet observed on a real installation (none has 2FA on), and the reporter has not confirmed.",
           "refs": ["#60", "PR #61"]
         },
         {
@@ -675,7 +679,7 @@
         {
           "id": "UX-4", "title": "Inline feedback instead of browser alert and confirm dialogs",
           "implementation": "complete", "release": "current", "requires": "production",
-          "evidence": [{"kind": "test", "ref": "frontend/tests/no-browser-dialogs.test.mjs"}],
+          "evidence": [{"kind": "test", "ref": "frontend/tests/no-browser-dialogs.test.mjs"}, {"kind": "test", "ref": "frontend/tests/components.test.mjs"}],
           "history": [
             {"date": "2026-11-30", "field": "implementation", "from": "partial", "to": "substantial", "reason": "Reassessed against the code: four browser dialogs remain (user deletion, server removal, the endpoint auth-key error and the replication target error); every other page uses inline feedback."}
           ],
@@ -715,12 +719,13 @@
         },
         {
           "id": "TST-4", "title": "Frontend tests beyond the API client (components, end-to-end)",
-          "implementation": "early", "release": "current", "requires": "test",
+          "implementation": "complete", "release": "current", "requires": "test",
           "history": [
-            {"date": "2026-11-30", "field": "implementation", "from": "partial", "to": "early", "reason": "Reassessed against the code: only the API client has tests; no component or end-to-end tests exist."}
+            {"date": "2026-11-30", "field": "implementation", "from": "partial", "to": "early", "reason": "Reassessed against the code: only the API client has tests; no component or end-to-end tests exist."},
+            {"date": "2026-12-01", "field": "implementation", "from": "early", "to": "complete", "reason": "Component tests (React in happy-dom against a fake API) and an end-to-end test (real backend and frontend build, MariaDB, mock UrBackup, headless Chromium) added and required in CI."}
           ],
-          "evidence": [{"kind": "test", "ref": "frontend/tests/api-client.test.mjs"}],
-          "notes": "Only the API client is tested."
+          "evidence": [{"kind": "test", "ref": "frontend/tests/api-client.test.mjs"}, {"kind": "test", "ref": "frontend/tests/components.test.mjs"}, {"kind": "test", "ref": "frontend/tests/e2e.test.mjs"}],
+          "notes": "Component tests cover two-factor setup and removal, the Users page's inline delete, the audit log page (filters, paging, export) and administrator-only navigation. The end-to-end test runs the first-login password change, two-factor sign-in, a non-admin account refused administrator pages and APIs, inline deletion and the audit log in headless Chromium. CI installs MariaDB and Chromium and sets ST0R_REQUIRE_E2E=1, so it cannot skip. Most pages (endpoints, backups, restores, replication, settings) have no component tests yet."
         },
         {
           "id": "TST-5", "title": "End-to-end test against a real UrBackup server and client in CI",

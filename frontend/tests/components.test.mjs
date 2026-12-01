@@ -1,0 +1,174 @@
+// node tests/components.test.mjs
+// Component tests (TST-4): real components and pages from src/, rendered by React into a happy-dom
+// document (tests/lib/dom.mjs), against a fake API. They check what the user sees and which requests
+// each action sends.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupDom } from './lib/dom.mjs';
+
+const h = await setupDom();
+after(() => h.close());
+const { createElement: el } = h.React;
+const { MemoryRouter } = await import('react-router-dom');
+const { ThemeProvider } = await h.load('/src/contexts/ThemeContext.tsx');
+const { TooltipsProvider } = await h.load('/src/contexts/TooltipContext.tsx');
+// Load every module before the first test is declared: the runner starts tests as they are declared.
+const { TwoFactorSection } = await h.load('/src/components/TwoFactorSection.tsx');
+const { Users } = await h.load('/src/pages/Users.tsx');
+const { AuditLog } = await h.load('/src/pages/AuditLog.tsx');
+const { Layout } = await h.load('/src/components/Layout.tsx');
+
+/** A page as App renders it: providers, router, and a signed-in user. */
+function page(Component, { path = '/', user = { id: 1, username: 'admin', isAdmin: true } } = {}) {
+  localStorage.setItem('user', JSON.stringify(user));
+  return el(ThemeProvider, null, el(TooltipsProvider, null,
+    el(MemoryRouter, { initialEntries: [path] }, el(Component))));
+}
+const SESSION = { 'GET /api/auth/validate': { valid: true } };
+
+// ── Two-factor authentication (SEC-3; issue #60: the old UI called a nonexistent API and never sent a code to disable) ──
+
+test('2FA: setup shows the QR code and secret, and only a 6-digit code can be verified', async () => {
+  const api = h.fakeApi({
+    'GET /api/2fa/status': { enabled: false },
+    'POST /api/2fa/setup': { qrCode: 'data:image/png;base64,QUJD', secret: 'JBSWY3DPEHPK3PXP' },
+    'POST /api/2fa/verify': { success: true },
+  });
+  await h.render(el(TwoFactorSection));
+  await h.click(h.button('Enable 2FA'));
+  assert.equal(api.find('POST', '/api/2fa/setup').length, 1);
+  assert.equal(document.querySelector('img[alt^="QR code"]').getAttribute('src'), 'data:image/png;base64,QUJD');
+  assert.match(h.text(), /JBSWY3DPEHPK3PXP/);
+
+  const input = document.querySelector('input[aria-label="Code from your authenticator app"]');
+  const verify = h.button('Verify & Enable');
+  await h.type(input, '12a3');
+  assert.equal(input.value, '123', 'non-digits are dropped');
+  assert.equal(verify.disabled, true, 'a short code cannot be submitted');
+  await h.type(input, '1234567');
+  assert.equal(input.value, '123456', 'at most six digits');
+  assert.equal(verify.disabled, false);
+  await h.click(verify);
+  assert.deepEqual(api.find('POST', '/api/2fa/verify')[0].body, { token: '123456' });
+  await h.waitFor(() => /2FA is on/.test(h.text()), '2FA on');
+  assert.match(h.text(), /You will be asked for a code each time you sign in/);
+});
+
+test('2FA: turning it off sends a current code to /api/2fa/disable', async () => {
+  const api = h.fakeApi({ 'GET /api/2fa/status': { enabled: true }, 'POST /api/2fa/disable': { success: true } });
+  await h.render(el(TwoFactorSection));
+  await h.click(h.button('Disable 2FA'));
+  assert.equal(api.find('POST', '/api/2fa/disable').length, 0, 'nothing is sent before a code is entered');
+  await h.type(document.querySelector('input[aria-label="Current code from your authenticator app"]'), '654321');
+  await h.click(h.button('Turn off 2FA'));
+  assert.deepEqual(api.find('POST', '/api/2fa/disable')[0].body, { token: '654321' });
+  await h.waitFor(() => h.button('Enable 2FA'), 'the Enable button again');
+  assert.match(h.text(), /Two-factor authentication is off/);
+});
+
+test('2FA: a rejected code is shown on the page and 2FA stays on', async () => {
+  h.fakeApi({ 'GET /api/2fa/status': { enabled: true }, 'POST /api/2fa/disable': { status: 401, body: { error: 'Invalid 2FA code' } } });
+  await h.render(el(TwoFactorSection));
+  await h.click(h.button('Disable 2FA'));
+  await h.type(document.querySelector('input[aria-label="Current code from your authenticator app"]'), '000000');
+  await h.click(h.button('Turn off 2FA'));
+  await h.waitFor(() => document.querySelector('[role="status"]'), 'the error');
+  assert.equal(document.querySelector('[role="status"]').textContent, 'Invalid 2FA code');
+  assert.match(h.text(), /2FA is on/);
+});
+
+// ── Users: inline delete confirmation (UX-4) ──
+const USERS = [
+  { id: 1, username: 'admin', email: 'admin@example.com', is_admin: true, is_active: true, last_login: null, created_at: '2026-11-01T00:00:00Z' },
+  { id: 7, username: 'operator', email: 'op@example.com', is_admin: false, is_active: true, last_login: null, created_at: '2026-11-02T00:00:00Z' },
+];
+
+test('Users: deleting asks on the page first; Cancel sends nothing', async () => {
+  const api = h.fakeApi({ ...SESSION, 'GET /api/users': USERS, 'GET /api/customers': [] });
+  await h.render(page(Users, { path: '/users' }));
+  await h.waitFor(() => /operator/.test(h.text()), 'the user list');
+  const row = [...document.querySelectorAll('tr')].find((r) => /operator/.test(r.textContent));
+  await h.click(row.querySelector('button[aria-label^="Delete"], button[title^="Delete"]') ?? [...row.querySelectorAll('button')].at(-1));
+  assert.match(h.text(), /Delete operator\?/);
+  await h.click(h.button('Cancel'));
+  assert.doesNotMatch(h.text(), /Delete operator\?/);
+  assert.equal(api.calls.filter((c) => c.method === 'DELETE').length, 0);
+});
+
+test('Users: confirming deletes that user and reloads the list; a failure is shown, not thrown', async () => {
+  let users = USERS;
+  const api = h.fakeApi({
+    ...SESSION, 'GET /api/customers': [],
+    'GET /api/users': () => users,
+    'DELETE /api/users/7': () => { users = USERS.slice(0, 1); return { success: true }; },
+    'DELETE /api/users/1': { status: 400, body: { error: 'Cannot delete yourself' } },
+  });
+  await h.render(page(Users, { path: '/users' }));
+  await h.waitFor(() => /operator/.test(h.text()), 'the user list');
+  const lastButton = (name) => [...[...document.querySelectorAll('tr')].find((r) => r.textContent.includes(name)).querySelectorAll('button')].at(-1);
+
+  await h.click(lastButton('operator'));
+  await h.click(h.button('Delete'));
+  assert.equal(api.find('DELETE', '/api/users/7').length, 1);
+  await h.waitFor(() => /User deleted successfully/.test(h.text()), 'the success message');
+  await h.waitFor(() => !/operator/.test(h.text()), 'the list without the user');
+
+  await h.click(lastButton('admin@example.com'));
+  await h.click(h.button('Delete'));
+  await h.waitFor(() => /Failed to delete user/.test(h.text()), 'the failure message');
+});
+
+// ── Audit log page (SEC-9) ──
+const entry = (id, action, extra = {}) => ({ id, created_at: '2026-12-01T10:00:00Z', user_id: 1, username: 'admin', action, entity_type: null, entity_id: null, details: null, ip_address: '192.0.2.10', ...extra });
+
+test('Audit log: lists entries, applies filters, pages back with the cursor and exports the same filters', async () => {
+  const api = h.fakeApi({
+    ...SESSION,
+    'GET /api/audit': (req) => (req.query.before
+      ? { entries: [entry(1, 'auth.login')], nextBefore: null }
+      : { entries: [entry(3, 'backup.start', { entity_type: 'client', entity_id: '4', details: { clientId: 4, type: 'incremental' } }), entry(2, 'api.post', { entity_type: 'api', entity_id: '/api/users' })], nextBefore: 2 }),
+  });
+  await h.render(page(AuditLog, { path: '/audit' }));
+  await h.waitFor(() => /backup\.start/.test(h.text()), 'the entries');
+  assert.match(h.text(), /client 4/);
+  assert.match(h.text(), /clientId: 4 · type: incremental/);
+  assert.match(h.text(), /\/api\/users/);
+  assert.match(h.text(), /2 entries shown/);
+
+  await h.click(h.button('Load older entries'));
+  assert.equal(api.find('GET', '/api/audit').at(-1).query.before, '2');
+  await h.waitFor(() => /3 entries shown/.test(h.text()), 'three entries');
+  assert.equal(h.button('Load older entries'), null, 'no more pages');
+
+  await h.type(document.querySelector('input[placeholder="username"]'), 'admin');
+  await h.type(document.querySelector('input[placeholder="auth., backup., api."]'), 'backup.');
+  await h.submit(document.querySelector('form'));
+  const q = api.find('GET', '/api/audit').at(-1).query;
+  assert.equal(q.user, 'admin');
+  assert.equal(q.action, 'backup.');
+  assert.equal(q.before, undefined, 'a new filter starts from the newest entry');
+  const exportHref = h.byText('Export CSV').closest('a').getAttribute('href');
+  assert.equal(exportHref, '/api/audit/export.csv?user=admin&action=backup.');
+});
+
+test('Audit log: an API error is shown on the page', async () => {
+  h.fakeApi({ ...SESSION, 'GET /api/audit': { status: 403, body: { error: 'Admin access required' } } });
+  await h.render(page(AuditLog, { path: '/audit' }));
+  await h.waitFor(() => /Admin access required/.test(h.text()), 'the error');
+});
+
+// ── Layout: administrator-only navigation (SEC-7, SEC-9) ──
+
+test('Navigation: administrators see Audit Log and Users; other accounts do not', async () => {
+  h.fakeApi({ ...SESSION });
+  const Page = () => el(Layout, null, el('p', null, 'content'));
+  await h.render(page(Page, { user: { id: 1, username: 'admin', isAdmin: true } }));
+  const links = () => [...document.querySelectorAll('nav a, a')].map((a) => a.textContent.trim());
+  await h.waitFor(() => links().includes('Audit Log'), 'the admin navigation');
+  assert.ok(links().includes('Users'));
+
+  await h.render(page(Page, { user: { id: 7, username: 'operator', isAdmin: false } }));
+  await h.waitFor(() => /content/.test(h.text()), 'the page');
+  assert.ok(!links().includes('Audit Log'), 'no Audit Log link');
+  assert.ok(!links().includes('Users'), 'no Users link');
+});
