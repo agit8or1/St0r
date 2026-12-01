@@ -1,7 +1,10 @@
 {
-  "version": "3.2.148",
-  "releaseDate": "2026-11-26",
+  "version": "3.2.149",
+  "releaseDate": "2026-12-01",
   "changelog": [
-    "Server exclusions now always apply to every endpoint. Windows clients report their own exclusion list and UrBackup used only that, ignoring exclusions set on the server or group; St0r now sends server exclusions plus the endpoint's own. On the endpoint page server exclusions are shown locked."
+    "Security (GHSA-6v99-3prp-g6wh): UrBackup credentials are masked in the service log; alert rules, settings and server metrics are administrator-only; new installs serve HTTPS with a self-signed certificate and lock CORS by default. Rotate the UrBackup password, Pushover keys and exposed endpoint keys after updating.",
+    "New searchable Audit Log page (administrators): sign-ins, downloads, restores, backups started or stopped, and every change made through the API, with CSV export.",
+    "No more browser pop-up dialogs: confirmations and errors appear on the page.",
+    "Dependency updates, including cross-spawn 7.1.2 in build tooling."
   ]
 }
