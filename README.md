@@ -26,12 +26,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 97.8%, testing and validation 84.5%, production readiness 66.1%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 98.9%, testing and validation 85.9%, production readiness 67.6%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 97.8%** · **Testing & validation 84.5%** · **Production readiness 66.1%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
+**Development completion 98.9%** · **Testing & validation 85.9%** · **Production readiness 67.6%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
 
-Validated **47** · Implemented, tested **12** · Implemented, untested **10** · In development **2** · Future **20**.
+Validated **48** · Implemented, tested **13** · Implemented, untested **9** · In development **1** · Future **20**.
 
 | Capability | State |
 |---|---|
@@ -55,11 +55,11 @@ Validated **47** · Implemented, tested **12** · Implemented, untested **10** �
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 66.6% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 66.6% | 33.3% |
-| Security and access control | 10 | 0 | 100% | 90% | 80% |
+| Security and access control | 10 | 0 | 100% | 100% | 80% |
 | Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
 | Installation and upgrades | 3 | 2 | 100% | 100% | 100% |
 | User interface and experience | 4 | 1 | 100% | 100% | 100% |
-| Testing and production readiness | 4 | 1 | 81.2% | 100% | 75% |
+| Testing and production readiness | 4 | 1 | 100% | 100% | 100% |
 
 </details>
 

@@ -7,12 +7,12 @@ badges and the block in the README are all generated from [`docs/roadmap.json`](
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 97.8%, testing and validation 84.5%, production readiness 66.1%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 98.9%, testing and validation 85.9%, production readiness 67.6%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 97.8%** · **Testing & validation 84.5%** · **Production readiness 66.1%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
+**Development completion 98.9%** · **Testing & validation 85.9%** · **Production readiness 67.6%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
 
-Validated **47** · Implemented, tested **12** · Implemented, untested **10** · In development **2** · Future **20**.
+Validated **48** · Implemented, tested **13** · Implemented, untested **9** · In development **1** · Future **20**.
 
 ## What St0r can and cannot do today
 
@@ -92,11 +92,11 @@ do not lower an item's level; they show up in the other two indicators.
 | [Backup integrity and ransomware resilience](#integrity) | 1 | 4 | 100% | 100% | 100% |
 | [Alerts and notifications](#alerts) | 3 | 1 | 100% | 66.6% | 33.3% |
 | [Customer reporting](#reporting) | 3 | 1 | 100% | 66.6% | 33.3% |
-| [Security and access control](#security) | 10 | 0 | 100% | 90% | 80% |
+| [Security and access control](#security) | 10 | 0 | 100% | 100% | 80% |
 | [Clientst0r and Rem0te integrations](#integrations) | 0 | 4 | – | – | – |
 | [Installation and upgrades](#install) | 3 | 2 | 100% | 100% | 100% |
 | [User interface and experience](#ui) | 4 | 1 | 100% | 100% | 100% |
-| [Testing and production readiness](#testing) | 4 | 1 | 81.2% | 100% | 75% |
+| [Testing and production readiness](#testing) | 4 | 1 | 100% | 100% | 100% |
 
 <a id="urbackup"></a>
 
@@ -263,13 +263,13 @@ Current release: 3 items, development 100%, testing & validation 66.6%, producti
 
 ## Security and access control
 
-Current release: 10 items, development 100%, testing & validation 90%, production readiness 80%.
+Current release: 10 items, development 100%, testing & validation 100%, production readiness 80%.
 
 | ID | Item | Implementation | State | Evidence and notes |
 |---|---|---|---|---|
-| SEC-1 | HttpOnly session cookie, revoked on password change, no tokens in URLs | Implemented | Validated | Test: [`backend/tests/session-revocation.test.mjs`](backend/tests/session-revocation.test.mjs) · Test: [`backend/tests/auth-hardening.test.mjs`](backend/tests/auth-hardening.test.mjs) |
-| SEC-2 | Generated first-run admin password with a forced change | Implemented | Validated | Test: [`backend/tests/auth-hardening.test.mjs`](backend/tests/auth-hardening.test.mjs) · [#4](https://github.com/agit8or1/St0r/issues/4), [v3.2.130](https://github.com/agit8or1/St0r/releases/tag/v3.2.130) |
-| SEC-3 | TOTP two-factor authentication | Implemented | Implemented, untested | No test or production check recorded. · Fixed in v3.2.145 (#60); no automated test, and the reporter has not confirmed. · [#60](https://github.com/agit8or1/St0r/issues/60), [PR #61](https://github.com/agit8or1/St0r/pull/61) |
+| SEC-1 | HttpOnly session cookie, revoked on password change, no tokens in URLs | Implemented | Validated | Test: [`backend/tests/session-revocation.test.mjs`](backend/tests/session-revocation.test.mjs) · Test: [`backend/tests/auth-hardening.test.mjs`](backend/tests/auth-hardening.test.mjs) · Test: [`backend/tests/password-change-session.test.mjs`](backend/tests/password-change-session.test.mjs) · A password change ends every older session; the browser that made the change gets a fresh one (in 3.2.149 and earlier it was signed out too, which the end-to-end test found). |
+| SEC-2 | Generated first-run admin password with a forced change | Implemented | Validated | Test: [`backend/tests/auth-hardening.test.mjs`](backend/tests/auth-hardening.test.mjs) · Test: [`frontend/tests/e2e.test.mjs`](frontend/tests/e2e.test.mjs) · The end-to-end test signs in with a one-time password, is refused everything else until it is changed, and continues signed in after the change. · [#4](https://github.com/agit8or1/St0r/issues/4), [v3.2.130](https://github.com/agit8or1/St0r/releases/tag/v3.2.130) |
+| SEC-3 | TOTP two-factor authentication | Implemented | Implemented, tested | Awaiting a production check. · Test: [`frontend/tests/components.test.mjs`](frontend/tests/components.test.mjs) · Test: [`frontend/tests/e2e.test.mjs`](frontend/tests/e2e.test.mjs) · Fixed in v3.2.145 (#60). Tested end to end in a browser against the real backend: setup with the QR secret, a wrong code refused at sign-in, a correct code accepted; the component test covers turning it off with a current code. Not yet observed on a real installation (none has 2FA on), and the reporter has not confirmed. · [#60](https://github.com/agit8or1/St0r/issues/60), [PR #61](https://github.com/agit8or1/St0r/pull/61) |
 | SEC-4 | St0r runs as its own `st0r` account; root actions only through a sudo-restricted helper | Implemented | Validated | Test: [`backend/tests/privilege-separation.test.mjs`](backend/tests/privilege-separation.test.mjs) · Reference installation, 2026-11-10: Reference installation migrated to the st0r account. · [v3.2.133](https://github.com/agit8or1/St0r/releases/tag/v3.2.133) |
 | SEC-5 | Request parsing hardened against malformed, compressed and oversized bodies | Implemented | Validated | Test: [`backend/tests/request-parsing.test.mjs`](backend/tests/request-parsing.test.mjs) · Test: [`agent/tests/security.test.mjs`](agent/tests/security.test.mjs) |
 | SEC-6 | Stop logging UrBackup session ids, salts and password-derived hashes | Implemented | Validated | Test: [`backend/tests/log-redaction.test.mjs`](backend/tests/log-redaction.test.mjs) · The logger masks session ids, salts, nonces, password hashes, client auth keys and prefixed fields such as `urbackup_password` and `pushover_api_token` on every line. The UrBackup client no longer logs them, its request and response dumps are debug-level, and the settings save logs field names only. · [PR #54](https://github.com/agit8or1/St0r/pull/54) |
@@ -316,21 +316,21 @@ Current release: 4 items, development 100%, testing & validation 100%, productio
 | UX-1 | Dashboard with endpoint status, jobs, storage, replication and server health | Implemented | Validated | Reference installation, 2026-11-30: Dashboard in use on the reference installation. · [PR #70](https://github.com/agit8or1/St0r/pull/70) |
 | UX-2 | Light and dark themes | Implemented | Validated | Reference installation, 2026-11-30: Both themes in use; captured in docs/screenshots.md. |
 | UX-3 | Settings grouped in tabs with UrBackup defaults and inherited values shown | Implemented | Validated | Reference installation, 2026-11-21: Endpoint and group settings show inherited values on the reference installation. · [#2](https://github.com/agit8or1/St0r/issues/2), [#57](https://github.com/agit8or1/St0r/issues/57) |
-| UX-4 | Inline feedback instead of browser alert and confirm dialogs | Implemented | Validated | Test: [`frontend/tests/no-browser-dialogs.test.mjs`](frontend/tests/no-browser-dialogs.test.mjs) · Reference installation, 2026-12-01: The bundle the reference installation serves over HTTPS (3.2.149) contains no alert, confirm or prompt calls. · No browser alert, confirm or prompt dialogs remain; user deletion and server removal confirm inline, and errors show on the page. Checked on the bundle a real installation serves over HTTPS; the inline flows themselves were not clicked through there. · 2026-11-30: Partially implemented → Substantially implemented: Reassessed against the code: four browser dialogs remain (user deletion, server removal, the endpoint auth-key error and the replication target error); every other page uses inline feedback. |
+| UX-4 | Inline feedback instead of browser alert and confirm dialogs | Implemented | Validated | Test: [`frontend/tests/no-browser-dialogs.test.mjs`](frontend/tests/no-browser-dialogs.test.mjs) · Test: [`frontend/tests/components.test.mjs`](frontend/tests/components.test.mjs) · Reference installation, 2026-12-01: The bundle the reference installation serves over HTTPS (3.2.149) contains no alert, confirm or prompt calls. · No browser alert, confirm or prompt dialogs remain; user deletion and server removal confirm inline, and errors show on the page. Checked on the bundle a real installation serves over HTTPS; the inline flows themselves were not clicked through there. · 2026-11-30: Partially implemented → Substantially implemented: Reassessed against the code: four browser dialogs remain (user deletion, server removal, the endpoint auth-key error and the replication target error); every other page uses inline feedback. |
 | UX-5 | Accessibility review (keyboard, contrast, screen readers) | Not started | Future | 2026-11-30: Current release → Future: An accessibility review is planned for a later release. |
 
 <a id="testing"></a>
 
 ## Testing and production readiness
 
-Current release: 4 items, development 81.2%, testing & validation 100%, production readiness 75%. 1 future item.
+Current release: 4 items, development 100%, testing & validation 100%, production readiness 100%. 1 future item.
 
 | ID | Item | Implementation | State | Evidence and notes |
 |---|---|---|---|---|
 | TST-1 | CI builds backend, agent and frontend, lints, and runs every test suite | Implemented | Validated | Test: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | TST-2 | Development status and roadmap reconciliation checked on every push | Implemented | Validated | Test: [`scripts/dev-status.test.mjs`](scripts/dev-status.test.mjs) · Test: [`.github/workflows/dev-status.yml`](.github/workflows/dev-status.yml) |
 | TST-3 | MariaDB-backed tests running in CI | Implemented | Validated | Test: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) · Test: [`backend/tests/recovery-sql.test.mjs`](backend/tests/recovery-sql.test.mjs) · Test: [`backend/tests/audit-log.test.mjs`](backend/tests/audit-log.test.mjs) · CI replaces the runner's MySQL with MariaDB and sets `ST0R_REQUIRE_MARIADB=1`, so the SQL tests fail instead of skipping if MariaDB is missing. |
-| TST-4 | Frontend tests beyond the API client (components, end-to-end) | Early implementation | In development | Test: [`frontend/tests/api-client.test.mjs`](frontend/tests/api-client.test.mjs) · Only the API client is tested. · 2026-11-30: Partially implemented → Early implementation: Reassessed against the code: only the API client has tests; no component or end-to-end tests exist. |
+| TST-4 | Frontend tests beyond the API client (components, end-to-end) | Implemented | Validated | Test: [`frontend/tests/api-client.test.mjs`](frontend/tests/api-client.test.mjs) · Test: [`frontend/tests/components.test.mjs`](frontend/tests/components.test.mjs) · Test: [`frontend/tests/e2e.test.mjs`](frontend/tests/e2e.test.mjs) · Component tests cover two-factor setup and removal, the Users page's inline delete, the audit log page (filters, paging, export) and administrator-only navigation. The end-to-end test runs the first-login password change, two-factor sign-in, a non-admin account refused administrator pages and APIs, inline deletion and the audit log in headless Chromium. CI installs MariaDB and Chromium and sets ST0R_REQUIRE_E2E=1, so it cannot skip. Most pages (endpoints, backups, restores, replication, settings) have no component tests yet. · 2026-11-30: Partially implemented → Early implementation: Reassessed against the code: only the API client has tests; no component or end-to-end tests exist. · 2026-12-01: Early implementation → Implemented: Component tests (React in happy-dom against a fake API) and an end-to-end test (real backend and frontend build, MariaDB, mock UrBackup, headless Chromium) added and required in CI. |
 | TST-5 | End-to-end test against a real UrBackup server and client in CI | Not started | Future | 2026-11-30: Current release → Future: Long-term: needs a real UrBackup server and client inside CI. |
 
 ## Changing the roadmap

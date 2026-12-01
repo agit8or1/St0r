@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { findUserByUsername, updateLastLogin } from '../models/user.js';
-import { comparePassword, generateToken, credentialVersion, cookieSecure } from '../utils/auth.js';
+import { comparePassword, startSession } from '../utils/auth.js';
 import { logger } from '../utils/logger.js';
 import { auditAs } from '../utils/audit.js';
 import { pool } from '../config/database.js';
@@ -71,19 +71,7 @@ export async function login(req: Request, res: Response): Promise<void> {
     await updateLastLogin(user.id);
     auditAs(req, user.username, user.id, 'auth.login', { twoFactor: twoFAEnabled });
 
-    const token = generateToken({
-      userId: user.id,
-      username: user.username,
-      isAdmin: user.is_admin,
-      credentialVersion: credentialVersion(user.password_hash),
-    });
-
-    res.cookie('auth_token', token, {
-      httpOnly: true,
-      sameSite: 'strict',
-      secure: cookieSecure(req),
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    });
+    startSession(req, res, user);
 
     // Do NOT return the JWT in the response body — it's already set as an
     // HttpOnly cookie. Returning it lets the frontend stash it in localStorage,
