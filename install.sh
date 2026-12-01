@@ -98,7 +98,7 @@ SELF_SIGNED_DIR=/etc/ssl/st0r
 # make_self_signed_cert <dir>: writes <dir>/st0r.crt and <dir>/st0r.key (0600)
 # for this host's names and addresses, unless they exist already.
 make_self_signed_cert() {
-    local dir="$1" host fqdn san ip
+    local dir="$1" host fqdn san ip cn err
     [ -s "$dir/st0r.crt" ] && [ -s "$dir/st0r.key" ] && return 0
     host=$(hostname -s 2>/dev/null || hostname)
     fqdn=$(hostname -f 2>/dev/null || echo "$host")
@@ -107,12 +107,20 @@ make_self_signed_cert() {
     for ip in $(hostname -I 2>/dev/null); do
         [[ "$ip" =~ ^[0-9.]+$ ]] && san="$san,IP:$ip"
     done
+    # A certificate's CN is limited to 64 characters (cloud hosts' FQDNs can be longer);
+    # browsers match the subjectAltName anyway, which carries the full name.
+    cn="${host:0:64}"
     mkdir -p "$dir"
     chmod 755 "$dir"
-    ( umask 077
-      openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes \
-          -keyout "$dir/st0r.key" -out "$dir/st0r.crt" \
-          -subj "/CN=$fqdn/O=St0r self-signed" -addext "subjectAltName=$san" >/dev/null 2>&1 )
+    if ! err=$( umask 077
+        openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes \
+            -keyout "$dir/st0r.key" -out "$dir/st0r.crt" \
+            -subj "/CN=$cn/O=St0r self-signed" -addext "subjectAltName=$san" 2>&1 ); then
+        echo "  ✗ Could not create the self-signed certificate:" >&2
+        echo "$err" >&2
+        rm -f "$dir/st0r.key" "$dir/st0r.crt"
+        return 1
+    fi
     chmod 600 "$dir/st0r.key"
     chmod 644 "$dir/st0r.crt"
 }

@@ -18,9 +18,9 @@ const template = join(repo, 'setup/nginx-site.conf');
 const work = mkdtempSync(join(tmpdir(), 'stor-https-'));
 after(() => rmSync(work, { recursive: true, force: true }));
 
-function lib(script) {
+function lib(script, env = {}) {
   return spawnSync('bash', ['-c', `ST0R_INSTALLER_LIB=1; source "$INSTALL_SH"; ${script}`],
-    { env: { ...process.env, INSTALL_SH: installSh }, encoding: 'utf-8' });
+    { env: { ...process.env, INSTALL_SH: installSh, ...env }, encoding: 'utf-8' });
 }
 
 test('CORS is locked unless explicitly turned off', () => {
@@ -95,6 +95,23 @@ test('the HTTPS site: port 80 only redirects, port 443 serves everything the tem
   assert.doesNotMatch(site, /Strict-Transport-Security/); // would make a self-signed certificate impassable
   const locations = (t) => [...t.matchAll(/^\s*location [^{]+\{/gm)].map((m) => m[0].trim());
   assert.deepEqual(locations(https), locations(readFileSync(template, 'utf-8')));
+});
+
+test('a host name longer than a certificate CN allows (64) still gets a certificate', () => {
+  // Cloud hosts (GitHub's runners among them) can have FQDNs over 64 characters; openssl refuses
+  // such a CN, which made the installer abort there.
+  const bin = join(work, 'bin');
+  mkdirSync(bin, { recursive: true });
+  const fqdn = `${'node-'.repeat(12)}build.internal.cloudapp.example.net`;
+  writeFileSync(join(bin, 'hostname'), `#!/bin/sh
+case "$1" in -s) echo ${'node-'.repeat(12)}build ;; -f) echo ${fqdn} ;; -I) echo 192.0.2.7 ;; *) echo ${fqdn} ;; esac
+`, { mode: 0o755 });
+  const dir = join(work, 'ssl-long');
+  const r = lib(`make_self_signed_cert "${dir}"`, { PATH: `${bin}:${process.env.PATH}` });
+  assert.equal(r.status, 0, r.stderr);
+  const text = execFileSync('openssl', ['x509', '-in', join(dir, 'st0r.crt'), '-noout', '-text'], { encoding: 'utf-8' });
+  assert.ok(text.includes(`DNS:${fqdn}`), 'the full name is in the subjectAltName');
+  assert.match(text, /IP Address:192\.0\.2\.7/);
 });
 
 const nginx = [process.env.NGINX_BIN, '/usr/sbin/nginx', '/usr/bin/nginx'].filter(Boolean).find(existsSync);
