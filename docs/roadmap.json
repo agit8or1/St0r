@@ -2,7 +2,7 @@
   "schema": "st0r-roadmap/2",
   "product": "St0r",
   "updated": "2026-12-01",
-  "version_reviewed": "3.2.148",
+  "version_reviewed": "3.2.150",
   "reference_installation": "The maintainer's production St0r installation: one UrBackup 2.5.x server on Ubuntu, St0r installed from signed releases, managing real endpoints over the internet.",
   "capabilities": [
     {

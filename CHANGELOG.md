@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.150] - 2026-12-01
+
 ### Fixed
 - **Scheduled and manual UrBackup server updates never ran** (URB-5). Since 3.2.138 every update failed:
   `systemd-run` replaced `${...}` in the helper's inline script with its own empty environment, which turned
