@@ -1,7 +1,7 @@
 {
   "schema": "st0r-roadmap/2",
   "product": "St0r",
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "version_reviewed": "3.2.148",
   "reference_installation": "The maintainer's production St0r installation: one UrBackup 2.5.x server on Ubuntu, St0r installed from signed releases, managing real endpoints over the internet.",
   "capabilities": [
@@ -67,8 +67,8 @@
         {
           "id": "URB-5", "title": "Scheduled UrBackup server updates inside a maintenance window",
           "implementation": "complete", "release": "current", "requires": "production",
-          "evidence": [{"kind": "test", "ref": "backend/tests/urbackup-maintenance.test.mjs"}],
-          "notes": "Window and wait-for-backups logic is tested; no scheduled UrBackup upgrade has been observed on a real installation.",
+          "evidence": [{"kind": "test", "ref": "backend/tests/urbackup-maintenance.test.mjs"}, {"kind": "test", "ref": "backend/tests/urbackup-server-update.test.mjs"}],
+          "notes": "On the reference installation the nightly run started in its window and waited while backups ran, but every update from 2026-11-20 to 2026-12-01 failed: systemd-run substituted ${...} in the helper's inline script, making it a syntax error, and St0r reported only a 30-minute timeout. Fixed: the unit runs a helper action, and St0r reports a unit that stops without a result at once. The fixed helper ran on that installation on 2026-12-01 (up to date, no restart), but a scheduled run of the released fix has not been observed yet.",
           "refs": ["v3.2.138"]
         },
         {
@@ -217,7 +217,7 @@
             {"date": "2026-11-30", "field": "implementation", "from": "partial", "to": "complete", "reason": "Reassessed against the code: St0r applies every lock UrBackup supports and turns on internet_connect_always itself so the lock holds between backups. The tray password cannot be set from any server; that is a UrBackup limitation, not missing St0r functionality."}
           ],
           "evidence": [{"kind": "test", "ref": "backend/tests/endpoint-state.test.mjs"}],
-          "notes": "Hides settings and disables exit/start buttons through capability bits, but only while the endpoint holds a persistent command channel (internet_connect_always). UrBackup cannot lock the tray password from the server."
+          "notes": "Hides settings and disables exit/start buttons through capability bits, but only while the endpoint holds a persistent command channel (internet_connect_always). UrBackup cannot lock the tray password from the server. Not in use on the reference installation (no managed endpoints), so not observed there."
         },
         {
           "id": "EP-8", "title": "Assign endpoints to customers in bulk",
@@ -386,13 +386,13 @@
           "id": "STO-4", "title": "Reclaim space and prune orphaned backup folders",
           "implementation": "complete", "release": "current", "requires": "production",
           "evidence": [{"kind": "test", "ref": "backend/tests/privilege-separation.test.mjs"}],
-          "notes": "Helper argument checks are tested; reclaim results are not."
+          "notes": "Helper argument checks are tested; reclaim results are not. Both actions are destructive (they delete the oldest backups, or need UrBackup stopped), so they were not run on the reference installation."
         },
         {
           "id": "STO-5", "title": "Backup and restore of St0r's own database from the panel",
           "implementation": "complete", "release": "current", "requires": "production",
-          "evidence": [{"kind": "test", "ref": "backend/tests/request-parsing.test.mjs"}],
-          "notes": "Upload handling is tested; a full restore from a St0r database backup has not been verified."
+          "evidence": [{"kind": "test", "ref": "backend/tests/request-parsing.test.mjs"}, {"kind": "production", "date": "2026-12-01", "note": "On the reference installation (3.2.149) a backup created through the panel API restored into a fresh MariaDB with the same row counts as the live database in all 29 tables (the only difference was the backup's own audit entry, written after the dump)."}],
+          "notes": "Upload handling is tested. The restore was verified by loading a panel backup into a separate MariaDB; the panel's restore action was not run against a live database. Creating a backup also deletes St0r database backups older than 30 days."
         }
       ]
     },
@@ -453,7 +453,7 @@
           "id": "ALR-2", "title": "Alert delivery by email",
           "implementation": "complete", "release": "current", "requires": "production",
           "evidence": [{"kind": "test", "ref": "backend/tests/mail-recipients.test.mjs"}],
-          "notes": "Recipient handling is tested; sending real mail since the nodemailer 10 upgrade has not been verified."
+          "notes": "Recipient handling is tested; sending real mail since the nodemailer 10 upgrade has not been verified. The reference installation has no mail server configured in UrBackup, so it cannot show this."
         },
         {
           "id": "ALR-3", "title": "Alert delivery by Pushover",
@@ -675,11 +675,11 @@
         {
           "id": "UX-4", "title": "Inline feedback instead of browser alert and confirm dialogs",
           "implementation": "complete", "release": "current", "requires": "production",
-          "evidence": [{"kind": "test", "ref": "frontend/tests/no-browser-dialogs.test.mjs"}],
+          "evidence": [{"kind": "test", "ref": "frontend/tests/no-browser-dialogs.test.mjs"}, {"kind": "production", "date": "2026-12-01", "note": "The bundle the reference installation serves over HTTPS (3.2.149) contains no alert, confirm or prompt calls."}],
           "history": [
             {"date": "2026-11-30", "field": "implementation", "from": "partial", "to": "substantial", "reason": "Reassessed against the code: four browser dialogs remain (user deletion, server removal, the endpoint auth-key error and the replication target error); every other page uses inline feedback."}
           ],
-          "notes": "No browser alert, confirm or prompt dialogs remain; user deletion and server removal confirm inline, and errors show on the page. Not yet checked behind HTTPS on a real installation."
+          "notes": "No browser alert, confirm or prompt dialogs remain; user deletion and server removal confirm inline, and errors show on the page. Checked on the bundle a real installation serves over HTTPS; the inline flows themselves were not clicked through there."
         },
         {
           "id": "UX-5", "title": "Accessibility review (keyboard, contrast, screen readers)",

@@ -7,7 +7,9 @@
 # root, and nothing is read from the St0r install directory. The caller is the
 # service user (sudo sets SUDO_UID/SUDO_GID).
 #
-#   st0r-helper urbackup-server-update   upgrade the urbackup-server package (background unit)
+#   st0r-helper urbackup-server-update   upgrade the urbackup-server package (background unit,
+#                                        which runs urbackup-server-update-run)
+#   st0r-helper urbackup-server-update-run  the upgrade itself, in the foreground
 #   st0r-helper os-update                apt-get upgrade (background unit)
 #   st0r-helper reboot                   reboot the machine
 #   st0r-helper urbackup-cleanup <n>     urbackupsrv cleanup -a <n>   (n: 5% / 500M / 20G / 1T)
@@ -68,8 +70,15 @@ inside_storage() {
   printf '%s\n' "$real"
 }
 
+# This helper's own path, for units that run one of its actions.
+SELF=$(readlink -f -- "${BASH_SOURCE[0]}")
+
 # Run a fixed command line as a transient unit, so it outlives the panel being
 # restarted. Its log starts empty, so a previous run's result is never re-read.
+# Never pass a shell script (bash -c '...') here: systemd-run substitutes $VAR and
+# ${VAR} in the command line with its own, empty, environment before bash sees it.
+# That turned the UrBackup update script into a syntax error every night. Run an
+# action of this helper instead.
 start_unit() {
   local unit="$1" log="$2"; shift 2
   if systemctl is-active --quiet "$unit"; then
@@ -83,6 +92,30 @@ start_unit() {
     --property="StandardOutput=append:${log}" \
     --property="StandardError=append:${log}" \
     "$@"
+}
+
+urbackup_version() { dpkg-query -W -f='${Version}' urbackup-server 2>/dev/null || true; }
+
+# Upgrade the urbackup-server package. Prints one SUCCESS: or FAILED: line last,
+# which the panel waits for.
+urbackup_server_update_run() {
+  export DEBIAN_FRONTEND=noninteractive
+  local before after
+  before=$(urbackup_version)
+  echo "Installed: ${before:-none}"
+  if ! apt-get update -q 2>&1 || ! apt-get install -y --only-upgrade urbackup-server 2>&1; then
+    echo "FAILED: UrBackup server update failed"; return 1
+  fi
+  after=$(urbackup_version)
+  # Restart only when the package changed: a restart drops client sessions
+  # and interrupts running backups for nothing.
+  if [ "$before" = "$after" ]; then
+    echo "SUCCESS: UrBackup server is up to date ($after)"
+  elif systemctl restart urbackupsrv; then
+    echo "SUCCESS: UrBackup server updated from $before to $after and restarted"
+  else
+    echo "FAILED: UrBackup server updated to $after but did not restart"; return 1
+  fi
 }
 
 main() {
@@ -99,24 +132,12 @@ case "$ACTION" in
   urbackup-server-update)
     EXPECT=0 nargs "$@"
     start_unit urbackup-server-pkg-update /var/log/urbackup-server-update.log \
-      /bin/bash -c '
-        export DEBIAN_FRONTEND=noninteractive
-        ver() { dpkg-query -W -f="\${Version}" urbackup-server 2>/dev/null; }
-        before=$(ver)
-        echo "Installed: ${before:-none}"
-        if ! apt-get update -q 2>&1 || ! apt-get install -y --only-upgrade urbackup-server 2>&1; then
-          echo "FAILED: UrBackup server update failed"; exit 1
-        fi
-        after=$(ver)
-        # Restart only when the package changed: a restart drops client sessions
-        # and interrupts running backups for nothing.
-        if [ "$before" = "$after" ]; then
-          echo "SUCCESS: UrBackup server is up to date ($after)"
-        elif systemctl restart urbackupsrv; then
-          echo "SUCCESS: UrBackup server updated from $before to $after and restarted"
-        else
-          echo "FAILED: UrBackup server updated to $after but did not restart"; exit 1
-        fi'
+      "$SELF" urbackup-server-update-run
+    ;;
+
+  urbackup-server-update-run)
+    EXPECT=0 nargs "$@"
+    urbackup_server_update_run
     ;;
 
   os-update)
