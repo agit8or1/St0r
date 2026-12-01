@@ -1,10 +1,9 @@
 {
-  "version": "3.2.149",
+  "version": "3.2.150",
   "releaseDate": "2026-12-01",
   "changelog": [
-    "Security (GHSA-6v99-3prp-g6wh): UrBackup credentials are masked in the service log; alert rules, settings and server metrics are administrator-only; new installs serve HTTPS with a self-signed certificate and lock CORS by default. Rotate the UrBackup password, Pushover keys and exposed endpoint keys after updating.",
-    "New searchable Audit Log page (administrators): sign-ins, downloads, restores, backups started or stopped, and every change made through the API, with CSV export.",
-    "No more browser pop-up dialogs: confirmations and errors appear on the page.",
-    "Dependency updates, including cross-spawn 7.1.2 in build tooling."
+    "Scheduled and manual UrBackup server updates work again: every attempt since 3.2.138 failed before it started. A failed update is now reported at once with the reason.",
+    "Changing your password no longer signs you out of the browser you changed it in; the first-login password change now continues straight into St0r.",
+    "New frontend component tests and a real-browser end-to-end test, required in CI."
   ]
 }
