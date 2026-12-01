@@ -1,7 +1,7 @@
 {
   "schema": "st0r-dev-status/2",
   "product": "St0r",
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "source": "docs/roadmap.json",
   "method": {
     "scope": "Indicators cover current-release items only. Future items are listed but excluded. Percentages are rounded down.",
@@ -97,8 +97,8 @@
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 63.3,
-      "count": 45,
+      "percent": 66.1,
+      "count": 47,
       "of": 71
     }
   },
@@ -112,8 +112,8 @@
     "not_started": 0
   },
   "states": {
-    "validated": 45,
-    "tested": 14,
+    "validated": 47,
+    "tested": 12,
     "untested": 10,
     "in_development": 2,
     "future": 20
@@ -320,10 +320,10 @@
       "future": 0,
       "development": 100,
       "testing": 100,
-      "readiness": 60,
+      "readiness": 80,
       "states": {
-        "validated": 3,
-        "tested": 2,
+        "validated": 4,
+        "tested": 1,
         "untested": 0,
         "in_development": 0,
         "future": 0
@@ -432,10 +432,10 @@
       "future": 1,
       "development": 100,
       "testing": 100,
-      "readiness": 75,
+      "readiness": 100,
       "states": {
-        "validated": 3,
-        "tested": 1,
+        "validated": 4,
+        "tested": 0,
         "untested": 0,
         "in_development": 0,
         "future": 1
@@ -1044,8 +1044,8 @@
       "credit": 1,
       "requires": "production",
       "tested": true,
-      "validated": false,
-      "state": "tested"
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "INT-1",
@@ -1476,8 +1476,8 @@
       "credit": 1,
       "requires": "production",
       "tested": true,
-      "validated": false,
-      "state": "tested"
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "UX-5",
