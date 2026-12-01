@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.149] - 2026-12-01
+
+Security advisory: [GHSA-6v99-3prp-g6wh](https://github.com/agit8or1/St0r/security/advisories/GHSA-6v99-3prp-g6wh). After updating,
+rotate the UrBackup admin password, the Pushover keys and any endpoint auth keys the service log may have exposed
+(see the advisory); logs written by earlier versions still contain them.
+
 ### Security
 - **HTTPS and a locked API by default** (SEC-8). A new install now serves St0r over HTTPS with a self-signed
   certificate (fingerprint printed at the end of the install) and plain HTTP only redirects. `--domain` still gets
@@ -14,7 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   HTTP for servers behind a TLS-terminating proxy. Existing installs keep their nginx site unchanged.
 - **CORS is locked unless `CORS_LOCK=false`.** Previously every origin could make signed-in API requests unless
   the lock was turned on. St0r's own pages are unaffected; `CORS_ALLOWED_ORIGINS` lists extra trusted origins.
-  The Settings text that warned the lock could lock you out (it cannot) is corrected.
+  The Settings text that warned the lock could lock you out (it cannot) is corrected. An install that never set
+  `CORS_LOCK` is locked after updating; one that set `CORS_LOCK=false` stays unlocked.
+- The self-signed certificate works on hosts whose FQDN is longer than 64 characters (the CN limit), where the
+  installer would otherwise have stopped.
+- Build tooling: `cross-spawn` 7.1.2 ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m),
+  Windows only). Not shipped in releases.
 - **The service log no longer contains UrBackup credentials** (SEC-6). St0r logged the UrBackup session id, the
   login salt and the password-derived hashes on every sign-in, and its request and response dumps carried
   session ids and client auth keys. The logger now masks these on every line, the sign-in no longer logs them,
