@@ -79,7 +79,8 @@ export async function getSettings(req: AuthRequest, res: Response): Promise<void
       urbackupServerHost: env.URBACKUP_SERVER_HOST || '',
       urbackupServerPort: env.URBACKUP_SERVER_PORT || '55414',
       urbackupServerFqdn: env.URBACKUP_SERVER_FQDN || '',
-      corsLock: env.CORS_LOCK === 'true',
+      // Locked unless explicitly turned off (SEC-8).
+      corsLock: env.CORS_LOCK !== 'false',
     };
 
     res.json(settings);

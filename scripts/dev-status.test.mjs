@@ -198,6 +198,14 @@ test('product commits must update the roadmap or carry a valid Roadmap trailer',
   assert.equal(checkCommit(['README.md', 'backend/tests/x.test.mjs'], 'Docs', ids), null);
 });
 
+test('Dependabot version bumps need no trailer; anything else it touches still does', () => {
+  const ids = new Set(['EP-6']);
+  const bump = ['frontend/package.json', 'frontend/package-lock.json'];
+  assert.equal(checkCommit(bump, 'build(deps): bump vite', ids, 'dependabot[bot]'), null);
+  assert.match(checkCommit(bump, 'build(deps): bump vite', ids, 'someone'), /neither updates/);
+  assert.match(checkCommit([...bump, 'frontend/src/main.tsx'], 'build(deps): bump vite', ids, 'dependabot[bot]'), /neither updates/);
+});
+
 test('product paths: source, installer, migrations and setup; not tests or docs', () => {
   assert.ok(needsReconciliation(['install.sh']));
   assert.ok(needsReconciliation(['database/migrations/012_x.sql']));

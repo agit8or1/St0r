@@ -72,6 +72,8 @@ one number:
    `frontend/src`, `agent/src`, `database/`, `setup/`, `install.sh` or a `package.json`) and does not touch
    `docs/roadmap.json` must end its message with a trailer naming the items, for example
    `Roadmap: EP-6, SEC-9`, or `Roadmap: none - <reason>` when it has no roadmap effect (a pure refactor).
+   Dependabot's own commits that only change `package.json` and lockfiles are exempt, because Dependabot
+   cannot add a trailer; when you combine or edit dependency updates yourself, add the trailer.
 6. **Check locally before pushing**: `node scripts/dev-status.mjs --check` and
    `node --test scripts/dev-status.test.mjs`.
 

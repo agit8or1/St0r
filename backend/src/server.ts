@@ -13,6 +13,7 @@ import { dirname, resolve } from 'path';
 // Import routes
 import authRoutes from './routes/auth.js';
 import auditRoutes from './routes/audit.js';
+import { corsOriginAllowed } from './utils/cors.js';
 import { auditChanges } from './utils/audit.js';
 import urbackupRoutes from './routes/urbackup.js';
 import logsRoutes from './routes/logs.js';
@@ -64,20 +65,14 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false, // needed for some browser features
 }));
 
-// CORS: dynamic — reads CORS_LOCK and URBACKUP_SERVER_FQDN from process.env on each request
-// so Settings page changes take effect immediately without restart.
+// CORS is locked unless CORS_LOCK=false (SEC-8). St0r's own pages call the API from the same
+// origin and need no CORS headers, so the lock only stops other websites from making signed-in
+// requests from a visitor's browser. Read per request, so Settings changes apply without a restart.
 app.use(cors({
   credentials: true,
-  origin: (origin, cb) => {
-    const locked = process.env.CORS_LOCK === 'true';
-    if (!locked) { cb(null, true); return; }
-    const fqdn = process.env.URBACKUP_SERVER_FQDN;
-    const allowed = new Set(['http://localhost:5173', 'http://localhost:3000']);
-    if (fqdn) allowed.add(`https://${fqdn}`);
-    cb(null, !origin || allowed.has(origin));
-  },
+  origin: (origin, cb) => cb(null, corsOriginAllowed(origin, process.env)),
 }));
-if (process.env.CORS_LOCK !== 'true') logger.warn('[Security] CORS_LOCK not enabled — allowing all origins. Enable in Settings → Security.');
+if (process.env.CORS_LOCK === 'false') logger.warn('[Security] CORS_LOCK=false — any website may call the St0r API from a signed-in browser. Lock it in Settings → Security.');
 
 // Brute-force protection on login: 10 FAILED attempts per IP per 15 minutes.
 // Successful sign-ins are not counted, so people behind one NAT signing in

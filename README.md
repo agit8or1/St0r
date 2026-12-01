@@ -26,12 +26,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 96.4%, testing and validation 81.6%, production readiness 61.9%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 97.8%, testing and validation 84.5%, production readiness 63.3%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 96.4%** · **Testing & validation 81.6%** · **Production readiness 61.9%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
+**Development completion 97.8%** · **Testing & validation 84.5%** · **Production readiness 63.3%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
 
-Validated **44** · Implemented, tested **13** · Implemented, untested **10** · In development **4** · Future **20**.
+Validated **45** · Implemented, tested **14** · Implemented, untested **10** · In development **2** · Future **20**.
 
 | Capability | State |
 |---|---|
@@ -55,11 +55,11 @@ Validated **44** · Implemented, tested **13** · Implemented, untested **10** �
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 66.6% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 66.6% | 33.3% |
-| Security and access control | 10 | 0 | 95% | 80% | 80% |
+| Security and access control | 10 | 0 | 100% | 90% | 80% |
 | Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
 | Installation and upgrades | 3 | 2 | 100% | 100% | 100% |
 | User interface and experience | 4 | 1 | 100% | 100% | 75% |
-| Testing and production readiness | 4 | 1 | 68.7% | 75% | 50% |
+| Testing and production readiness | 4 | 1 | 81.2% | 100% | 75% |
 
 </details>
 
@@ -208,7 +208,9 @@ Other distributions, and UrBackup releases outside 2.5.x, are untested rather th
 curl -fsSL https://raw.githubusercontent.com/agit8or1/St0r/main/install.sh | sudo bash
 ```
 
-Then open `http://YOUR_SERVER_IP`.
+Then open `https://YOUR_SERVER_IP`. A new install uses a self-signed certificate, so your browser warns the first
+time; the installer prints the certificate's fingerprint to compare. For a trusted certificate, pass
+`--domain backup.example.com`.
 
 ### What the installer changes
 
@@ -216,13 +218,17 @@ Read this before running it on a server that already serves web content:
 
 - **Installs packages:** Node.js 20, MariaDB, Nginx, `rsync`, `sqlite3`, `curl`, `gnupg2`, `openssh-client`. If UrBackup
   Server is absent, it installs that too.
-- **Takes over Nginx's default site.** It enables its own site as `listen 80 default_server` and **removes
-  `/etc/nginx/sites-enabled/default`**. If something else already serves port 80, put St0r behind your
+- **Takes over Nginx's default site.** It enables its own site as the `default_server` on ports 80 and 443
+  and **removes `/etc/nginx/sites-enabled/default`**. If something else already serves port 80, put St0r behind your
   existing proxy instead — the backend listens on `127.0.0.1:3000`.
-- **Serves plain HTTP on port 80 unless you pass `--domain`.** With
-  `curl … | sudo bash -s -- --domain backup.example.com` it gets a Let's Encrypt certificate with Certbot
-  and redirects to HTTPS. Otherwise terminate TLS at your own proxy before exposing St0r to anything
-  untrusted. Re-running the installer never overwrites an existing St0r Nginx site.
+- **Serves HTTPS by default.** A new install gets a self-signed certificate in `/etc/ssl/st0r`, and plain
+  HTTP only redirects to HTTPS. With `curl … | sudo bash -s -- --domain backup.example.com` it gets a
+  Let's Encrypt certificate with Certbot instead, falling back to the self-signed one if that fails.
+  `--no-https` keeps plain HTTP, for a server behind your own TLS-terminating proxy. Re-running the
+  installer never overwrites an existing St0r Nginx site, so installs made before HTTPS became the default
+  stay on whatever they serve today.
+- **Locks the API to St0r's own origin.** Other websites cannot call the St0r API from a signed-in browser
+  (CORS). `CORS_ALLOWED_ORIGINS` adds trusted origins; `CORS_LOCK=false` turns the lock off.
 - **Verifies what it installs.** It downloads the signed release asset and checks the signature against
   the release key inside `install.sh`, refusing anything that does not verify.
 - **Creates a `st0r` system account** (no login shell, home `/var/lib/st0r`) that St0r runs as. An existing
@@ -274,7 +280,8 @@ Manual, step-by-step installation is in [docs/installation.md](docs/installation
 - **The first-run password is written to disk.** Generated per installation, not shared, but it sits in
   `/opt/urbackup-gui/initial-admin-password.txt` at mode 0600 and in the service log until you change the
   password and delete the file.
-- **No TLS out of the box.** The installer configures plain HTTP on port 80.
+- **The default certificate is self-signed.** Browsers warn until you trust it or run the installer with
+  `--domain` for a Let's Encrypt certificate.
 - **One UrBackup server per installation**, on the same host. There is no aggregated view across several
   UrBackup servers.
 - **Ubuntu and Debian only.** The installer assumes `apt`.

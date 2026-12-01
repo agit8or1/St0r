@@ -16,6 +16,8 @@ import { createServer } from 'node:net';
 const repo = join(import.meta.dirname, '..', '..');
 const have = (p) => existsSync(p);
 const skip = !have('/usr/sbin/mariadbd') || !have('/usr/bin/mariadb-install-db') || !have('/usr/bin/mariadb') ? 'MariaDB server not installed' : false;
+// CI installs MariaDB and sets this, so these tests can never silently stop running there (TST-3).
+if (skip && process.env.ST0R_REQUIRE_MARIADB === '1') throw new Error('ST0R_REQUIRE_MARIADB=1 but MariaDB is not installed');
 
 const dir = mkdtempSync(join(tmpdir(), 'stor-sql-'));
 let mariadbd; let port;

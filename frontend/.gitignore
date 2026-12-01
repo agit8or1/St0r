@@ -1,0 +1,5 @@
+
+# Emitted by `tsc -b`; never commit
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts

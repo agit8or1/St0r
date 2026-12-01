@@ -564,9 +564,15 @@ export function needsReconciliation(paths) {
   return paths.some(p => PRODUCT.test(p) && !NOT_FEATURE.test(p));
 }
 
+// Dependabot cannot add a "Roadmap:" trailer. Its commits that only bump dependency versions
+// (manifests and lockfiles, nothing else that counts as product code) have no roadmap effect.
+const DEPENDABOT = /^dependabot\[bot\]$/;
+const MANIFEST = /^(backend|frontend|agent)\/package\.json$/;
+
 /** null when the commit is fine, otherwise why it is not. */
-export function checkCommit(paths, message, ids) {
+export function checkCommit(paths, message, ids, author = '') {
   if (!needsReconciliation(paths) || paths.includes(SOURCE)) return null;
+  if (DEPENDABOT.test(author) && paths.filter(p => PRODUCT.test(p) && !NOT_FEATURE.test(p)).every(p => MANIFEST.test(p))) return null;
   const m = TRAILER.exec(message);
   if (!m) return `changes product code but neither updates ${SOURCE} nor carries a "Roadmap:" trailer`;
   const v = m[1].trim();
@@ -646,7 +652,7 @@ export function reconcile(base, head) {
     const paths = git('diff-tree', '--no-commit-id', '--name-only', '-r', '--root', sha).split('\n').filter(Boolean);
     if (needsReconciliation(paths)) codeChanged = true;
     if (!gitOk('cat-file', '-e', `${sha}:${POLICY_FILE}`)) continue; // the rule binds commits made once it existed
-    const why = checkCommit(paths, git('log', '-1', '--format=%B', sha), ids);
+    const why = checkCommit(paths, git('log', '-1', '--format=%B', sha), ids, git('log', '-1', '--format=%an', sha).trim());
     if (why) problems.push(`${sha.slice(0, 10)} ${git('log', '-1', '--format=%s', sha).trim().slice(0, 72)}: ${why}`);
   }
   if (base && gitOk('cat-file', '-e', `${base}:${SOURCE}`)) {
