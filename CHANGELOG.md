@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Scheduled and manual UrBackup server updates never ran** (URB-5). Since 3.2.138 every update failed:
+  `systemd-run` replaced `${...}` in the helper's inline script with its own empty environment, which turned
+  the script into a syntax error, and St0r only reported "no result within 30 minutes". The update unit now runs
+  a helper action instead of a script, and St0r reports a unit that stops without a result at once, with the
+  log's last line. The fixed helper is installed with the next St0r update, so the first scheduled UrBackup
+  update after that is the first to run.
 - **Changing your password no longer signs you out of the browser you changed it in** (SEC-1, SEC-2). Since
   password changes started ending existing sessions, the change also cleared the session of the browser making it.
   The forced first-login password change therefore dropped the new administrator back on the sign-in page with no

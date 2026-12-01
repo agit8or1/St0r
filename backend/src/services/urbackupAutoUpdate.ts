@@ -139,16 +139,53 @@ export async function installedVersion(): Promise<string | null> {
   }
 }
 
-/** Wait for the helper's background unit to log its SUCCESS/FAILED line. */
-async function waitForResult(timeoutMs = 30 * 60 * 1000): Promise<string> {
+/** The helper's background unit (st0r-helper urbackup-server-update). */
+export const UPDATE_UNIT = 'urbackup-server-pkg-update.service';
+
+/** Whether the update unit is still running. Needs no privileges. */
+async function updateUnitRunning(): Promise<boolean> {
+  try {
+    const { stdout } = await execFileAsync('systemctl', ['is-active', UPDATE_UNIT]);
+    return /^(active|activating|reloading)$/m.test(stdout.trim());
+  } catch {
+    return false; // is-active exits non-zero for inactive and failed units
+  }
+}
+
+const resultLine = (log: string) => log.split('\n').reverse().find(l => /^(SUCCESS|FAILED):/.test(l));
+
+export interface WaitOptions {
+  timeoutMs?: number;
+  pollMs?: number;
+  readLog?: () => Promise<string>;
+  unitRunning?: () => Promise<boolean>;
+}
+
+/**
+ * Wait for the helper's background unit to log its SUCCESS/FAILED line. If the
+ * unit stops without one (it crashed, or its script never ran), say so at once
+ * with the log's last line, instead of waiting out the timeout.
+ */
+export async function waitForResult({
+  timeoutMs = 30 * 60 * 1000,
+  pollMs = 15_000,
+  readLog = () => readFile(UPDATE_LOG, 'utf-8').catch(() => ''),
+  unitRunning = updateUnitRunning,
+}: WaitOptions = {}): Promise<string> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    await new Promise(r => setTimeout(r, 15_000));
-    const log = await readFile(UPDATE_LOG, 'utf-8').catch(() => '');
-    const line = log.split('\n').reverse().find(l => /^(SUCCESS|FAILED):/.test(l));
+    await new Promise(r => setTimeout(r, pollMs));
+    const line = resultLine(await readLog());
     if (line) return line;
+    if (!(await unitRunning())) {
+      const log = await readLog(); // it may have written its result as it stopped
+      const late = resultLine(log);
+      if (late) return late;
+      const last = log.split('\n').map(l => l.trim()).filter(Boolean).pop();
+      return `FAILED: the update stopped without a result${last ? `: ${last.slice(0, 300)}` : ''} (see ${UPDATE_LOG})`;
+    }
   }
-  return 'FAILED: no result within 30 minutes (see /var/log/urbackup-server-update.log)';
+  return `FAILED: no result within ${Math.round(timeoutMs / 60000)} minutes (see ${UPDATE_LOG})`;
 }
 
 class UrBackupAutoUpdater {
