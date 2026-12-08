@@ -1,9 +1,8 @@
 {
-  "version": "3.2.150",
-  "releaseDate": "2026-12-01",
+  "version": "3.2.151",
+  "releaseDate": "2026-12-08",
   "changelog": [
-    "Scheduled and manual UrBackup server updates work again: every attempt since 3.2.138 failed before it started. A failed update is now reported at once with the reason.",
-    "Changing your password no longer signs you out of the browser you changed it in; the first-login password change now continues straight into St0r.",
-    "New frontend component tests and a real-browser end-to-end test, required in CI."
+    "Security: tar 8.1.5 in the backend's build dependencies (fixes six node-tar advisories in archive extraction, used only when native modules are built during install), minimatch 11.0.10.",
+    "Dependency updates: backend and frontend minor/patch updates, actions/setup-node 7.2.0."
   ]
 }

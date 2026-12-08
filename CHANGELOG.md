@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.151] - 2026-12-08
+
+### Security
+- **tar 8.1.5** in the backend's dependency tree (override; sqlite3 and node-gyp still request tar 7). Fixes
+  GHSA-4pf9-5fpx-xmr6, GHSA-3wwj-8j6r-q339, GHSA-jmj2-9c5q-vw73, GHSA-rgjp-p5j7-w36x, GHSA-ph3c-p786-j4rp and
+  GHSA-p96f-8xj2-g85p. tar is only used to build native modules during install (#95).
+- minimatch 11.0.10 in backend and frontend tooling (#95).
+
+### Changed
+- Backend and frontend minor/patch dependency updates; actions/setup-node 7.2.0 (#95).
+
 ## [3.2.150] - 2026-12-01
 
 ### Fixed
