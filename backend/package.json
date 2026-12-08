@@ -44,7 +44,7 @@
     "winston": "^3.19.0"
   },
   "overrides": {
-    "tar": ">=7.5.10",
+    "tar": "^8.1.5",
     "@tootallnate/once": "^3.0.1"
   },
   "devDependencies": {
