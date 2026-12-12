@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import { createHmac, timingSafeEqual } from 'crypto';
 import jwt from 'jsonwebtoken';
+import { httpsRequired, transportConfig } from './transport.js';
 
 const FALLBACK_SECRET = 'change-this-secret-in-production';
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET === FALLBACK_SECRET) {
@@ -49,15 +50,16 @@ export function matchesCredentialVersion(version: unknown, passwordHash: string)
 }
 
 /**
- * Whether the session cookie gets the Secure flag.
+ * Whether the session cookie gets the Secure flag (SEC-11).
+ * Production (anything but explicit development mode or the legacy plain-HTTP
+ * allowance) always sets it; COOKIE_SECURE=false is ignored there. Otherwise:
  *   COOKIE_SECURE=true   always
- *   COOKIE_SECURE=false  never (plain-HTTP installs that must keep working)
- *   unset / auto         when this request arrived over HTTPS
- * "auto" relies on nginx passing X-Forwarded-Proto (setup/nginx-site.conf does)
- * and on `trust proxy` being loopback, so it turns on by itself once Certbot
- * adds the 443 server block — no .env edit needed.
+ *   COOKIE_SECURE=false  never
+ *   unset / auto         when this request arrived over HTTPS (X-Forwarded-Proto
+ *                        from nginx or a trusted proxy, see utils/transport.ts)
  */
 export function cookieSecure(req: Request): boolean {
+  if (httpsRequired(transportConfig(process.env))) return true;
   const setting = (process.env.COOKIE_SECURE ?? 'auto').trim().toLowerCase();
   if (setting === 'true') return true;
   if (setting === 'false') return false;

@@ -7,6 +7,8 @@ import { logger } from '../utils/logger.js';
 import { runHelper, HelperMissingError } from '../utils/privileged.js';
 import { storAddressFor } from '../utils/localAddress.js';
 import { isIP } from 'net';
+import { transportConfig } from '../utils/transport.js';
+import { inspectCertificate, certificateTarget, CertificateInfo } from '../services/certificateMonitor.js';
 import { randomUUID } from 'crypto';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -668,11 +670,36 @@ export async function getUrBackupVersion(req: Request, res: Response) {
 
 // ---- Install Token + Command ----
 
-function getStorBaseUrl(): string {
-  const fqdn = process.env.URBACKUP_SERVER_FQDN || '';
-  if (fqdn) return `https://${fqdn}`;
-  // Fallback: use the server's own IP on port 3000 (dev/no-fqdn case)
-  return `http://localhost:${process.env.PORT || 3000}`;
+/**
+ * The HTTPS address agents reach St0r at, or null when none is configured
+ * (SEC-11: never a plain-HTTP fallback). ST0R_PUBLIC_URL, else the FQDN.
+ */
+export function getStorBaseUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const cfg = transportConfig(env);
+  return cfg.publicUrl && cfg.publicUrl.startsWith('https://') ? cfg.publicUrl : null;
+}
+
+const NO_BASE_URL = 'St0r has no HTTPS address for agents to download from. Set the public name in Settings (FQDN) '
+  + 'or ST0R_PUBLIC_URL=https://<name> in backend/.env, then generate the command again.';
+
+/**
+ * curl options for the agent installer. A certificate this server trusts needs
+ * none (curl verifies it as usual). A self-signed or internal-CA certificate
+ * the agent host may not trust is pinned by public key: curl then accepts
+ * exactly that key and nothing else, so no unverified connection is made.
+ */
+export function agentCurlTlsOptions(cert: Pick<CertificateInfo, 'trusted' | 'publicKeyPin' | 'daysLeft'> | null): string {
+  if (!cert || cert.trusted) return '';
+  return `--insecure --pinnedpubkey '${cert.publicKeyPin}'`;
+}
+
+async function servedCertificate(): Promise<CertificateInfo | null> {
+  const target = certificateTarget(transportConfig(process.env));
+  if (!target) return null;
+  try { return await inspectCertificate(target); } catch (e: any) {
+    logger.warn(`[servers] could not read St0r's own certificate for the agent installer: ${e.message}`);
+    return null;
+  }
 }
 
 /**
@@ -681,9 +708,10 @@ function getStorBaseUrl(): string {
  * itself to the first address that presents its API key, which is St0r
  * registering it moments later.
  */
-export function agentInstallCommand(baseUrl: string, token: string, agentPort: number, storAddress: string | null): string {
+export function agentInstallCommand(baseUrl: string, token: string, agentPort: number, storAddress: string | null, curlTls = ''): string {
   const allowed = storAddress && isIP(storAddress) ? ` STOR_AGENT_ALLOWED_IPS=${storAddress}` : '';
-  return `curl -fsSL "${baseUrl}/api/agent-install/${token}" | sudo AGENT_PORT=${agentPort}${allowed} bash`;
+  const tls = curlTls ? `${curlTls} ` : '';
+  return `curl -fsSL ${tls}"${baseUrl}/api/agent-install/${token}" | sudo AGENT_PORT=${agentPort}${allowed} bash`;
 }
 
 export async function generateInstallToken(req: Request, res: Response) {
@@ -706,12 +734,14 @@ export async function generateInstallToken(req: Request, res: Response) {
   );
 
   const baseUrl = getStorBaseUrl();
+  if (!baseUrl) { res.status(409).json({ error: NO_BASE_URL }); return; }
   const agentPort = server.agent_port || 7420;
   const storAddress = await storAddressFor(server.host, agentPort);
-  const command = agentInstallCommand(baseUrl, token, agentPort, storAddress);
+  const cert = await servedCertificate();
+  const command = agentInstallCommand(baseUrl, token, agentPort, storAddress, agentCurlTlsOptions(cert));
 
   logger.info(`[servers] Install token generated for server ${server.id} by ${user.username}`);
-  res.json({ token, command, expires, baseUrl, storAddress });
+  res.json({ token, command, expires, baseUrl, storAddress, tlsPinned: !!agentCurlTlsOptions(cert) });
 }
 
 /**
@@ -737,9 +767,12 @@ export async function serveInstallScript(req: Request<{ token: string }>, res: R
 
   const server = rows[0];
   const baseUrl = getStorBaseUrl();
+  if (!baseUrl) { res.status(503).send(`# ${NO_BASE_URL}\n`); return; }
   const agentPort = server.agent_port || 7420;
   const storAddress = await storAddressFor(server.host, agentPort);
   const defaultAllowed = storAddress && isIP(storAddress) ? storAddress : '';
+  // Same certificate handling as the command that fetched this script.
+  const curlTls = agentCurlTlsOptions(await servedCertificate());
 
   // Build and serve the install script dynamically. \$ marks a shell variable,
   // as opposed to a ${} interpolated here.
@@ -750,6 +783,9 @@ set -e
 STOR_SERVER="${baseUrl}"
 SERVER_ID="${server.id}"
 REGISTER_TOKEN="${token}"
+# TLS options for talking to St0r: empty when its certificate is publicly trusted,
+# otherwise a public-key pin so only St0r's own certificate is accepted.
+STOR_CURL_TLS="${curlTls.replace(/'/g, '')}"
 AGENT_PORT="\${AGENT_PORT:-${agentPort}}"
 # Addresses the agent accepts requests from (St0r's, as this host sees it).
 ALLOWED_IPS="\${STOR_AGENT_ALLOWED_IPS:-${defaultAllowed}}"
@@ -786,7 +822,7 @@ TMPDIR="\$(mktemp -d)"
 trap "rm -rf \$TMPDIR" EXIT
 
 echo "--- Downloading agent package ---"
-curl -fsSL "\$STOR_SERVER/api/agent-package/${token}" -o "\$TMPDIR/stor-agent.tar.gz"
+curl -fsSL \$STOR_CURL_TLS "\$STOR_SERVER/api/agent-package/${token}" -o "\$TMPDIR/stor-agent.tar.gz"
 tar xzf "\$TMPDIR/stor-agent.tar.gz" -C "\$TMPDIR"
 
 # Run the agent install script
@@ -807,7 +843,7 @@ fi
 
 # Register this agent back with St0r
 echo "--- Registering agent with St0r ---"
-REG_RESULT=\$(curl -fsSL -X POST "\$STOR_SERVER/api/agent-register" \\
+REG_RESULT=\$(curl -fsSL \$STOR_CURL_TLS -X POST "\$STOR_SERVER/api/agent-register" \\
   -H "Content-Type: application/json" \\
   -d "{\\\"token\\\":\\\"\$REGISTER_TOKEN\\\",\\\"api_key\\\":\\\"\$API_KEY\\\",\\\"tls_fingerprint\\\":\\\"\$TLS_FINGERPRINT\\\",\\\"port\\\":\$AGENT_PORT}" \\
   2>/dev/null || echo '{"error":"connection failed"}')

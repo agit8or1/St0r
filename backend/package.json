@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node dist/server.js",
-    "dev": "tsx watch src/server.ts",
+    "dev": "ST0R_DEV_HTTP=true tsx watch src/server.ts",
     "build": "tsc",
     "lint": "eslint .",
     "test": "jest"

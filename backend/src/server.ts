@@ -14,6 +14,7 @@ import { dirname, resolve } from 'path';
 import authRoutes from './routes/auth.js';
 import auditRoutes from './routes/audit.js';
 import { corsOriginAllowed } from './utils/cors.js';
+import { transportConfig, trustProxyValue, transportGuard, migrateLegacyTransportEnv, probeTls } from './utils/transport.js';
 import { auditChanges } from './utils/audit.js';
 import urbackupRoutes from './routes/urbackup.js';
 import logsRoutes from './routes/logs.js';
@@ -44,9 +45,30 @@ import { serveInstallScript, serveAgentPackage, agentRegister } from './controll
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Trust proxy - required for rate limiting when behind nginx
-// Trust only loopback addresses (nginx on same machine)
-app.set('trust proxy', 'loopback');
+// Transport security (SEC-11): HTTPS is required unless plain HTTP is explicitly
+// allowed, forwarded headers are believed only from nginx on loopback and the
+// configured ST0R_TRUSTED_PROXIES, and nobody else may talk to the backend directly.
+{
+  const { readFileSync, appendFileSync } = await import('fs');
+  const envFile = resolve(dirname(fileURLToPath(import.meta.url)), '../.env');
+  const migrated = await migrateLegacyTransportEnv(process.env, envFile, () => probeTls(), { readFileSync, appendFileSync });
+  if (migrated !== 'none') logger.warn(`[Transport] Upgrade: recorded ${migrated === 'https' ? 'ST0R_TRANSPORT=https' : 'ST0R_ALLOW_INSECURE_HTTP=legacy (plain HTTP before the upgrade)'} in ${envFile}`);
+}
+const transport = transportConfig(process.env);
+if (transport.errors.length) {
+  for (const e of transport.errors) {
+    logger.error(`[Transport] ${e.message}`);
+    if (e.remediation) logger.error(`[Transport]   Fix: ${e.remediation}`);
+  }
+  logger.error('[Transport] Refusing to start with an insecure or invalid transport configuration (docs/installation.md#https-and-transport-security).');
+  process.exit(1);
+}
+for (const w of transport.warnings) {
+  const line = `[Transport] ${w.message}${w.remediation ? ` — ${w.remediation}` : ''}`;
+  if (w.level === 'info') logger.info(line); else logger.warn(line);
+}
+app.set('trust proxy', trustProxyValue(transport));
+app.use(transportGuard(transport));
 
 // Security middleware
 app.use(helmet({
@@ -354,8 +376,8 @@ async function startServer() {
     const { startRecoveryDrills } = await import('./services/drills/index.js');
     await startRecoveryDrills();
 
-    app.listen(PORT, () => {
-      logger.info(`Server running on port ${PORT}`);
+    app.listen(Number(PORT), transport.bindHost, () => {
+      logger.info(`Server running on ${transport.bindHost}:${PORT} (transport: ${transport.mode}${transport.legacyHttp ? ', legacy plain HTTP allowed' : ''})`);
       logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
     });
 
@@ -374,6 +396,10 @@ async function startServer() {
     // Alert rules from the Alerts page — evaluate and notify (issue #27)
     const { alertMonitor } = await import('./services/alertRules.js');
     alertMonitor.start();
+
+    // HTTPS certificate expiry and configuration warnings
+    const { startCertificateMonitor } = await import('./services/certificateMonitor.js');
+    startCertificateMonitor();
 
     // Daily automatic UrBackup server package update
     const { urbackupAutoUpdater } = await import('./services/urbackupAutoUpdate.js');

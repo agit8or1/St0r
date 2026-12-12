@@ -25,7 +25,8 @@ async function startServer(t) {
   await new Promise(resolve => allocator.close(resolve));
   // cwd is the empty temp dir so dotenv finds no .env; multer's dest is tmpdir(), so
   // TMPDIR makes every upload temp file land where the test can see it.
-  const env = { ...process.env, PORT: String(port), TMPDIR: dir };
+  // Plain HTTP to the server directly: explicit local development mode (SEC-11).
+  const env = { ...process.env, PORT: String(port), TMPDIR: dir, NODE_ENV: 'development', ST0R_DEV_HTTP: 'true' };
   for (const key of ['DB_HOST', 'DB_PORT', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'URBACKUP_SERVER_URL']) delete env[key];
   const child = spawn(process.execPath, ['--experimental-test-module-mocks', '--no-warnings', fixture],
                       { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] });

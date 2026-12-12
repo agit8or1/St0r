@@ -35,10 +35,22 @@ You will receive a response within 5 business days. If confirmed, a fix will be 
 - Optional **TOTP 2FA** per user (RFC 6238, Google Authenticator compatible)
 
 ### Transport
-- All API traffic proxied through **Nginx**
-- HTTPS strongly recommended for production: `install.sh --domain backup.example.com` gets a Let's Encrypt certificate with Certbot and redirects HTTP to HTTPS. Without it the installer serves plain HTTP and says so at the end
-- Re-running the installer never overwrites an existing nginx site, so Certbot's HTTPS configuration is kept
-- Session cookie `Secure` flag: `COOKIE_SECURE=auto` (the default) sets it whenever the request arrived over HTTPS, so it turns on by itself once Certbot is set up; `true`/`false` force it
+- **HTTPS is required in production** (SEC-11). A new install serves HTTPS (self-signed without a domain,
+  Let's Encrypt with `--domain`, your own certificate with `--cert/--key/--ca`) and never falls back to plain
+  HTTP when a domain or certificate is missing; the backend answers plain-HTTP API requests with
+  `403 HTTPS_REQUIRED` and refuses to start on an unsafe transport configuration
+- The backend listens on `127.0.0.1` and accepts connections only from loopback (nginx) and the configured
+  `ST0R_TRUSTED_PROXIES`; `X-Forwarded-*` headers are believed only from those. Behind your own TLS proxy the
+  nginx site admits only the listed proxies (`install.sh --behind-proxy --trusted-proxy …`)
+- Session cookies always carry `Secure` in production (`COOKIE_SECURE=false` is ignored there)
+- Outbound TLS is always verified; `NODE_TLS_REJECT_UNAUTHORIZED=0` stops St0r from starting. Internal CAs are
+  trusted through `NODE_EXTRA_CA_CERTS`; agents and Proxmox nodes with self-signed certificates are pinned by
+  fingerprint, and agent installers pin St0r's public key when its certificate is not publicly trusted
+- Certificate expiry (30 / 7 days), name mismatches, untrusted chains and plain-HTTP allowances are reported in
+  the log and to administrators in the UI
+- Plain HTTP is possible only in explicit development mode (`ST0R_DEV_HTTP=true`, loopback only, refused with
+  `NODE_ENV=production`) or on installs that were plain HTTP before 3.2.152 (`ST0R_ALLOW_INSECURE_HTTP=legacy`,
+  warned about until migrated — see [docs/installation.md](docs/installation.md#migrating-an-http-installation-to-https))
 
 ### Input Validation
 - FQDN/hostname inputs validated with strict regex before any SQL or shell use
@@ -111,8 +123,9 @@ After installation:
 - [ ] Change the generated first-run `admin` password, and delete `initial-admin-password.txt`
 - [ ] Set a strong, random `JWT_SECRET` in `.env` (the installer generates one automatically)
 - [ ] Set `APP_SECRET_KEY` to a 32-byte random hex string (`openssl rand -hex 32`)
-- [ ] Enable HTTPS with a valid certificate (`sudo ./install.sh --domain your.domain`, or Certbot by hand)
-- [ ] Restrict access to port 3000 (backend) — only Nginx should connect to it locally
+- [ ] Use a trusted certificate (`sudo ./install.sh --domain your.domain`, or `--cert/--key/--ca` from your internal CA)
+- [ ] No transport banner for administrators; no `ST0R_ALLOW_INSECURE_HTTP` in `.env`
+- [ ] The backend listens on `127.0.0.1:3000` (`ss -ltn`) unless `ST0R_TRUSTED_PROXIES` limits who may connect
 - [ ] Firewall: expose only ports 80, 443 (and 55415 for UrBackup internet clients) to the internet
 - [ ] Enable 2FA for the admin account (Profile → Enable 2FA)
 - [ ] Keep St0r updated (About → Check for Updates); dependency updates arrive in signed releases

@@ -6,6 +6,7 @@ import {
   getConfig as getAutoUpdateConfig, getState as getAutoUpdateState, setConfig as setAutoUpdateConfig,
   validateConfig as validateAutoUpdateConfig, installedVersion,
 } from '../services/urbackupAutoUpdate.js';
+import { latestTransportReport, refreshTransportReport } from '../services/certificateMonitor.js';
 
 const router = Router();
 
@@ -48,6 +49,17 @@ router.put('/urbackup-auto-update', requireAdmin, async (req: AuthRequest, res) 
   } catch (err) {
     logger.error('Failed to save UrBackup auto-update settings:', err);
     res.status(500).json({ error: 'Failed to save UrBackup auto-update settings' });
+  }
+});
+
+// HTTPS / transport configuration and certificate warnings (SEC-11). ?refresh=1 re-checks now.
+router.get('/transport-security', requireAdmin, async (req, res) => {
+  try {
+    const cached = latestTransportReport();
+    res.json(req.query.refresh === '1' || !cached ? await refreshTransportReport() : cached);
+  } catch (err) {
+    logger.error('Failed to check transport security:', err);
+    res.status(500).json({ error: 'Failed to check transport security' });
   }
 });
 
