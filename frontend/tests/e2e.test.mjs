@@ -85,9 +85,11 @@ test('St0r end to end in a real browser', { skip, timeout: 240_000 }, async (t) 
   const dbPort = await freePort();
   const data = join(work, 'mariadb');
   mkdirSync(data);
-  execFileSync('mariadb-install-db', ['--no-defaults', `--datadir=${data}`, '--auth-root-authentication-method=normal', '--skip-test-db'], { stdio: 'ignore' });
+  // --tmpdir: mariadbd deletes every #sql* file in its tmpdir when it starts, so with the default /tmp a test
+  // starting its server would delete the temp tables of another test's mariadb-install-db mid-bootstrap.
+  execFileSync('mariadb-install-db', ['--no-defaults', `--datadir=${data}`, `--tmpdir=${work}`, '--auth-root-authentication-method=normal', '--skip-test-db'], { stdio: 'pipe' });
   const sock = join(work, 'mariadb.sock');
-  start('/usr/sbin/mariadbd', ['--no-defaults', `--datadir=${data}`, `--socket=${sock}`, `--port=${dbPort}`,
+  start('/usr/sbin/mariadbd', ['--no-defaults', `--datadir=${data}`, `--tmpdir=${work}`, `--socket=${sock}`, `--port=${dbPort}`,
     '--bind-address=127.0.0.1', `--pid-file=${join(work, 'mariadb.pid')}`, '--skip-log-bin'], {}, 'mariadbd');
   const sql = (q, db = '') => execFileSync('mariadb', ['--no-defaults', '-S', sock, '-uroot', ...(db ? [db] : []), '-e', q], { encoding: 'utf-8' });
   await until('MariaDB', () => existsSync(sock) && sql('SELECT 1'));
