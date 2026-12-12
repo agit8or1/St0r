@@ -69,6 +69,16 @@ export async function getUsers(req: Request, res: Response) {
 }
 
 /**
+ * Deleted accounts are kept (inactive) so the audit log still names them, and they keep their username and
+ * email, which are unique. Reusing either is a conflict the user can act on, not a server error.
+ */
+function duplicateAccountError(error: any): string | null {
+  if (error?.code !== 'ER_DUP_ENTRY') return null;
+  const field = /for key '[^']*email[^']*'/i.test(String(error.sqlMessage ?? error.message)) ? 'email address' : 'username';
+  return `That ${field} belongs to another account, possibly a deleted one (deleted accounts keep theirs so the audit log stays accurate). Choose another.`;
+}
+
+/**
  * Create a new user
  */
 export async function addUser(req: Request, res: Response) {
@@ -103,6 +113,8 @@ export async function addUser(req: Request, res: Response) {
       message: 'User created successfully'
     });
   } catch (error: any) {
+    const duplicate = duplicateAccountError(error);
+    if (duplicate) { res.status(409).json({ error: duplicate }); return; }
     logger.error('Failed to create user:', error);
     res.status(500).json({
       error: 'Failed to create user',
@@ -154,6 +166,8 @@ export async function modifyUser(req: Request<{ id: string }>, res: Response) {
       message: 'User updated successfully'
     });
   } catch (error: any) {
+    const duplicate = duplicateAccountError(error);
+    if (duplicate) { res.status(409).json({ error: duplicate }); return; }
     logger.error('Failed to update user:', error);
     res.status(500).json({
       error: 'Failed to update user',
