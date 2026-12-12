@@ -1,10 +1,7 @@
 {
-  "version": "3.2.152",
+  "version": "3.2.153",
   "releaseDate": "2026-12-12",
   "changelog": [
-    "Security: HTTPS is now required in production. Plain-HTTP API requests are refused, the backend listens on 127.0.0.1 and accepts connections only from nginx and configured trusted proxies, and session cookies are always Secure.",
-    "Installer: --cert/--key/--ca for internal certificate authorities (expired, invalid or mismatched certificates are refused), --self-signed, --behind-proxy --trusted-proxy for your own TLS proxy, and --dev-http for local development.",
-    "Administrators see warnings for expiring, expired, mismatched or untrusted certificates. Agent install commands pin St0r's key when its certificate is self-signed or from an internal CA.",
-    "Upgrading keeps plain-HTTP installations working with a warning until they are moved to HTTPS (see the migration guide in docs/installation.md)."
+    "Fixed: creating or renaming a user to a username or email that is already taken, including one kept by a deleted account, now gives a clear message instead of a server error."
   ]
 }
