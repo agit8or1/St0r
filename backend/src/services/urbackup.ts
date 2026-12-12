@@ -1019,10 +1019,16 @@ export class UrBackupService {
     }
   }
 
-  async getJobLogs(clientId?: number, num = 50) {
+  /**
+   * Backup logs, newest first. `ll` is UrBackup's minimum log level: without it
+   * UrBackup lists only logs that contain errors (ll=2); 1 = warnings or errors,
+   * 0 = every log. UrBackup also returns more rows than `num`, in no guaranteed
+   * order, so the list is sorted and cut here.
+   */
+  async getJobLogs(clientId?: number, num = 50, ll: 0 | 1 | 2 = 0) {
     try {
       const session = await this.login();
-      const params = new URLSearchParams({ ses: session, num: String(num) });
+      const params = new URLSearchParams({ ses: session, num: String(num), ll: String(ll) });
       if (clientId) params.set('clientid', String(clientId));
       const response = await fetch(`${URBACKUP_API_URL}?a=logs&ses=${session}`, {
         method: 'POST',
@@ -1030,7 +1036,9 @@ export class UrBackupService {
         body: params.toString()
       });
       const result: any = await response.json();
-      return { logs: result?.logs || [], clients: result?.clients || [] };
+      const logs: any[] = Array.isArray(result?.logs) ? [...result.logs] : [];
+      logs.sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0) || (Number(b.id) || 0) - (Number(a.id) || 0));
+      return { logs: logs.slice(0, num), clients: result?.clients || [] };
     } catch (error) {
       logger.error('Failed to get job logs:', error);
       return { logs: [], clients: [] };
@@ -1063,20 +1071,26 @@ export class UrBackupService {
 
   async getFailedPaths(clientId: number) {
     try {
-      // Get the most recent file backup log for this client
-      const { logs } = await this.getJobLogs(clientId, 10);
-      // Only file backups (image=0), pick the most recent
-      const fileLog = logs.find((l: any) => l.image === 0);
-      if (!fileLog) return { paths: [] };
+      // The most recent file backup of this client, whether or not it had errors:
+      // ll=0, because UrBackup's default lists only logs with errors and the report
+      // would keep showing an old failed backup after any number of clean ones.
+      const { logs } = await this.getJobLogs(clientId, 50, 0);
+      const fileLog = logs.find((l: any) => Number(l.image) === 0 && !Number(l.restore));
+      if (!fileLog) return { paths: [], errors: 0, otherErrors: [] };
 
       const { entries } = await this.getJobLog(fileLog.id);
 
       // Parse error entries: "Error getting complete file "SESSION|Path/To/File" from ... Errorcode: ..."
       const dirCounts = new Map<string, number>();
+      // Errors not tied to a file (e.g. "Constructing of filelist ... failed"): the
+      // backup can have failed with no path to exclude, so the UI must say so.
+      const otherErrors: string[] = [];
+      let errors = 0;
       for (const entry of entries) {
         if (entry.severity !== 2) continue;
+        errors++;
         const m = entry.message.match(/Error getting.*?"[^|]*\|([^"]+)"/);
-        if (!m) continue;
+        if (!m) { otherErrors.push(entry.message); continue; }
         // Convert forward-slash path to Windows backslash and get parent dir
         const parts = m[1].split('/');
         if (parts.length < 2) continue;
@@ -1117,10 +1131,10 @@ export class UrBackupService {
         .sort((a, b) => b[1] - a[1])
         .map(([path, count]) => ({ path, count }));
 
-      return { paths, logId: fileLog.id, logTime: fileLog.time };
+      return { paths, logId: fileLog.id, logTime: fileLog.time, errors, otherErrors: otherErrors.slice(0, 5) };
     } catch (error) {
       logger.error('Failed to get failed paths:', error);
-      return { paths: [] };
+      return { paths: [], errors: 0, otherErrors: [] };
     }
   }
 
@@ -1440,6 +1454,36 @@ export class UrBackupService {
   async setClientGroup(clientId: string, groupId: number): Promise<void> {
     const result = await this.settingsPost({ sa: 'clientsettings_save', t_clientid: clientId, memberof: String(groupId) });
     if (result?.saved_ok !== true) throw new Error(`UrBackup did not change the group: ${JSON.stringify(result)}`);
+  }
+
+  /**
+   * Restore files from a file backup to the endpoint they came from. This is what the
+   * Restore button in UrBackup's own web UI sends (a=backups&sa=clientdl): `path` is a
+   * directory relative to the backup root and `filter`, if set, limits the restore to
+   * one entry in it. UrBackup has no `a=restore` action (it answers 404), always
+   * restores to the original location, and needs the endpoint to be online.
+   */
+  async restoreFromFileBackup(clientId: number, backupId: number, path: string, filter?: string): Promise<{ ok: true } | { ok: false; error: string }> {
+    const session = await this.login();
+    const params = new URLSearchParams({ sa: 'clientdl', clientid: String(clientId), backupid: String(backupId), path });
+    if (filter) params.set('filter', filter);
+    params.set('ses', session);
+    const response = await fetch(`${URBACKUP_API_URL}?a=backups`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
+      body: params.toString(),
+    });
+    const text = await response.text();
+    let result: any;
+    try {
+      result = JSON.parse(text);
+    } catch {
+      return { ok: false, error: `UrBackup answered HTTP ${response.status} without a result` };
+    }
+    if (result?.ok === true || result?.ok === 'true') return { ok: true };
+    if (result?.err) return { ok: false, error: String(result.err) };
+    if (result?.error !== undefined) return { ok: false, error: `UrBackup error ${result.error}` };
+    return { ok: false, error: 'UrBackup did not start the restore' };
   }
 
   async browseClientFilesystem(clientId: string, backupId: string, path: string = '/') {

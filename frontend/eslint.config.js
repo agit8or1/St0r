@@ -33,7 +33,7 @@ export default tseslint.config(
   },
   {
     // Component tests run in a happy-dom document that tests/lib/dom.mjs installs as globals.
-    files: ['tests/components.test.mjs', 'tests/lib/dom.mjs'],
+    files: ['tests/components.test.mjs', 'tests/reports.test.mjs', 'tests/lib/dom.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 );

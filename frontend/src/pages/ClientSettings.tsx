@@ -231,6 +231,8 @@ export function ClientSettings() {
   const [showFileBrowser, setShowFileBrowser] = useState(false);
   const [failedPaths, setFailedPaths] = useState<{ path: string; count: number }[] | null>(null);
   const [failedPathsLoading, setFailedPathsLoading] = useState(false);
+  // Errors in the last file backup that name no file (e.g. the file list could not be built).
+  const [otherBackupErrors, setOtherBackupErrors] = useState<string[]>([]);
   const [editingExcludeIdx, setEditingExcludeIdx] = useState<number | null>(null);
   const [editingExcludeVal, setEditingExcludeVal] = useState('');
 
@@ -338,10 +340,12 @@ export function ClientSettings() {
   const detectFailedPaths = async () => {
     setFailedPathsLoading(true);
     setFailedPaths(null);
+    setOtherBackupErrors([]);
     try {
       const res = await fetch(`/api/urbackup/clients/${clientId}/failed-paths`, { credentials: 'include' });
       const data = await res.json();
       setFailedPaths(data.paths || []);
+      setOtherBackupErrors(Array.isArray(data.otherErrors) ? data.otherErrors : []);
     } catch {
       setFailedPaths([]);
     } finally {
@@ -800,6 +804,16 @@ export function ClientSettings() {
                       </button>
                     </Tooltip>
                   </div>
+                  {failedPaths !== null && otherBackupErrors.length > 0 && (
+                    <div className="mb-2 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-2">
+                      <p className="text-xs font-medium text-red-700 dark:text-red-300 mb-1">
+                        The last file backup also had errors that exclusions cannot fix:
+                      </p>
+                      <ul className="text-xs text-red-700 dark:text-red-300 list-disc pl-4 space-y-0.5">
+                        {otherBackupErrors.map((msg, i) => <li key={i} className="break-words">{msg}</li>)}
+                      </ul>
+                    </div>
+                  )}
                   {failedPaths !== null && (
                     failedPaths.length === 0
                       ? <p className="text-sm text-gray-400 italic">No failed paths found in the last backup.</p>

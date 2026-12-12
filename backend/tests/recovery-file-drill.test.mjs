@@ -8,12 +8,11 @@
 process.env.APP_SECRET_KEY = 'ab'.repeat(32);
 import { test, before, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync, existsSync, readdirSync, realpathSync, chmodSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync, existsSync, readdirSync, realpathSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
-import { spawn, execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { createServer } from 'node:net';
+import { startSshd, sshdMissing, freePort } from './fixtures/throwaway-sshd.mjs';
 import { MemoryStore, MemoryConfig, drill as makeDrill, quietLog } from './fixtures/drill-store.mjs';
 
 // St0r's databases are not used here: the drill gets its config and restore points from fixtures.
@@ -28,8 +27,7 @@ const { SshStandby } = await import('../dist/services/drills/standby.js');
 const { ScratchRemover } = await import('../dist/services/drills/scratch.js');
 const { knownHostsLine } = await import('../dist/services/sshTarget.js');
 
-const have = (p) => existsSync(p);
-const skip = !have('/usr/sbin/sshd') || !have('/usr/bin/ssh-keygen') ? 'sshd/ssh-keygen not installed' : false;
+const skip = sshdMissing;
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'stor-filedrill-')));
 const scratch = join(root, 'scratch');
@@ -39,7 +37,7 @@ const clientDir = join(standbyRepl, 'clientA');
 const CANARY_PATH = 'C/Users/Public/Documents/st0r-canary.bin';
 const canaryContent = Buffer.concat([Buffer.from('St0r recovery canary test\n'), randomBytes(65536)]);
 const canarySha = createHash('sha256').update(canaryContent).digest('hex');
-let sshd; let port; let target; let hostPub;
+let sshd; let target;
 
 const hours = (h) => new Date(Date.now() - h * 3600_000);
 const backups = [
@@ -56,46 +54,16 @@ function putCanary(backup, content = canaryContent) {
   return p;
 }
 
-function freePort() {
-  return new Promise((resolve) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
-}
-
-async function startSshd() {
-  const d = join(root, 'sshd');
-  mkdirSync(d, { recursive: true });
-  execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', join(d, 'host'), '-C', '']);
-  execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', join(d, 'client'), '-C', '']);
-  writeFileSync(join(d, 'authorized_keys'), readFileSync(join(d, 'client.pub')));
-  chmodSync(join(d, 'authorized_keys'), 0o600);
-  port = await freePort();
-  writeFileSync(join(d, 'sshd_config'), [
-    `Port ${port}`, 'ListenAddress 127.0.0.1', `HostKey ${join(d, 'host')}`, `AuthorizedKeysFile ${join(d, 'authorized_keys')}`,
-    'PasswordAuthentication no', 'KbdInteractiveAuthentication no', 'UsePAM no', 'StrictModes no', `PidFile ${join(d, 'pid')}`,
-    'LogLevel ERROR', '',
-  ].join('\n'));
-  sshd = spawn('/usr/sbin/sshd', ['-D', '-e', '-f', join(d, 'sshd_config')], { stdio: ['ignore', 'ignore', 'pipe'] });
-  let err = ''; sshd.stderr.on('data', (x) => { err += x; });
-  // Wait for the port.
-  for (let i = 0; i < 100; i++) {
-    const up = await new Promise((resolve) => { const s = createServer(); s.once('error', () => resolve(true)); s.listen(port, '127.0.0.1', () => s.close(() => resolve(false))); });
-    if (up) break;
-    if (sshd.exitCode !== null) throw new Error(`sshd exited: ${err}`);
-    await new Promise((r) => setTimeout(r, 50));
-  }
-  hostPub = readFileSync(join(d, 'host.pub'), 'utf-8').trim().split(' ').slice(0, 2).join(' ');
-  return { privateKey: readFileSync(join(d, 'client'), 'utf-8') };
-}
-
 before(async () => {
   if (skip) return;
-  const { privateKey } = await startSshd();
+  sshd = await startSshd(join(root, 'sshd'));
   target = {
-    id: 'target-1', name: 'standby-1', host: '127.0.0.1', port, ssh_user: userInfo().username, auth_type: 'ssh_key',
-    ssh_private_key_encrypted: encrypt(privateKey), ssh_known_host_fingerprint: hostPub, enabled: true,
+    id: 'target-1', name: 'standby-1', host: '127.0.0.1', port: sshd.port, ssh_user: userInfo().username, auth_type: 'ssh_key',
+    ssh_private_key_encrypted: encrypt(sshd.privateKey), ssh_known_host_fingerprint: sshd.hostPub, enabled: true,
     target_root_path: '/unused', target_repo_paths_map: { [LOCAL_STORAGE]: standbyRepl },
   };
 });
-after(() => { sshd?.kill(); rmSync(root, { recursive: true, force: true }); });
+after(async () => { await sshd?.stop(); rmSync(root, { recursive: true, force: true }); });
 
 function setup({ drillOver = {}, targetOver = {}, maxCanaryBytes = 1024 * 1024, standby } = {}) {
   const store = new MemoryStore();

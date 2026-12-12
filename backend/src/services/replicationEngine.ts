@@ -6,7 +6,7 @@ import path from 'path';
 import { randomUUID } from 'crypto';
 import { query } from '../config/database.js';
 import { decrypt } from './secrets.js';
-import { buildSshArgs, knownHostsLine } from './sshTarget.js';
+import { buildSshArgs, knownHostsLine, shQuote } from './sshTarget.js';
 import { logger } from '../utils/logger.js';
 
 const execFileAsync = promisify(execFile);
@@ -91,7 +91,9 @@ class ReplicationEngine {
         [runId]
       );
       if (!rows.length) return;
-      const details = rows[0].details_json || { log: '' };
+      // MariaDB's JSON type is LONGTEXT, so mysql2 returns the column as a string.
+      const raw = rows[0].details_json;
+      const details = (typeof raw === 'string' ? JSON.parse(raw) : raw) || { log: '' };
       let log: string = details.log || '';
       log += text + '\n';
       // Trim to max size
@@ -217,10 +219,11 @@ class ReplicationEngine {
         } else {
         snapshotFile = path.join(os.tmpdir(), `repl_db_${runId}.sqlite`);
         try {
-          // Use -cmd to pass dot-command as a separate argument (not shell-expanded)
+          // The dot-command is passed as the SQL argument (not shell-expanded), so sqlite3 runs
+          // it and exits. With -cmd it went on to read SQL from stdin until the timeout killed it.
           await execFileAsync('sqlite3', [
-            '-cmd', `.backup ${snapshotFile}`,
             stateSet.db.sqlite_path,
+            `.backup ${snapshotFile}`,
           ], { timeout: 60000 });
           await query(
             'UPDATE replication_runs SET snapshot_timestamp = NOW() WHERE id = ?',
@@ -289,11 +292,13 @@ class ReplicationEngine {
         const remoteTmp = `${target.target_root_path}/repl_db_tmp_${runId}.sqlite`;
         const remoteFinal = stateSet.db?.sqlite_path || `${target.target_root_path}/backup_server.db`;
         try {
-          await this.scpFile(target, sshArgs, snapshotFile, remoteTmp);
+          await this.copyFileToRemote(target, sshArgs, snapshotFile, remoteTmp);
           // Atomic rename on remote
           await this.sshExec(target, sshArgs, `mv "${remoteTmp}" "${remoteFinal}"`, 15000);
         } catch (err: any) {
-          await this.appendLog(runId, `Warning: DB transfer failed: ${err.message}`);
+          // A standby without the matching database cannot take over, so this fails the run.
+          await this.appendLog(runId, `DB transfer failed: ${err.message}`);
+          throw new Error(`Database snapshot transfer failed: ${err.message.split('\n')[0]}`);
         }
       }
 
@@ -323,17 +328,15 @@ class ReplicationEngine {
         }
       }
 
-      // Calculate lag
-      const now = Date.now();
-      const lagSeconds = Math.round((now - Date.now()) / 1000); // minimal for now
-
-      // Mark success
+      // Mark success. Lag: how far behind the primary the standby is as the run ends, i.e. the
+      // age of the replicated point in time (the DB snapshot, else the start of the run).
       await query(
         `UPDATE replication_runs
          SET status = 'success', finished_at = NOW(), progress = 100, bytes_sent = ?,
-             lag_seconds = ?, step = 'completed'
+             lag_seconds = TIMESTAMPDIFF(SECOND, COALESCE(snapshot_timestamp, started_at), NOW()),
+             step = 'completed'
          WHERE id = ?`,
-        [totalBytesSent, lagSeconds, runId]
+        [totalBytesSent, runId]
       );
       await this.appendLog(runId, `Completed successfully. Bytes sent: ${totalBytesSent}`);
 
@@ -407,12 +410,14 @@ class ReplicationEngine {
     const subvols: BtrfsSubvol[] = [];
 
     for (const line of result.stdout.split('\n')) {
-      // Format: "ID N gen G top level N uuid UUID parent_uuid UUID|-- path REL/PATH"
-      const m = line.match(
-        /gen\s+(\d+)\s+top\s+level\s+\d+\s+uuid\s+([a-f0-9-]+)\s+parent_uuid\s+([a-f0-9-]+|--|-)\s+path\s+(.+)/
-      );
-      if (!m) continue;
-      const [, genStr, uuid, parentUuidRaw, relPath] = m;
+      // btrfs-progs prints "ID N gen G top level N parent_uuid P uuid U path REL/PATH" (P is "-"
+      // padded to 36 columns when there is no parent). Each field is read by name, not position.
+      const genM = line.match(/\bgen\s+(\d+)/);
+      const uuidM = line.match(/(?:^|\s)uuid\s+([a-f0-9-]+)/);
+      const parentM = line.match(/\bparent_uuid\s+([a-f0-9-]+)/);
+      const pathM = line.match(/\spath\s+(.+)$/);
+      if (!genM || !uuidM || !pathM) continue;
+      const [genStr, uuid, parentUuidRaw, relPath] = [genM[1], uuidM[1], parentM ? parentM[1] : '-', pathM[1]];
       const absPath = `${mountNorm}/${relPath}`;
       if (!absPath.startsWith(underNorm + '/') && absPath !== underNorm) continue;
 
@@ -430,29 +435,24 @@ class ReplicationEngine {
   }
 
   /**
-   * Get the set of subvolume basenames already received on the remote path.
-   * Uses `btrfs subvolume list <remotePath>` and extracts basenames.
+   * Get the paths of the subvolumes already received on the remote (as `btrfs subvolume list`
+   * prints them: relative to the remote file system's top level).
    */
-  private async listRemoteSubvolNames(
+  private async listRemoteSubvolPaths(
     target: ReplicationTarget,
     sshArgs: string[],
     remotePath: string
-  ): Promise<Set<string>> {
+  ): Promise<string[]> {
     try {
-      if (!/^[a-zA-Z0-9/_. -]+$/.test(remotePath)) return new Set();
+      if (!/^[a-zA-Z0-9/_. -]+$/.test(remotePath)) return [];
       const out = await this.sshExec(
         target, sshArgs,
         `btrfs subvolume list "${remotePath}" 2>/dev/null | awk '{print $NF}' || true`,
         30000
       );
-      const names = new Set<string>();
-      for (const line of out.trim().split('\n')) {
-        const name = path.basename(line.trim());
-        if (name && name !== '.') names.add(name);
-      }
-      return names;
+      return out.trim().split('\n').map((l) => l.trim().replace(/^\/+/, '')).filter(Boolean);
     } catch {
-      return new Set();
+      return [];
     }
   }
 
@@ -567,23 +567,27 @@ class ReplicationEngine {
     // Ensure base remote dest dir exists
     await this.sshExec(target, sshArgs, `mkdir -p "${remoteNorm}"`, 10000);
 
-    // List subvol names already received on remote
-    const remoteHave = await this.listRemoteSubvolNames(target, sshArgs, remoteNorm);
-    await this.appendLog(runId, `btrfs: remote already has ${remoteHave.size} subvolumes`);
+    // Subvolumes are identified by their path below srcPath ("Home/260310-0800"), not their
+    // name alone: every client's backups are named by time, so two clients backed up in the
+    // same minute have subvolumes with the same name.
+    const relToSrc = (sv: BtrfsSubvol) => sv.absPath.slice(srcNorm.length + 1);
+    const remotePaths = await this.listRemoteSubvolPaths(target, sshArgs, remoteNorm);
+    const onRemote = (rel: string) => remotePaths.some((p) => p === rel || p.endsWith(`/${rel}`));
+    await this.appendLog(runId, `btrfs: remote already has ${remotePaths.length} subvolumes`);
 
     // Track what's available on remote (existing + newly sent this run)
-    const available = new Set<string>(remoteHave);
+    const available = new Set<string>(subvols.map(relToSrc).filter(onRemote));
     let sentCount = 0;
     let skipCount = 0;
 
     for (const sv of subvols) {
-      if (available.has(sv.name)) {
+      const svRelToSrc = relToSrc(sv); // e.g. "Home/260310-0800"
+      if (available.has(svRelToSrc)) {
         skipCount++;
         continue;
       }
 
       // Determine receive directory on remote (parent dir of where the subvol will land)
-      const svRelToSrc = sv.absPath.slice(srcNorm.length + 1); // e.g. "Home/260310-0800"
       const remoteReceiveDir = path.dirname(`${remoteNorm}/${svRelToSrc}`); // e.g. ".../Home"
 
       // Ensure receive dir exists
@@ -594,29 +598,36 @@ class ReplicationEngine {
       let parentAbsPath: string | null = null;
       if (sv.parentUuid) {
         const parentSv = uuidToSubvol.get(sv.parentUuid);
-        if (parentSv && available.has(parentSv.name)) {
+        if (parentSv && available.has(relToSrc(parentSv))) {
           parentAbsPath = parentSv.absPath;
         }
       }
 
       const sendMode = parentAbsPath ? 'incremental' : 'full';
-      await this.updateStep(runId, `btrfs send (${sendMode}): ${sv.name}`);
+      await this.updateStep(runId, `btrfs send (${sendMode}): ${svRelToSrc}`);
 
       try {
         await this.btrfsSendSubvol(target, sshArgs, sv.absPath, remoteReceiveDir, parentAbsPath);
-        available.add(sv.name);
+        available.add(svRelToSrc);
         sentCount++;
-        await this.appendLog(runId, `  ✓ ${sv.name} (${sendMode})`);
+        await this.appendLog(runId, `  ✓ ${svRelToSrc} (${sendMode})`);
       } catch (err: any) {
-        await this.appendLog(runId, `  ✗ ${sv.name}: ${err.message}`);
+        await this.appendLog(runId, `  ✗ ${svRelToSrc}: ${err.message}`);
         // Non-fatal: continue with other subvolumes
       }
     }
 
+    const failedCount = subvols.length - sentCount - skipCount;
     await this.appendLog(
       runId,
-      `btrfs: done — ${sentCount} sent, ${skipCount} already present, ${subvols.length - sentCount - skipCount} failed`
+      `btrfs: done — ${sentCount} sent, ${skipCount} already present, ${failedCount} failed`
     );
+    // The others were still sent, but backups missing on the standby must fail the run.
+    if (failedCount > 0) {
+      throw new Error(
+        `btrfs send/receive failed for ${failedCount} of ${subvols.length - skipCount} new subvolumes under ${srcNorm}`
+      );
+    }
   }
 
   // ── SSH / rsync helpers ──────────────────────────────────────────────────
@@ -638,12 +649,17 @@ class ReplicationEngine {
     });
   }
 
-  private scpFile(target: ReplicationTarget, sshArgs: string[], localPath: string, remotePath: string): Promise<void> {
+  /**
+   * Copy one file to the standby. rsync over ssh, not scp: the standby already needs rsync, and
+   * current scp speaks SFTP, which standbys without an sftp subsystem refuse. (scp also takes the
+   * port as -P, so the shared ssh options, which use -p, sent it as a file name.)
+   */
+  private copyFileToRemote(target: ReplicationTarget, sshArgs: string[], localPath: string, remotePath: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      const scpArgs = [...sshArgs, localPath, `${target.ssh_user}@${target.host}:${remotePath}`];
-      execFile('scp', scpArgs, { timeout: 120000 }, (error, _stdout, stderr) => {
+      const args = ['-t', '-e', `ssh ${sshArgs.join(' ')}`, localPath, `${target.ssh_user}@${target.host}:${remotePath}`];
+      execFile('rsync', args, { timeout: 120000 }, (error, _stdout, stderr) => {
         if (error) {
-          reject(new Error(`SCP failed: ${error.message}\n${stderr}`));
+          reject(new Error(`copy failed: ${error.message.split('\n')[0]}${stderr ? `: ${stderr.trim()}` : ''}`));
         } else {
           resolve();
         }
@@ -661,7 +677,13 @@ class ReplicationEngine {
     bwlimit: number,
     checksum: boolean
   ): Promise<number> {
-    return new Promise((resolve, reject) => {
+    // rsync creates only the last directory of the destination; a fresh standby has none of
+    // target_root_path/<source path>, so create it first.
+    const remotePrefix = `${target.ssh_user}@${target.host}:`;
+    const mkdir = dst.startsWith(remotePrefix)
+      ? this.sshExec(target, sshArgs, `mkdir -p ${shQuote(dst.slice(remotePrefix.length))}`, 10000)
+      : Promise.resolve('');
+    return mkdir.then(() => new Promise((resolve, reject) => {
       const rsyncArgs = ['-aHAX', '--numeric-ids', '--delete', '--partial', '--info=progress2'];
       if (checksum) rsyncArgs.push('-c');
       if (bwlimit > 0) rsyncArgs.push(`--bwlimit=${bwlimit * 1024}`); // KB/s
@@ -700,7 +722,7 @@ class ReplicationEngine {
       });
 
       proc.on('error', reject);
-    });
+    }));
   }
 
   private async emitEvent(

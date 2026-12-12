@@ -3,6 +3,7 @@ import { logger } from '../utils/logger.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { assertClientAccess } from '../middleware/scope.js';
 import { UrBackupDbService } from '../services/urbackupDb.js';
+import { UrBackupService } from '../services/urbackup.js';
 import { realpathSync } from 'fs';
 import { userInfo } from 'os';
 import { openUrBackupSettingsDbReadOnly } from '../config/urbackupDb.js';
@@ -13,6 +14,7 @@ import { openFileWithin, OutsideRootError } from '../utils/safeOpen.js';
 import { ZipWriter } from '../utils/zipStream.js';
 
 const dbService = new UrBackupDbService();
+const urbackupService = new UrBackupService();
 
 // UrBackup writes this file at install time. It is NOT authoritative: changing the
 // storage path in UrBackup's own UI updates the settings database and leaves this
@@ -564,6 +566,23 @@ export async function downloadFolder(req: AuthRequest, res: Response): Promise<v
   }
 }
 
+const MAX_RESTORE_PATHS = 200;
+
+/** "/C/Users/x.txt" or "/C/Users/" (a directory): absolute, no empty, "." or ".." parts, no backslashes. */
+function isRestorablePath(p: unknown): p is string {
+  if (typeof p !== 'string' || !p.startsWith('/') || p.includes('\\') || p.includes('\0')) return false;
+  if (p === '/') return true;
+  const parts = (p.endsWith('/') ? p.slice(1, -1) : p.slice(1)).split('/');
+  return parts.every((part) => part !== '' && part !== '.' && part !== '..');
+}
+
+/** Directory to hand UrBackup, and the entry in it to restore (none = the whole directory). */
+function restoreTarget(p: string): { dir: string; name?: string } {
+  if (p.endsWith('/')) return { dir: p === '/' ? '/' : p.slice(0, -1) };
+  const cut = p.lastIndexOf('/');
+  return { dir: cut === 0 ? '/' : p.slice(0, cut), name: p.slice(cut + 1) };
+}
+
 /**
  * Restore files to the client
  */
@@ -571,8 +590,20 @@ export async function restoreFiles(req: AuthRequest, res: Response): Promise<voi
   try {
     const { clientId, backupId, paths, restorePath } = req.body;
 
-    if (!clientId || !backupId || !paths || !Array.isArray(paths)) {
+    if (!clientId || !backupId || !paths || !Array.isArray(paths) || paths.length === 0) {
       res.status(400).json({ error: 'Client ID, backup ID, and file paths are required' });
+      return;
+    }
+    if (!/^\d+$/.test(String(clientId)) || !/^\d+$/.test(String(backupId))) {
+      res.status(400).json({ error: 'Client ID and backup ID must be numbers' });
+      return;
+    }
+    if (paths.length > MAX_RESTORE_PATHS || !paths.every(isRestorablePath)) {
+      res.status(400).json({ error: `Paths must be up to ${MAX_RESTORE_PATHS} absolute paths inside the backup` });
+      return;
+    }
+    if (restorePath) {
+      res.status(400).json({ error: 'UrBackup restores files to their original location only' });
       return;
     }
 
@@ -598,42 +629,39 @@ export async function restoreFiles(req: AuthRequest, res: Response): Promise<voi
       return;
     }
 
-    // Initiate restore via UrBackup API
-    const urbackupUrl = process.env.URBACKUP_URL || 'http://localhost:55414';
-    const response = await fetch(`${urbackupUrl}/x`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams({
-        a: 'restore',
-        clientid: clientId.toString(),
-        backupid: backupId.toString(),
-        paths: JSON.stringify(paths),
-        restore_path: restorePath || '',
-      }),
-    });
+    // One UrBackup restore per selected entry, as UrBackup's own UI does it:
+    // a directory (trailing "/") is restored whole, a file through its parent
+    // directory plus a filter naming it.
+    const started: string[] = [];
+    let failure: string | null = null;
+    for (const p of paths as string[]) {
+      const { dir, name } = restoreTarget(p);
+      const result = await urbackupService.restoreFromFileBackup(Number(clientId), Number(backupId), dir, name);
+      if (!result.ok) { failure = result.error; break; }
+      started.push(p);
+    }
 
-    const data: any = await response.json();
+    if (started.length > 0) {
+      audit(req, 'restore-files', {
+        client: client.name, clientId: Number(clientId), backupId: Number(backupId), paths: started,
+      });
+    }
 
-    if (!response.ok || !data.success) {
-      logger.error('UrBackup restore failed:', data);
-      res.status(500).json({
-        error: 'Failed to initiate restore',
-        details: data.error || 'Unknown error',
+    if (failure) {
+      logger.error(`UrBackup restore failed for ${client.name}: ${failure}`);
+      const offline = failure === 'client_not_online';
+      res.status(offline ? 409 : 502).json({
+        error: offline ? `${client.name} is offline — it must be connected to restore files` : 'Failed to initiate restore',
+        details: failure,
+        started,
       });
       return;
     }
 
-    audit(req, 'restore-files', {
-      client: client.name, clientId: Number(clientId), backupId: Number(backupId),
-      paths, restorePath: restorePath || undefined,
-    });
-
     res.json({
       success: true,
       message: 'Restore initiated successfully',
-      data,
+      started,
     });
   } catch (error) {
     logger.error('Failed to restore files:', error);

@@ -5,6 +5,7 @@ import { Tooltip } from '../components/Tooltip';
 import { FileText, Download, Calendar, TrendingUp, HardDrive, Clock, Filter } from 'lucide-react';
 import { api } from '../services/api';
 import type { Client } from '../types';
+import { buildClientsCsv, buildPrintHtml, formatBytes, inDateRange, type DateRange } from '../utils/reportExport';
 
 interface ReportData {
   totalClients: number;
@@ -30,10 +31,10 @@ export function Reports() {
   const [reportType, setReportType] = useState<'summary' | 'detailed' | 'client'>('summary');
 
   useEffect(() => {
-    loadReportData();
+    loadReportData(dateRange);
   }, [dateRange]);
 
-  const loadReportData = async () => {
+  const loadReportData = async (range: DateRange) => {
     try {
       setLoading(true);
       const clientsData = await api.getClients();
@@ -76,15 +77,13 @@ export function Reports() {
             }
 
             for (const backup of allBackups) {
+              // Only backups inside the report's date range count (the filter used to do nothing).
+              if (!backup.backuptime || !inDateRange(backup.backuptime, range)) continue;
               if (backup.size_bytes && backup.size_bytes > 0) {
                 totalBackupSize += backup.size_bytes;
                 backupCount++;
               }
-
-              // Collect backup times in seconds
-              if (backup.backuptime) {
-                allBackupTimes.push(backup.backuptime);
-              }
+              allBackupTimes.push(backup.backuptime);
             }
           } catch (err) {
             // Skip clients with no backup data or errors
@@ -124,14 +123,6 @@ export function Reports() {
     }
   };
 
-  const formatBytes = (bytes: number) => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return `${(bytes / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
-  };
-
   const formatDate = (date: string | null) => {
     if (!date) return 'N/A';
     return new Date(date).toLocaleDateString();
@@ -141,20 +132,9 @@ export function Reports() {
     try {
       const clients = await api.getClients();
 
-      const csvContent = [
-        ['Client Name', 'Status', 'Last Backup', 'File Backup OK', 'Image Backup OK', 'IP Address', 'UID'],
-        ...clients.map(c => [
-          c.name,
-          c.online ? 'Online' : 'Offline',
-          c.lastbackup ? new Date(c.lastbackup).toLocaleString() : 'Never',
-          c.file_ok ? 'Yes' : 'No',
-          c.image_ok ? 'Yes' : 'No',
-          c.ip || 'N/A',
-          c.uid || 'N/A'
-        ])
-      ].map(row => row.join(',')).join('\n');
+      const csvContent = buildClientsCsv(clients);
 
-      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -173,82 +153,7 @@ export function Reports() {
     try {
       const clients = await api.getClients();
 
-      const htmlContent = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <title>UrBackup Report - ${new Date().toLocaleDateString()}</title>
-          <style>
-            body { font-family: Arial, sans-serif; margin: 40px; }
-            h1 { color: #2563eb; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-            th { background-color: #2563eb; color: white; }
-            tr:nth-child(even) { background-color: #f9fafb; }
-            .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 30px 0; }
-            .summary-card { border: 1px solid #e5e7eb; padding: 15px; border-radius: 8px; }
-            .summary-card h3 { margin: 0 0 10px 0; color: #6b7280; font-size: 14px; }
-            .summary-card p { margin: 0; font-size: 24px; font-weight: bold; color: #111827; }
-          </style>
-        </head>
-        <body>
-          <h1>UrBackup Backup Report</h1>
-          <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
-          <p><strong>Date Range:</strong> ${dateRange.start} to ${dateRange.end}</p>
-
-          <div class="summary">
-            <div class="summary-card">
-              <h3>Total Clients</h3>
-              <p>${reportData?.totalClients || 0}</p>
-            </div>
-            <div class="summary-card">
-              <h3>Successful Backups</h3>
-              <p>${reportData?.successfulBackups || 0}</p>
-            </div>
-            <div class="summary-card">
-              <h3>Failed Backups</h3>
-              <p>${reportData?.failedBackups || 0}</p>
-            </div>
-            <div class="summary-card">
-              <h3>Total Storage Used</h3>
-              <p>${formatBytes(reportData?.totalStorage || 0)}</p>
-            </div>
-            <div class="summary-card">
-              <h3>Average Backup Size</h3>
-              <p>${formatBytes(reportData?.averageBackupSize || 0)}</p>
-            </div>
-            <div class="summary-card">
-              <h3>Active Clients</h3>
-              <p>${reportData?.activeClients || 0}</p>
-            </div>
-          </div>
-
-          <h2>Client Details</h2>
-          <table>
-            <tr>
-              <th>Client Name</th>
-              <th>Status</th>
-              <th>Last Backup</th>
-              <th>File Backup</th>
-              <th>Image Backup</th>
-              <th>IP Address</th>
-              <th>UID</th>
-            </tr>
-            ${clients.map(c => `
-              <tr>
-                <td>${c.name}</td>
-                <td>${c.online ? 'Online' : 'Offline'}</td>
-                <td>${c.lastbackup ? new Date(c.lastbackup).toLocaleString() : 'Never'}</td>
-                <td>${c.file_ok ? 'OK' : 'Failed'}</td>
-                <td>${c.image_ok ? 'OK' : 'Failed'}</td>
-                <td>${c.ip || 'N/A'}</td>
-                <td>${c.uid || 'N/A'}</td>
-              </tr>
-            `).join('')}
-          </table>
-        </body>
-        </html>
-      `;
+      const htmlContent = buildPrintHtml(clients, reportData, dateRange);
 
       const printWindow = window.open('', '_blank');
       if (printWindow) {
@@ -359,7 +264,7 @@ export function Reports() {
             <div className="flex items-end">
               <Tooltip text="Reload report statistics using the selected filters" className="block w-full">
                 <button
-                  onClick={loadReportData}
+                  onClick={() => loadReportData(dateRange)}
                   className="btn btn-primary w-full"
                 >
                   Generate Report
@@ -395,7 +300,7 @@ export function Reports() {
               <div className="flex items-center gap-3">
                 <TrendingUp className="h-8 w-8 text-green-600 dark:text-green-400" />
                 <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Successful Backups</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Clients with Successful Backups</p>
                   <p className="text-2xl font-bold text-green-600 dark:text-green-400">{reportData.successfulBackups}</p>
                   <p className="text-xs text-green-600 dark:text-green-400 mt-1">Click to view →</p>
                 </div>
@@ -411,7 +316,7 @@ export function Reports() {
               <div className="flex items-center gap-3">
                 <TrendingUp className="h-8 w-8 text-red-600 dark:text-red-400" />
                 <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Failed Backups</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Clients with Failed Backups</p>
                   <p className="text-2xl font-bold text-red-600 dark:text-red-400">{reportData.failedBackups}</p>
                   <p className="text-xs text-red-600 dark:text-red-400 mt-1">Click to view →</p>
                 </div>

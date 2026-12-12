@@ -16,6 +16,9 @@ interface FileEntry {
   modifiedTime?: string;
 }
 
+/** What the restore API takes: a directory ends in "/" so it is restored whole. */
+const restoreKey = (f: FileEntry) => (f.isDir ? `${f.path}/` : f.path);
+
 interface Backup {
   id: string;
   backuptime: string;
@@ -177,7 +180,7 @@ export function FileBrowser() {
   };
 
   const selectAll = () => {
-    setSelectedFiles(selectedFiles.size === files.length ? new Set() : new Set(files.map(f => f.path)));
+    setSelectedFiles(selectedFiles.size === files.length ? new Set() : new Set(files.map(restoreKey)));
   };
 
   const doRestore = async () => {
@@ -441,14 +444,14 @@ export function FileBrowser() {
             ) : (
               <div className="divide-y divide-gray-100 dark:divide-gray-700/50 max-h-[600px] overflow-y-auto rounded-xl border border-gray-100 dark:border-gray-700">
                 {files.map((file, idx) => {
-                  const isSelected = selectedFiles.has(file.path);
+                  const isSelected = selectedFiles.has(restoreKey(file));
                   const isDownloading = downloadingFolder === file.path;
                   return (
                     <div key={idx} className={`flex items-center gap-3 px-4 py-3 transition-colors ${
                       isSelected ? 'bg-primary-50 dark:bg-primary-900/20' : 'hover:bg-gray-50 dark:hover:bg-gray-700/30'
                     }`}>
                       {/* Checkbox */}
-                      <button onClick={() => toggleSelect(file.path)} className="shrink-0 text-gray-400">
+                      <button onClick={() => toggleSelect(restoreKey(file))} className="shrink-0 text-gray-400">
                         {isSelected
                           ? <CheckSquare className="h-5 w-5 text-primary-600 dark:text-primary-400" />
                           : <Square className="h-5 w-5" />}
