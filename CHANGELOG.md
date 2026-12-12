@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.152] - 2026-12-12
+
 ### Security
 - **HTTPS is required in production** (SEC-11, follow-up to the December 12, 2026 security audit). Plain HTTP
   no longer remains available by default when no domain or certificate is configured:
