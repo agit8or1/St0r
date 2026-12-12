@@ -720,8 +720,8 @@
         {
           "id": "TST-3", "title": "MariaDB-backed tests running in CI",
           "implementation": "complete", "release": "current", "requires": "test",
-          "evidence": [{"kind": "test", "ref": ".github/workflows/ci.yml"}, {"kind": "test", "ref": "backend/tests/recovery-sql.test.mjs"}, {"kind": "test", "ref": "backend/tests/audit-log.test.mjs"}],
-          "notes": "CI replaces the runner's MySQL with MariaDB and sets `ST0R_REQUIRE_MARIADB=1`, so the SQL tests fail instead of skipping if MariaDB is missing."
+          "evidence": [{"kind": "test", "ref": ".github/workflows/ci.yml"}, {"kind": "test", "ref": "backend/tests/recovery-sql.test.mjs"}, {"kind": "test", "ref": "backend/tests/audit-log.test.mjs"}, {"kind": "test", "ref": "backend/tests/user-accounts.test.mjs"}],
+          "notes": "CI replaces the runner's MySQL with MariaDB and sets `ST0R_REQUIRE_MARIADB=1`, so the SQL tests fail instead of skipping if MariaDB is missing. Each test's MariaDB has its own `--tmpdir`: a starting mariadbd deletes every `#sql*` file in its tmpdir, which broke other tests' bootstraps when they shared `/tmp` and ran in parallel."
         },
         {
           "id": "TST-4", "title": "Frontend tests beyond the API client (components, end-to-end)",

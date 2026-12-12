@@ -28,9 +28,11 @@ const sqlFile = (file) => execFileSync('mariadb', ['--no-defaults', '-h127.0.0.1
 let mod = {};
 before(async () => {
   if (skip) return;
-  execFileSync('mariadb-install-db', ['--no-defaults', `--datadir=${join(dir, 'data')}`, '--auth-root-authentication-method=normal', '--skip-test-db'], { stdio: 'ignore' });
+  // --tmpdir: mariadbd deletes every #sql* file in its tmpdir when it starts, so with the default /tmp a test
+  // starting its server would delete the temp tables of another test's mariadb-install-db mid-bootstrap.
+  execFileSync('mariadb-install-db', ['--no-defaults', `--datadir=${join(dir, 'data')}`, `--tmpdir=${dir}`, '--auth-root-authentication-method=normal', '--skip-test-db'], { stdio: 'pipe' });
   port = await freePort();
-  mariadbd = spawn('mariadbd', ['--no-defaults', `--datadir=${join(dir, 'data')}`, `--socket=${join(dir, 'sock')}`, '--bind-address=127.0.0.1',
+  mariadbd = spawn('mariadbd', ['--no-defaults', `--datadir=${join(dir, 'data')}`, `--tmpdir=${dir}`, `--socket=${join(dir, 'sock')}`, '--bind-address=127.0.0.1',
     `--port=${port}`, '--skip-grant-tables', `--pid-file=${join(dir, 'pid')}`, '--skip-log-bin'], { stdio: 'ignore' });
   for (let i = 0; i < 100; i++) {
     try { execFileSync('mariadb', ['--no-defaults', '-h127.0.0.1', `-P${port}`, '-e', 'SELECT 1'], { stdio: 'ignore' }); break; } catch { await new Promise((r) => setTimeout(r, 100)); }

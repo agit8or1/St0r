@@ -30,8 +30,10 @@ if (noMaria && process.env.ST0R_REQUIRE_MARIADB === '1') throw new Error('ST0R_R
 test('a deleted account\'s username and email cannot be reused, and the error says why', { skip: noMaria }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'stor-users-'));
   const port = await new Promise((resolve) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
-  execFileSync('mariadb-install-db', ['--no-defaults', `--datadir=${join(dir, 'data')}`, '--auth-root-authentication-method=normal', '--skip-test-db'], { stdio: 'ignore' });
-  const d = spawn('mariadbd', ['--no-defaults', `--datadir=${join(dir, 'data')}`, `--socket=${join(dir, 'sock')}`, '--bind-address=127.0.0.1',
+  // --tmpdir: mariadbd deletes every #sql* file in its tmpdir when it starts, so with the default /tmp a test
+  // starting its server would delete the temp tables of another test's mariadb-install-db mid-bootstrap.
+  execFileSync('mariadb-install-db', ['--no-defaults', `--datadir=${join(dir, 'data')}`, `--tmpdir=${dir}`, '--auth-root-authentication-method=normal', '--skip-test-db'], { stdio: 'pipe' });
+  const d = spawn('mariadbd', ['--no-defaults', `--datadir=${join(dir, 'data')}`, `--tmpdir=${dir}`, `--socket=${join(dir, 'sock')}`, '--bind-address=127.0.0.1',
     `--port=${port}`, '--skip-grant-tables', `--pid-file=${join(dir, 'pid')}`, '--skip-log-bin'], { stdio: 'ignore' });
   let server;
   after(async () => {
