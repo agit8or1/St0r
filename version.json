@@ -1,8 +1,10 @@
 {
-  "version": "3.2.151",
-  "releaseDate": "2026-12-08",
+  "version": "3.2.152",
+  "releaseDate": "2026-12-12",
   "changelog": [
-    "Security: tar 8.1.5 in the backend's build dependencies (fixes six node-tar advisories in archive extraction, used only when native modules are built during install), minimatch 11.0.10.",
-    "Dependency updates: backend and frontend minor/patch updates, actions/setup-node 7.2.0."
+    "Security: HTTPS is now required in production. Plain-HTTP API requests are refused, the backend listens on 127.0.0.1 and accepts connections only from nginx and configured trusted proxies, and session cookies are always Secure.",
+    "Installer: --cert/--key/--ca for internal certificate authorities (expired, invalid or mismatched certificates are refused), --self-signed, --behind-proxy --trusted-proxy for your own TLS proxy, and --dev-http for local development.",
+    "Administrators see warnings for expiring, expired, mismatched or untrusted certificates. Agent install commands pin St0r's key when its certificate is self-signed or from an internal CA.",
+    "Upgrading keeps plain-HTTP installations working with a warning until they are moved to HTTPS (see the migration guide in docs/installation.md)."
   ]
 }
