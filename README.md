@@ -26,12 +26,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 98.9%, testing and validation 85.9%, production readiness 67.6%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 98.9%, testing and validation 86.1%, production readiness 66.6%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 98.9%** · **Testing & validation 85.9%** · **Production readiness 67.6%**. These measure different things and are never combined; they cover the 71 current-release items, and 20 future items are listed but not counted.
+**Development completion 98.9%** · **Testing & validation 86.1%** · **Production readiness 66.6%**. These measure different things and are never combined; they cover the 72 current-release items, and 20 future items are listed but not counted.
 
-Validated **48** · Implemented, tested **13** · Implemented, untested **9** · In development **1** · Future **20**.
+Validated **48** · Implemented, tested **14** · Implemented, untested **9** · In development **1** · Future **20**.
 
 | Capability | State |
 |---|---|
@@ -55,7 +55,7 @@ Validated **48** · Implemented, tested **13** · Implemented, untested **9** ·
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 66.6% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 66.6% | 33.3% |
-| Security and access control | 10 | 0 | 100% | 100% | 80% |
+| Security and access control | 11 | 0 | 100% | 100% | 72.7% |
 | Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
 | Installation and upgrades | 3 | 2 | 100% | 100% | 100% |
 | User interface and experience | 4 | 1 | 100% | 100% | 100% |
@@ -63,7 +63,7 @@ Validated **48** · Implemented, tested **13** · Implemented, untested **9** ·
 
 </details>
 
-[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-01
+[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-12
 <!-- dev-status:end -->
 
 ---
@@ -224,9 +224,10 @@ Read this before running it on a server that already serves web content:
 - **Serves HTTPS by default.** A new install gets a self-signed certificate in `/etc/ssl/st0r`, and plain
   HTTP only redirects to HTTPS. With `curl … | sudo bash -s -- --domain backup.example.com` it gets a
   Let's Encrypt certificate with Certbot instead, falling back to the self-signed one if that fails.
-  `--no-https` keeps plain HTTP, for a server behind your own TLS-terminating proxy. Re-running the
-  installer never overwrites an existing St0r Nginx site, so installs made before HTTPS became the default
-  stay on whatever they serve today.
+  `--cert/--key/--ca` uses a certificate from your internal CA; `--behind-proxy --trusted-proxy ADDR` is for
+  your own TLS-terminating proxy (only it may connect). HTTPS is required in production and plain HTTP never
+  comes back by itself; installs that were plain HTTP before 3.2.152 keep working with a warning until migrated
+  ([HTTPS and transport security](docs/installation.md#https-and-transport-security)).
 - **Locks the API to St0r's own origin.** Other websites cannot call the St0r API from a signed-in browser
   (CORS). `CORS_ALLOWED_ORIGINS` adds trusted origins; `CORS_LOCK=false` turns the lock off.
 - **Verifies what it installs.** It downloads the signed release asset and checks the signature against

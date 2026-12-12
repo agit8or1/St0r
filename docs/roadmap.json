@@ -1,7 +1,7 @@
 {
   "schema": "st0r-roadmap/2",
   "product": "St0r",
-  "updated": "2026-12-01",
+  "updated": "2026-12-12",
   "version_reviewed": "3.2.151",
   "reference_installation": "The maintainer's production St0r installation: one UrBackup 2.5.x server on Ubuntu, St0r installed from signed releases, managing real endpoints over the internet.",
   "capabilities": [
@@ -562,7 +562,7 @@
           "id": "SEC-8", "title": "HTTPS and locked CORS by default",
           "implementation": "complete", "release": "current", "requires": "production",
           "evidence": [{"kind": "test", "ref": "backend/tests/https-cors-defaults.test.mjs"}],
-          "notes": "A new install serves HTTPS with a self-signed certificate and HTTP only redirects (`--domain` gets Let's Encrypt and falls back to self-signed; `--no-https` for a TLS proxy). The API's CORS lock is on unless `CORS_LOCK=false`; `CORS_ALLOWED_ORIGINS` adds trusted origins. Existing installs keep their nginx site. The generated site passes `nginx -t` in CI; not yet observed on a fresh real installation."
+          "notes": "A new install serves HTTPS with a self-signed certificate and HTTP only redirects (`--domain` gets Let's Encrypt and falls back to self-signed). The API's CORS lock is on unless `CORS_LOCK=false`; `CORS_ALLOWED_ORIGINS` adds trusted origins. Enforcement of HTTPS at the backend, proxy and internal-CA support are SEC-11. The generated site passes `nginx -t` in CI; not yet observed on a fresh real installation."
         },
         {
           "id": "SEC-9", "title": "Persistent, queryable audit log",
@@ -574,6 +574,12 @@
           "id": "SEC-10", "title": "Dependency audit gate with expiring, scoped exceptions",
           "implementation": "complete", "release": "current", "requires": "test",
           "evidence": [{"kind": "test", "ref": ".github/scripts/audit-gate.test.mjs"}]
+        },
+        {
+          "id": "SEC-11", "title": "HTTPS required in production: trusted proxies, internal CAs, certificate monitoring",
+          "implementation": "complete", "release": "current", "requires": "production",
+          "evidence": [{"kind": "test", "ref": "backend/tests/production-transport.test.mjs"}],
+          "notes": "Follow-up to the December 12, 2026 security audit (plain HTTP could stay available without a domain). The backend refuses plain-HTTP API requests unless development mode (`ST0R_DEV_HTTP`, loopback only) or the one-time legacy allowance recorded on upgrade; it binds to loopback, admits only nginx and `ST0R_TRUSTED_PROXIES`, believes forwarded headers only from them, forces Secure cookies, refuses `NODE_TLS_REJECT_UNAUTHORIZED=0`, and reports certificate expiry, name mismatch and untrusted chains to administrators. `install.sh` adds `--cert/--key/--ca` (certificate validation), `--self-signed`, `--behind-proxy --trusted-proxy` and `--dev-http`; agent install commands pin St0r's key when its certificate is not publicly trusted. Tested with real certificates, curl and nginx -t in CI; not yet observed on a real installation, and the upgrade of a legacy plain-HTTP installation has not been run on one."
         }
       ]
     },

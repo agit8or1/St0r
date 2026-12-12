@@ -66,8 +66,9 @@ curl -fsSL https://raw.githubusercontent.com/agit8or1/St0r/main/install.sh \
 ```
 
 `--email` is optional (expiry notices). Running `install.sh --domain …` on an existing install only enables
-HTTPS. `--no-https` installs a plain-HTTP site instead, for a server behind a reverse proxy that terminates
-TLS (it cannot be combined with `--domain`).
+HTTPS. For internal deployments (private DNS, an internal CA), behind your own TLS proxy, or for local
+development, see [HTTPS and transport security](#https-and-transport-security). Without any option the
+installer never serves plain HTTP: a missing domain or certificate means the self-signed certificate.
 
 The installer will:
 
@@ -85,9 +86,10 @@ The installer will:
    and the helper and nothing else.
 6. On first install, create a self-signed certificate in `/etc/ssl/st0r` (key mode 0600, valid ten years),
    write `/etc/nginx/sites-available/urbackup-gui` serving St0r over HTTPS on port 443 with port 80 redirecting,
-   enable it as the **default** site, and remove `/etc/nginx/sites-enabled/default`. With `--domain` or
-   `--no-https` the site starts as plain HTTP instead. An existing St0r site is never overwritten, so
-   re-running the installer keeps Certbot's HTTPS configuration.
+   enable it as the **default** site, and remove `/etc/nginx/sites-enabled/default`. `--domain` starts from
+   the plain site and Certbot adds TLS in step 9; `--cert`, `--behind-proxy` and `--dev-http` write their own
+   site (see [HTTPS and transport security](#https-and-transport-security)). Without a transport option an
+   existing St0r site is never overwritten, so re-running the installer keeps Certbot's HTTPS configuration.
 7. Add `st0r` to the `urbackup` group and make `/var/urbackup/backup_server*.db` group-writable.
 8. Install and start the `urbackup-gui` systemd service.
 9. With `--domain`, get a certificate with Certbot and redirect HTTP to HTTPS. If Certbot fails, a new
@@ -209,6 +211,13 @@ Backend settings live in `/opt/urbackup-gui/backend/.env`. The full annotated li
 | `URBACKUP_API_URL` | UrBackup HTTP API (default `http://localhost:55414/x`) |
 | `URBACKUP_PASSWORD` | Leave empty if the UrBackup admin account has no password |
 | `ST0R_DISK_*` | Disk guard thresholds — see `.env.example` |
+| `ST0R_TRANSPORT` | `https` (nginx on this host terminates TLS, default) or `proxy` — see [HTTPS and transport security](#https-and-transport-security) |
+| `ST0R_TRUSTED_PROXIES` | Reverse proxy addresses/CIDRs whose `X-Forwarded-*` headers are believed (required with `proxy`) |
+| `ST0R_PUBLIC_URL` | `https://` address users open; used for agent install commands and the certificate check |
+| `BIND_HOST` | Backend listen address (default `127.0.0.1`; anything else needs `ST0R_TRUSTED_PROXIES`) |
+| `NODE_EXTRA_CA_CERTS` | Extra CA certificates St0r trusts for outbound TLS (set by `install.sh --ca`) |
+| `ST0R_DEV_HTTP` | `true` = development mode: plain HTTP, loopback only, refused with `NODE_ENV=production` |
+| `ST0R_ALLOW_INSECURE_HTTP` | `legacy` = set once by the upgrade on installs that were plain HTTP; remove by migrating |
 | `STOR_DRILL_SCRATCH` | Scratch storage for recovery drills (default `/tmp/st0r-drills`) — see [recovery-verification.md](recovery-verification.md) |
 
 `.env` is preserved across updates.
@@ -219,7 +228,8 @@ Backend settings live in `/opt/urbackup-gui/backend/.env`. The full annotated li
 
 The bundled Nginx site claims port 80 as `default_server` and the installer removes Nginx's default site.
 If the machine already serves web content, skip that part and proxy to the backend instead — it listens on
-`127.0.0.1:3000`:
+`127.0.0.1:3000`. Your server block must terminate TLS (St0r refuses API requests that did not arrive over
+HTTPS) and set `X-Forwarded-Proto` itself, never pass a client's value through:
 
 ```nginx
 location /api/ {
@@ -239,28 +249,108 @@ location / {
 
 ---
 
-## Enabling HTTPS
+## HTTPS and transport security
 
-A new install serves HTTPS with a self-signed certificate. The installer prints the certificate's SHA-256
-fingerprint so you can compare it with what the browser shows before you accept it. Installs made before
-HTTPS became the default (or with `--no-https`) keep plain HTTP until you change it.
+St0r is served over HTTPS in production. The backend speaks plain HTTP only to the TLS terminator in front of
+it, listens on `127.0.0.1` by default, refuses connections from anyone but that terminator, and answers any
+API request that did not arrive over HTTPS with `403 HTTPS_REQUIRED` and the fix. It does not fall back to
+plain HTTP when a domain or certificate is missing; it refuses to start on an unsafe transport configuration
+and logs why. Session cookies always carry `Secure` in production.
 
-For a trusted certificate, or to add HTTPS to an older install, re-run the installer with your domain (this
-only enables HTTPS on an existing install):
+| You have | Run | What you get |
+|---|---|---|
+| No DNS name | `sudo ./install.sh` (or `--self-signed` on an existing install) | HTTPS with a self-signed certificate in `/etc/ssl/st0r`; port 80 only redirects |
+| A public DNS name | `sudo ./install.sh --domain backup.example.com [--email you@example.com]` | Let's Encrypt via Certbot; if Certbot fails, the self-signed certificate (never plain HTTP) |
+| Private DNS / an internal CA | `sudo ./install.sh --cert st0r.pem --key st0r.key --ca internal-ca.pem [--domain backup.corp.lan]` | Your certificate; St0r also trusts the CA for its own outbound TLS (`NODE_EXTRA_CA_CERTS`) |
+| An explicitly trusted certificate | `sudo ./install.sh --cert st0r.pem --key st0r.key` | A self-signed certificate you name is accepted with a warning; others must verify against the system CAs |
+| Your own TLS-terminating proxy | `sudo ./install.sh --behind-proxy --trusted-proxy 10.0.0.5 --public-url https://backup.example.com` | nginx on port 80 admits only the proxy (and this host); only its `X-Forwarded-*` headers are believed |
+| A development machine | `sudo ./install.sh --dev-http`, or `npm run dev` in `backend/` | Plain HTTP on `127.0.0.1` only (`ST0R_DEV_HTTP=true`); refused with `NODE_ENV=production` |
+
+### Certificates you provide
+
+`--cert` takes a PEM file with the certificate first and any intermediates after it; `--key` its unencrypted
+PEM key. The installer refuses, before changing anything, a certificate that:
+
+- is missing, unreadable or not PEM, or whose key does not match it;
+- has expired or is not valid yet;
+- does not chain to `--ca` (when given), or to the system CAs (when not, unless it is self-signed);
+- does not cover `--domain` when you give one.
+
+A certificate that expires within 30 days is accepted with a warning. The files are copied to
+`/etc/ssl/st0r/custom.crt`, `custom.key` (mode 0600) and `ca.pem`.
+
+### Behind a reverse proxy
+
+The proxy must terminate TLS, send `X-Forwarded-Proto: https` and append the client to `X-Forwarded-For`.
+List every proxy address or CIDR with `--trusted-proxy` (repeat it or separate with commas); the installer
+refuses `--behind-proxy` without one. The same list goes to `ST0R_TRUSTED_PROXIES`, which the backend uses to
+find the real client address (rate limits, audit log); a header from any other hop is ignored. Firewall the
+plain-HTTP port so only the proxy can reach it as well.
+
+If the proxy talks straight to the backend instead of to nginx, set `ST0R_TRANSPORT=proxy`,
+`ST0R_TRUSTED_PROXIES` and `BIND_HOST` (for example `0.0.0.0`) in `backend/.env`. The backend then accepts
+connections only from those addresses and loopback, and refuses to start if `BIND_HOST` is public without a
+proxy list.
+
+### Certificate expiry and configuration warnings
+
+Twice a day, and on every start, St0r connects to the certificate it is served with (nginx on
+`127.0.0.1:443`, or `ST0R_PUBLIC_URL` behind a proxy) and reports, in the service log and as a banner for
+administrators:
+
+- **critical**: expired, not yet valid, expiring within 7 days, HTTPS not reachable, plain HTTP still allowed;
+- **warning**: expiring within 30 days, a name mismatch, a chain this server does not trust;
+- **info** (log only): a self-signed certificate, with its fingerprint.
+
+`GET /api/system-update/transport-security` (administrators; `?refresh=1` re-checks) returns the same report.
+
+### Outbound connections and agents
+
+St0r verifies certificates on every outbound TLS connection. It refuses to start with
+`NODE_TLS_REJECT_UNAUTHORIZED=0`; trust an internal CA with `NODE_EXTRA_CA_CERTS` instead. Remote agents and
+Proxmox nodes with self-signed certificates are pinned by fingerprint, as before.
+
+Agent install commands use `ST0R_PUBLIC_URL` (or the FQDN from Settings) and are refused when neither is set,
+instead of falling back to `http://`. When St0r's certificate is not publicly trusted (self-signed or an
+internal CA), the command and the script it downloads pin St0r's public key
+(`curl --insecure --pinnedpubkey sha256//…`): curl then accepts exactly that key and nothing else. The pin
+comes from the certificate at the time the command is made, so generate a new command after changing the
+certificate. Agents that are already registered are not affected.
+
+### Migrating an HTTP installation to HTTPS
+
+Updating to 3.2.152 does not break an installation that served plain HTTP. On the first start after the
+update St0r checks whether nginx on this host answers HTTPS on port 443:
+
+- **yes**: it records `ST0R_TRANSPORT=https` in `backend/.env`, and HTTPS is required from then on;
+- **no**: it records `ST0R_ALLOW_INSECURE_HTTP=legacy` and keeps working over plain HTTP, but it logs a
+  critical warning on every start and shows administrators a banner until it is migrated. A legacy install
+  also keeps listening on every interface, as before, so a proxy pointed straight at the backend keeps
+  working.
+
+To migrate, pick the row of the table above that fits and re-run the installer on the existing install, for
+example:
 
 ```bash
-sudo ./install.sh --domain backup.example.com          # from a checkout
-curl -fsSL https://raw.githubusercontent.com/agit8or1/St0r/main/install.sh | sudo bash -s -- --domain backup.example.com
+sudo ./install.sh --self-signed                                       # no DNS name
+sudo ./install.sh --domain backup.example.com                         # Let's Encrypt
+sudo ./install.sh --cert st0r.pem --key st0r.key --ca internal-ca.pem  # internal CA
+sudo ./install.sh --behind-proxy --trusted-proxy 10.0.0.5 --public-url https://backup.example.com
 ```
 
-or run Certbot by hand with the bundled Nginx site in place:
+The installer saves the old nginx site as `urbackup-gui.bak-<date>`, writes the new one, checks it with
+`nginx -t` (and puts the old one back if that fails), then removes `ST0R_ALLOW_INSECURE_HTTP` and any
+`COOKIE_SECURE=false` from `.env` and restarts St0r. Afterwards:
 
-```bash
-sudo apt-get install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d backup.example.com --redirect
-```
+1. Open `https://…` and sign in again (the old plain-HTTP session cookie is not sent over HTTPS and vice versa).
+2. Check **the banner is gone**, or `curl -s …/api/system-update/transport-security` as an administrator.
+3. Update bookmarks, the FQDN in **Settings**, and any `artifact_base_url` of recovery drills to `https://`.
+4. Re-create agent install commands; registered agents keep working.
+5. If you run your own nginx site, make sure it sets `proxy_set_header X-Forwarded-Proto $scheme;` on a TLS
+   server block: without it every API request is refused with `HTTPS_REQUIRED`.
 
-Re-running the installer later does not overwrite the Nginx site, so the HTTPS configuration stays.
+To stay on plain HTTP deliberately (not recommended), leave `ST0R_ALLOW_INSECURE_HTTP=legacy` in place; the
+warning stays.
 
 Do not expose St0r over plain HTTP to an untrusted network — session cookies and the login form travel in
 clear text.

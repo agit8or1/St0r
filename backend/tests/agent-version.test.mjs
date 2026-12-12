@@ -86,6 +86,9 @@ test('install command carries the allowlist when the address is known', () => {
 
 test('served install script hands the agent installer its allowlist', async () => {
   const saved = server.host;
+  // SEC-11: the script is only served with an HTTPS address for St0r (nothing listens on port 1,
+  // so no certificate pin is added).
+  Object.assign(process.env, { ST0R_PUBLIC_URL: 'https://stor.example', ST0R_TLS_CHECK_PORT: '1' });
   try {
     server.host = '127.0.0.1';
     server.install_token = 'b'.repeat(64);

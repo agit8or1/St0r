@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **HTTPS is required in production** (SEC-11, follow-up to the December 12, 2026 security audit). Plain HTTP
+  no longer remains available by default when no domain or certificate is configured:
+  - The backend refuses API requests that did not arrive over HTTPS (`403 HTTPS_REQUIRED`, with the fix), listens
+    on `127.0.0.1` by default, refuses direct connections from anyone but nginx and `ST0R_TRUSTED_PROXIES`, and
+    refuses to start on an unsafe configuration (a public `BIND_HOST` without trusted proxies, `proxy` mode
+    without proxies, `NODE_TLS_REJECT_UNAUTHORIZED=0`, development mode in production).
+  - Forwarded headers are believed only from loopback and the configured trusted proxies.
+  - Session cookies always carry `Secure` in production.
+  - Certificate expiry (30 / 7 days), name mismatches, untrusted chains and plain-HTTP allowances are checked twice
+    a day and shown to administrators as a banner and in the log (`/api/system-update/transport-security`).
+  - Agent install commands no longer fall back to `http://localhost:3000`; with a self-signed or internal-CA
+    certificate they pin St0r's public key.
+- `install.sh`: `--cert/--key/--ca` for private DNS and internal CAs (expired, not-yet-valid, mismatched or
+  unverifiable certificates are refused), `--self-signed` to migrate an existing install, `--behind-proxy
+  --trusted-proxy ADDR [--public-url]` (the nginx site admits only the proxies), and `--dev-http` (loopback only).
+  `--no-https` now requires `--trusted-proxy`.
+
+### Changed
+- Upgrading keeps plain-HTTP installations working: the first start records `ST0R_ALLOW_INSECURE_HTTP=legacy` in
+  `.env` (or `ST0R_TRANSPORT=https` when nginx already serves HTTPS) and warns until the install is migrated with
+  `install.sh` ([migration guide](docs/installation.md#migrating-an-http-installation-to-https)).
+- `npm run dev` in `backend/` runs in explicit development mode (`ST0R_DEV_HTTP=true`).
+
 ## [3.2.151] - 2026-12-08
 
 ### Security

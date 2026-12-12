@@ -46,17 +46,21 @@ test('the server, Settings and the installer agree on the default', () => {
   assert.doesNotMatch(readFileSync(installSh, 'utf-8'), /CORS_LOCK=false/);
 });
 
-test('installer options: --no-https and --domain exclude each other', () => {
-  assert.equal(lib('parse_args --no-https && echo "$ST0R_NO_HTTPS"').stdout.trim(), 'true');
+test('installer options: --no-https needs a trusted proxy and excludes --domain', () => {
+  // SEC-11: --no-https (now --behind-proxy) no longer means "plain HTTP for everyone".
+  assert.equal(lib('parse_args --no-https --trusted-proxy 10.0.0.5 && echo "$ST0R_NO_HTTPS"').stdout.trim(), 'true');
   assert.equal(lib('parse_args && echo "$ST0R_NO_HTTPS"').stdout.trim(), 'false');
-  const both = lib('parse_args --no-https --domain backup.example.com');
+  assert.notEqual(lib('parse_args --no-https').status, 0);
+  const both = lib('parse_args --no-https --trusted-proxy 10.0.0.5 --domain backup.example.com');
   assert.notEqual(both.status, 0);
   assert.match(both.stdout, /cannot be used together/);
 });
 
-test('a new install uses the HTTPS site unless --domain or --no-https', () => {
+test('a new install uses the HTTPS site unless another transport is chosen', () => {
   const src = readFileSync(installSh, 'utf-8');
-  assert.match(src, /if \[ "\$ST0R_NO_HTTPS" = true \] \|\| \[ -n "\$ST0R_DOMAIN" \]; then\n\s+install_nginx_site [^\n]+\n\s+else\n\s+install_https_site /);
+  assert.match(src, /configure_transport "\$\(transport_choice\)" "\$SRC_DIR\/setup\/nginx-site\.conf" \/etc\/nginx\/sites-available\/urbackup-gui/);
+  assert.equal(lib('parse_args && transport_choice').stdout.trim(), 'default');
+  assert.match(src, /\*\)\n\s+make_self_signed_cert "\$SELF_SIGNED_DIR" \|\| return 1\n\s+https_site /);
   // A failed Certbot run falls back to the self-signed certificate instead of staying on HTTP.
   assert.match(src, /HTTPS_RESULT=self-signed/);
 });

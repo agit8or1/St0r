@@ -143,7 +143,7 @@ test('--domain / --email are parsed and validated', () => {
 test('installer points plain-HTTP installs at the HTTPS next step', () => {
   const src = readFileSync(installSh, 'utf-8');
   assert.match(src, /enable_https "\$ST0R_DOMAIN"/);
-  assert.match(src, /Next step — enable HTTPS/);
+  assert.match(src, /move it to HTTPS:"\n[\s\S]*install\.sh --self-signed/); // SEC-11: kept plain-HTTP sites get the migration steps
   assert.match(src, /certbot --nginx -d "\$domain" --non-interactive --agree-tos --redirect/);
 });
 
@@ -220,7 +220,7 @@ test('the panel starts updates only through the launcher, with no arguments', as
 test('install.sh: root reads the unit, nginx template, schema and updater from the staged source', () => {
   const src = readFileSync(installSh, 'utf-8');
   assert.match(src, /"\$SRC_DIR\/setup\/urbackup-gui\.service" > \/etc\/systemd\/system\/urbackup-gui\.service/);
-  assert.match(src, /install_nginx_site "\$SRC_DIR\/setup\/nginx-site\.conf"/);
+  assert.match(src, /configure_transport "\$\(transport_choice\)" "\$SRC_DIR\/setup\/nginx-site\.conf"/);
   assert.match(src, /bash "\$SRC_DIR\/setup\/install-root-files\.sh" "\$SRC_DIR" "\$SERVICE_USER"/);
   assert.doesNotMatch(src, /chown -R/);
   assert.doesNotMatch(src, /\$INSTALL_DIR\/(database|setup)\//);

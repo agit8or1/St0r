@@ -66,6 +66,17 @@ export class HttpError extends Error {
 const TIMEOUT_MS = 30000;
 
 // Small fetch client for the JSON API under /api; resolves to { data } like axios did.
+export interface TransportSecurityIssue { level: 'critical' | 'warning' | 'info'; code: string; message: string; remediation?: string }
+export interface TransportSecurityReport {
+  checkedAt: string;
+  mode: 'https' | 'proxy' | 'development';
+  publicUrl: string | null;
+  httpsRequired: boolean;
+  trustedProxies: string[];
+  certificate: { target: string; validTo: string; daysLeft: number; selfSigned: boolean; trusted: boolean; fingerprint256: string } | null;
+  issues: TransportSecurityIssue[];
+}
+
 class HttpClient {
   async request<T>(method: string, path: string, data?: unknown, config: RequestConfig = {}): Promise<{ data: T }> {
     const url = new URL('/api' + path, window.location.origin);
@@ -429,6 +440,13 @@ class ApiService {
   // System Monitoring
   async getSystemMetrics(): Promise<SystemMetrics> {
     const response = await this.api.get<SystemMetrics>('/system-update/metrics');
+    return response.data;
+  }
+
+  async getTransportSecurity(refresh = false): Promise<TransportSecurityReport> {
+    const response = await this.api.get<TransportSecurityReport>('/system-update/transport-security', {
+      params: refresh ? { refresh: 1 } : undefined,
+    });
     return response.data;
   }
 

@@ -113,7 +113,8 @@ test('St0r end to end in a real browser', { skip, timeout: 240_000 }, async (t) 
   const backend = start(process.execPath, [join(repo, 'backend/dist/server.js')], {
     cwd: backendCwd,
     env: {
-      PATH: process.env.PATH, HOME: work, NODE_ENV: 'production', PORT: String(port),
+      PATH: process.env.PATH, HOME: work, // Explicit local development mode (SEC-11): plain HTTP on loopback only.
+      NODE_ENV: 'development', ST0R_DEV_HTTP: 'true', PORT: String(port),
       DB_HOST: '127.0.0.1', DB_PORT: String(dbPort), DB_USER: 'st0r', DB_PASSWORD: dbPassword, DB_NAME: 'st0r_e2e',
       JWT_SECRET: randomBytes(32).toString('hex'), APP_SECRET_KEY: randomBytes(32).toString('hex'),
       URBACKUP_API_URL: `http://127.0.0.1:${mockPort}/x`, URBACKUP_URL: `http://127.0.0.1:${mockPort}`,

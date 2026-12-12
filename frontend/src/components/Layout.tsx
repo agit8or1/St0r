@@ -25,6 +25,7 @@ import { useTheme } from '../hooks/useTheme';
 import { Logo } from './Logo';
 import { Tooltip } from './Tooltip';
 import { HelpUsGrowButton } from './HelpUsGrowButton';
+import { TransportSecurityBanner } from './TransportSecurityBanner';
 
 interface LayoutProps {
   children: ReactNode;
@@ -183,7 +184,10 @@ export function Layout({ children }: LayoutProps) {
 
       {/* Main content */}
       <main className="ml-64 min-h-screen">
-        <div className="p-8">{children}</div>
+        <div className="p-8">
+          {user?.isAdmin && <TransportSecurityBanner />}
+          {children}
+        </div>
       </main>
 
     </div>

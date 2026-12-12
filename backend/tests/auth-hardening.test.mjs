@@ -47,7 +47,11 @@ test('session token in the query string is ignored, even on /download', async ()
   }
 });
 
-test('COOKIE_SECURE auto follows the request scheme; true/false force it', () => {
+test('COOKIE_SECURE auto follows the request scheme; true/false force it (development only)', () => {
+  // SEC-11: production always sets Secure; these settings only apply in explicit development mode.
+  const saved = { NODE_ENV: process.env.NODE_ENV, ST0R_DEV_HTTP: process.env.ST0R_DEV_HTTP };
+  process.env.NODE_ENV = 'development';
+  process.env.ST0R_DEV_HTTP = 'true';
   delete process.env.COOKIE_SECURE;
   assert.equal(cookieSecure({ secure: true }), true);
   assert.equal(cookieSecure({ secure: false }), false);
@@ -57,4 +61,9 @@ test('COOKIE_SECURE auto follows the request scheme; true/false force it', () =>
   assert.equal(cookieSecure({ secure: true }), false);
   process.env.COOKIE_SECURE = 'true';
   assert.equal(cookieSecure({ secure: false }), true);
+  delete process.env.ST0R_DEV_HTTP;
+  process.env.COOKIE_SECURE = 'false';
+  assert.equal(cookieSecure({ secure: false }), true, 'outside development the cookie is always Secure');
+  for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  delete process.env.COOKIE_SECURE;
 });
