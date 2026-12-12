@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.153] - 2026-12-12
+
+### Fixed
+- Creating or renaming a user to a username or email that is already taken now returns `409` with a message
+  naming the field, instead of a `500`. This includes names kept by deleted accounts, which stay in the database
+  (inactive) so the audit log still names them (#99).
+
 ## [3.2.152] - 2026-12-12
 
 ### Security
