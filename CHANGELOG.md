@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.155] - 2026-12-13
+
+### Fixed
+- **File restore works.** St0r asked UrBackup for `a=restore`, an action UrBackup does not have (it answered
+  404), so restoring from the file browser never started anything. It now sends what UrBackup's own Restore button
+  sends (`a=backups&sa=clientdl`), one request per selected file or folder, and audits what was started. UrBackup
+  restores to the original location only and needs the endpoint online; an offline endpoint gets a clear `409`.
+- **Replication** copied the database snapshot with `scp`, which standbys without SFTP refuse and which received the
+  port as a file name. It now uses rsync over ssh, and a failed snapshot copy or btrfs send fails the run instead of
+  reporting success. The snapshot no longer hangs until its timeout, the remote directory is created on a fresh
+  standby, btrfs subvolumes are matched by path (two endpoints backed up in the same minute no longer collide), and
+  replication lag is recorded.
+- The **failed-paths report** kept showing an old failure after later clean backups (UrBackup lists only logs with
+  errors unless asked otherwise). It now reads the latest file backup and lists errors that name no file separately.
+- **Pushover alerts** now follow the *Enable Pushover Alerts* switch in Settings → Email & Alerts, which was saved
+  but ignored. If you set Pushover up without turning that switch on, turn it on.
+- The backend no longer logs a deprecation warning from `express-rate-limit` at startup: it uses the package's
+  named export, and lint refuses the deprecated default import.
+
 ## [3.2.154] - 2026-12-13
 
 Frontend performance, runtime efficiency, code quality, dependency and security-check release, following the

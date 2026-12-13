@@ -19,6 +19,11 @@ export default tseslint.config(
         argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_',
         ignoreRestSiblings: true,
       }],
+      // express-rate-limit deprecated its default export (a startup warning; removed in its next major).
+      'no-restricted-imports': ['error', { paths: [{
+        name: 'express-rate-limit', importNames: ['default'],
+        message: "Use the named export: import { rateLimit } from 'express-rate-limit'.",
+      }] }],
     },
   },
 );

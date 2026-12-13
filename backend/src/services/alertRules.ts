@@ -279,14 +279,22 @@ async function sendEmail(to: string, subject: string, text: string): Promise<voi
   });
 }
 
+const PUSHOVER_API_URL = 'https://api.pushover.net/1/messages.json';
+
 async function sendPushover(title: string, message: string, critical: boolean): Promise<void> {
+  // "Enable Pushover Alerts" in Settings → Email & Alerts; it used to be saved and ignored.
+  const enabled = process.env.ST0R_PUSHOVER_ENABLED;
+  if (enabled !== '1' && enabled !== 'true') {
+    throw new Error('Pushover is turned off (enable it in Settings → Email & Alerts)');
+  }
   const token = process.env.ST0R_PUSHOVER_API_TOKEN;
   const user = process.env.ST0R_PUSHOVER_USER_KEY;
   if (!token || !user) {
     throw new Error('Pushover is not configured (set the user key and API token in Settings → Email & Alerts)');
   }
   const body = new URLSearchParams({ token, user, title, message, priority: critical ? '1' : '0' });
-  const resp = await fetch('https://api.pushover.net/1/messages.json', {
+  // ST0R_PUSHOVER_API_URL exists for tests (a local fake server); production uses the real API.
+  const resp = await fetch(process.env.ST0R_PUSHOVER_API_URL || PUSHOVER_API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),

@@ -26,12 +26,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 99%, testing and validation 88%, production readiness 68%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 99%, testing and validation 96%, production readiness 68%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 99%** · **Testing & validation 88%** · **Production readiness 68%**. These measure different things and are never combined; they cover the 75 current-release items, and 20 future items are listed but not counted.
+**Development completion 99%** · **Testing & validation 96%** · **Production readiness 68%**. These measure different things and are never combined; they cover the 75 current-release items, and 20 future items are listed but not counted.
 
-Validated **51** · Implemented, tested **15** · Implemented, untested **8** · In development **1** · Future **20**.
+Validated **51** · Implemented, tested **21** · Implemented, untested **2** · In development **1** · Future **20**.
 
 | Capability | State |
 |---|---|
@@ -46,14 +46,14 @@ Validated **51** · Implemented, tested **15** · Implemented, untested **8** ·
 |---|---:|---:|---:|---:|---:|
 | UrBackup integration | 7 | 1 | 100% | 85.7% | 57.1% |
 | Backup management and scheduling | 4 | 1 | 100% | 100% | 100% |
-| File and image backup management | 5 | 0 | 100% | 80% | 60% |
+| File and image backup management | 5 | 0 | 100% | 100% | 60% |
 | Endpoint management | 9 | 0 | 100% | 88.8% | 66.6% |
-| Backup restoration and recovery | 4 | 1 | 81.2% | 50% | 50% |
-| Offsite replication | 4 | 1 | 100% | 25% | 0% |
+| Backup restoration and recovery | 4 | 1 | 81.2% | 75% | 50% |
+| Offsite replication | 4 | 1 | 100% | 100% | 0% |
 | Recovery verification and automated restore testing | 5 | 2 | 100% | 100% | 60% |
 | Storage and retention management | 5 | 0 | 100% | 100% | 80% |
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
-| Alerts and notifications | 3 | 1 | 100% | 66.6% | 33.3% |
+| Alerts and notifications | 3 | 1 | 100% | 100% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 100% | 33.3% |
 | Security and access control | 12 | 0 | 100% | 100% | 75% |
 | Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
