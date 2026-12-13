@@ -1,5 +1,6 @@
 {
   "name": "st0r-demo-capture",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Demo fixtures and screenshot/video capture tooling. Not part of the application build.",

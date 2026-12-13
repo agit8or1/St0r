@@ -22,6 +22,7 @@ const { slicePath } = await h.load('/src/utils/pieGeometry.ts');
 const { RouteErrorBoundary } = await h.load('/src/components/RouteErrorBoundary.tsx');
 const { isChunkLoadError } = await h.load('/src/utils/chunkError.ts');
 const pages = await h.load('/src/routes/pages.ts');
+const { page } = await h.load('/src/utils/lazyPage.ts');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ADMIN = { id: 1, username: 'admin', isAdmin: true };
@@ -183,6 +184,41 @@ test('a page that cannot be loaded shows a reload prompt instead of a blank app'
   } finally {
     console.error = original;
   }
+});
+
+test('a page opened before its chunk arrived suspends once, then renders and re-renders without errors', async () => {
+  const errors = [];
+  const original = console.error;
+  console.error = (...a) => { errors.push(a.map(String).join(' ')); };
+  try {
+    let resolve;
+    const Lazy = page(() => new Promise((r) => { resolve = r; }));
+    function Content({ n }) { return el('h1', null, `loaded ${n}`); }
+    let open, bump;
+    function Host() {
+      const [shown, setShown] = useState(false);
+      const [n, setN] = useState(0);
+      open = () => h.React.startTransition(() => setShown(true)); // as a router navigation does
+      bump = () => setN((x) => x + 1);
+      return el(h.React.Suspense, { fallback: el('p', null, 'loading') }, shown ? el(Lazy, { n }) : el('p', null, 'home'));
+    }
+    await h.render(el(Host));
+    await h.act(async () => { open(); });
+    assert.ok(resolve, 'the page asked for its chunk');
+    await h.act(async () => { resolve((props) => el(Content, props)); await sleep(20); });
+    await h.waitFor(() => /loaded 0/.test(h.text()), 'the page after its chunk arrived');
+    await h.act(async () => { bump(); });
+    await h.waitFor(() => /loaded 1/.test(h.text()), 'the page re-rendered');
+    // Preloaded first: renders without a fallback.
+    const Ready = page(async () => () => el('h2', null, 'ready'));
+    await Ready.preload();
+    await h.render(el(h.React.Suspense, { fallback: el('p', null, 'loading') }, el(Ready)));
+    assert.match(h.text(), /ready/);
+    assert.doesNotMatch(h.text(), /loading/);
+  } finally {
+    console.error = original;
+  }
+  assert.deepEqual(errors.filter((e) => /use\(\)|Error/.test(e)), [], 'React reported no error');
 });
 
 test('every page is a lazily loaded chunk that can be preloaded', async () => {

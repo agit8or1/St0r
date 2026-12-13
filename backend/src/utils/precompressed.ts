@@ -1,5 +1,5 @@
-import { existsSync } from 'fs';
-import { extname, join } from 'path';
+import { readdirSync } from 'fs';
+import { extname } from 'path';
 import type { NextFunction, Request, Response } from 'express';
 
 const TYPES: Record<string, string> = {
@@ -13,8 +13,18 @@ const TYPES: Record<string, string> = {
  * express.static: it only rewrites the URL to `<file>.br` / `<file>.gz` and sets the headers, so
  * caching, ranges and HEAD behave exactly as for the plain file, which is still served when no
  * compressed copy exists or the browser does not accept one.
+ *
+ * The compressed copies are listed once, when the backend starts: the build output only changes with
+ * an update, which restarts the service, so requests never touch the file system here. A copy missing
+ * from the list just means the plain file is served.
  */
 export function precompressedAssets(assetsDir: string) {
+  let files: Set<string>;
+  try {
+    files = new Set(readdirSync(assetsDir).filter((f) => f.endsWith('.br') || f.endsWith('.gz')));
+  } catch {
+    files = new Set(); // no frontend build (development): plain files only
+  }
   return (req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     // One hashed file name directly under /assets: no subdirectories, no dot segments.
@@ -25,7 +35,7 @@ export function precompressedAssets(assetsDir: string) {
     res.vary('Accept-Encoding');
     if (!encoding) return next();
     const suffix = encoding === 'br' ? '.br' : '.gz';
-    if (!existsSync(join(assetsDir, m[1] + suffix))) return next();
+    if (!files.has(m[1] + suffix)) return next();
     res.setHeader('Content-Encoding', encoding);
     res.setHeader('Content-Type', TYPES[extname(m[1])]);
     req.url = `/${m[1]}${suffix}`;

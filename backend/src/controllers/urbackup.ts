@@ -64,7 +64,8 @@ export async function getClients(req: AuthRequest, res: Response): Promise<void>
 
     // Debug, not info: the Dashboard and Endpoints pages poll this, and the
     // request logger already records each call.
-    logger.debug(`[${username}] GET /api/urbackup/clients (serverId: ${serverId || 'default'})`);
+    // serverId comes from the query string: no line breaks into the log.
+    logger.debug(`[${username}] GET /api/urbackup/clients (serverId: ${serverId ? String(serverId).replace(/[\r\n]/g, '') : 'default'})`);
 
     const service = await getService();
 

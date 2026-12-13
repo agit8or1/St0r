@@ -11,10 +11,11 @@ import { once } from 'node:events';
 const hits = { salt: 0, login: 0, status: 0 };
 let statusDelayMs = 50;
 const server = createServer((req, res) => {
-  const action = new URL(req.url, 'http://x').searchParams.get('a');
+  const requested = new URL(req.url, 'http://x').searchParams.get('a');
+  const action = ['salt', 'login', 'status'].includes(requested) ? requested : 'other';
   req.resume();
   req.on('end', () => {
-    hits[action] = (hits[action] || 0) + 1;
+    hits[action] = (hits[action] ?? 0) + 1;
     const send = (o) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(o)); };
     if (action === 'salt') return send({ ses: 'salt-ses', error: 0 }); // no-password mode
     if (action === 'login') return setTimeout(() => send({ success: true, session: 'S1' }), 30);

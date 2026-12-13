@@ -1,29 +1,10 @@
-import { createElement, use, type ComponentType } from 'react';
+import { page } from '../utils/lazyPage';
 
 /**
  * Every page except the sign-in page is its own chunk, loaded when it is first opened (or when its
  * sidebar link is hovered or focused), so recovery, replication, reporting and administration code is
  * not downloaded at startup.
  */
-type Loader = () => Promise<ComponentType>;
-
-function page(load: Loader) {
-  let loaded: ComponentType | null = null;
-  let pending: Promise<ComponentType> | null = null;
-  const preload = () => {
-    pending ??= load().then((component) => (loaded = component));
-    // A failed download (offline, or a chunk replaced by an update) is retried on the next attempt.
-    pending.catch(() => { pending = null; });
-    return pending;
-  };
-  // Unlike React.lazy, a page whose chunk was preloaded (sidebar hover/focus) renders at once instead of
-  // suspending for a render pass, which React would hold back for its Suspense reveal throttle.
-  function Page() {
-    return createElement(loaded ?? use(preload()));
-  }
-  return Object.assign(Page, { preload });
-}
-
 export const Dashboard = page(() => import('../pages/Dashboard').then((m) => m.Dashboard));
 export const Clients = page(() => import('../pages/Clients').then((m) => m.Clients));
 export const ClientDetail = page(() => import('../pages/ClientDetail').then((m) => m.ClientDetail));
