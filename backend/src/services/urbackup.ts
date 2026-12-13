@@ -1576,7 +1576,7 @@ export class UrBackupService {
         throw new Error(result.already_exists ? 'Client already exists' : 'Failed to add client via UrBackup API');
       }
 
-      logger.info(`Client ${clientName} added with ID ${result.new_clientid}`); // never its auth key
+      logger.info(`Client ${String(clientName).replace(/[\r\n]/g, " ")} added with ID ${result.new_clientid}`); // never its auth key
       return {
         success: true,
         clientid: result.new_clientid,
