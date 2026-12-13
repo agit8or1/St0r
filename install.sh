@@ -911,10 +911,11 @@ if [ "$INSTALL_STOR" = true ]; then
     echo "[2/9] Installing system dependencies..."
     apt-get install -y -qq curl gnupg2 nginx mariadb-server rsync sqlite3 openssh-client nsis
 
-    # Install Node.js 20
-    echo "[3/9] Installing Node.js 20..."
-    if ! command -v node &> /dev/null || [ "$(node -v | cut -d'v' -f2 | cut -d'.' -f1)" -lt 18 ]; then
-        curl -fsSL https://deb.nodesource.com/setup_20.x | bash - > /dev/null 2>&1
+    # Install Node.js 22 (the oldest release every dependency supports; tests/node-version.test.mjs)
+    NODE_MAJOR=22
+    echo "[3/9] Installing Node.js ${NODE_MAJOR}..."
+    if ! command -v node &> /dev/null || [ "$(node -v | cut -d'v' -f2 | cut -d'.' -f1)" -lt "$NODE_MAJOR" ]; then
+        curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - > /dev/null 2>&1
         apt-get install -y -qq nodejs
     fi
 

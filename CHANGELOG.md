@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Fresh installs get Node.js 22**, and the installer upgrades an older Node.js. It installed Node.js 20, which reached
+  end of life in April 2026 and is older than `tar` 8 (since 3.2.151) and `helmet` 9 support; it also accepted Node.js 18,
+  which cannot build the web interface. Existing installations on Node.js 20 keep working, but should move to
+  Node.js 22: re-run `install.sh`, or install Node.js 22 and update. A test checks that the installer's Node.js
+  version covers every dependency's declared minimum.
+- `helmet` 9 (#104). St0r's security headers are unchanged.
+
 ## [3.2.155] - 2026-12-13
 
 ### Fixed
