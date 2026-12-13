@@ -195,7 +195,7 @@ instance: the one on the same host.
 |---|---|
 | **UrBackup Server** | 2.5.x — developed and verified against **2.5.38** |
 | **Operating system** | Ubuntu or Debian (the installer is `apt`-based) |
-| **Runtime** | Node.js 20+, MariaDB, Nginx — installed for you by `install.sh` |
+| **Runtime** | Node.js 22+, MariaDB, Nginx — installed for you by `install.sh` |
 | **Location** | Same host as UrBackup Server |
 
 Other distributions, and UrBackup releases outside 2.5.x, are untested rather than known-broken.
@@ -216,7 +216,7 @@ time; the installer prints the certificate's fingerprint to compare. For a trust
 
 Read this before running it on a server that already serves web content:
 
-- **Installs packages:** Node.js 20, MariaDB, Nginx, `rsync`, `sqlite3`, `curl`, `gnupg2`, `openssh-client`. If UrBackup
+- **Installs packages:** Node.js 22, MariaDB, Nginx, `rsync`, `sqlite3`, `curl`, `gnupg2`, `openssh-client`. If UrBackup
   Server is absent, it installs that too.
 - **Takes over Nginx's default site.** It enables its own site as the `default_server` on ports 80 and 443
   and **removes `/etc/nginx/sites-enabled/default`**. If something else already serves port 80, put St0r behind your

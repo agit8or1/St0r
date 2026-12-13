@@ -26,7 +26,7 @@ and the backup storage folder as local files, so a remote UrBackup server is not
 |---|---|
 | UrBackup Server | 2.5.x — developed and verified against 2.5.38 |
 | OS | Ubuntu or Debian (the installer uses `apt`) |
-| Runtime | Node.js 20+, MariaDB, Nginx |
+| Runtime | Node.js 22+, MariaDB, Nginx |
 
 If UrBackup Server is not already installed, the automated installer will install it — from the
 `ppa:uroni/urbackup` PPA on Ubuntu, or the official `.deb` on Debian.
@@ -72,7 +72,7 @@ installer never serves plain HTTP: a missing domain or certificate means the sel
 
 The installer will:
 
-1. Install Node.js 20, MariaDB, Nginx, `rsync`, `sqlite3`, `openssh-client` — and UrBackup Server if absent.
+1. Install Node.js 22, MariaDB, Nginx, `rsync`, `sqlite3`, `openssh-client` — and UrBackup Server if absent.
 2. Create the `urbackup_gui` database and apply the schema and migrations.
 3. Create the `st0r` system account (no login shell, home `/var/lib/st0r`), which St0r runs as. An
    existing install that ran as the user who installed it is moved to this account.
@@ -109,7 +109,7 @@ change it at first login. See [First login](../README.md#first-login).
 sudo apt-get update
 sudo apt-get install -y curl gnupg2 nginx mariadb-server rsync sqlite3
 
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo bash -
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash -
 sudo apt-get install -y nodejs
 ```
 
