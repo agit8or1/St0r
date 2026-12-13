@@ -40,6 +40,7 @@ mock.module('../dist/config/database.js', { namedExports: {
 mock.module('../dist/config/urbackupDb.js', { namedExports: {
   getUrBackupDb: async () => ({ get: async (_sql, id) => clients.find((c) => c.id === Number(id)) ?? null }),
   openUrBackupSettingsDbReadOnly: async () => ({ get: async () => ({ value: storage }), close: async () => {} }),
+  openUrBackupSettingsDbReadWrite: async () => { throw new Error('not used here'); },
 } });
 mock.module('../dist/services/urbackupDb.js', { namedExports: {
   UrBackupDbService: class {

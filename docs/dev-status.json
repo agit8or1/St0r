@@ -91,8 +91,8 @@
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 88,
-      "count": 66,
+      "percent": 96,
+      "count": 72,
       "of": 75
     },
     "readiness": {
@@ -113,8 +113,8 @@
   },
   "states": {
     "validated": 51,
-    "tested": 15,
-    "untested": 8,
+    "tested": 21,
+    "untested": 2,
     "in_development": 1,
     "future": 20
   },
@@ -149,15 +149,15 @@
       "items": [
         {
           "id": "REP-1",
-          "state": "untested"
+          "state": "tested"
         },
         {
           "id": "REP-2",
-          "state": "untested"
+          "state": "tested"
         },
         {
           "id": "REP-3",
-          "state": "untested"
+          "state": "tested"
         }
       ]
     },
@@ -239,12 +239,12 @@
       "current": 5,
       "future": 0,
       "development": 100,
-      "testing": 80,
+      "testing": 100,
       "readiness": 60,
       "states": {
         "validated": 3,
-        "tested": 1,
-        "untested": 1,
+        "tested": 2,
+        "untested": 0,
         "in_development": 0,
         "future": 0
       }
@@ -271,12 +271,12 @@
       "current": 4,
       "future": 1,
       "development": 81.2,
-      "testing": 50,
+      "testing": 75,
       "readiness": 50,
       "states": {
         "validated": 2,
-        "tested": 0,
-        "untested": 1,
+        "tested": 1,
+        "untested": 0,
         "in_development": 1,
         "future": 1
       }
@@ -287,12 +287,12 @@
       "current": 4,
       "future": 1,
       "development": 100,
-      "testing": 25,
+      "testing": 100,
       "readiness": 0,
       "states": {
         "validated": 0,
-        "tested": 1,
-        "untested": 3,
+        "tested": 4,
+        "untested": 0,
         "in_development": 0,
         "future": 1
       }
@@ -351,12 +351,12 @@
       "current": 3,
       "future": 1,
       "development": 100,
-      "testing": 66.6,
+      "testing": 100,
       "readiness": 33.3,
       "states": {
         "validated": 1,
-        "tested": 1,
-        "untested": 1,
+        "tested": 2,
+        "untested": 0,
         "in_development": 0,
         "future": 1
       }
@@ -671,9 +671,9 @@
       "implementation": "complete",
       "credit": 1,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
-      "state": "untested"
+      "state": "tested"
     },
     {
       "id": "EP-1",
@@ -803,9 +803,9 @@
       "implementation": "complete",
       "credit": 1,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
-      "state": "untested"
+      "state": "tested"
     },
     {
       "id": "RES-3",
@@ -851,9 +851,9 @@
       "implementation": "complete",
       "credit": 1,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
-      "state": "untested"
+      "state": "tested"
     },
     {
       "id": "REP-2",
@@ -863,9 +863,9 @@
       "implementation": "complete",
       "credit": 1,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
-      "state": "untested"
+      "state": "tested"
     },
     {
       "id": "REP-3",
@@ -875,9 +875,9 @@
       "implementation": "complete",
       "credit": 1,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
-      "state": "untested"
+      "state": "tested"
     },
     {
       "id": "REP-4",
@@ -1139,9 +1139,9 @@
       "implementation": "complete",
       "credit": 1,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
-      "state": "untested"
+      "state": "tested"
     },
     {
       "id": "ALR-4",

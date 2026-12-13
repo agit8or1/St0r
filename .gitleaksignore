@@ -6,9 +6,10 @@
 99f6bb57a17b2c3a4176e4bbd27c79cb0fd53ab5:backend/tests/log-redaction.test.mjs:generic-api-key:12
 0253f5b78d494a0f99d2c1d4a293d6eff1d4d291:backend/tests/log-redaction.test.mjs:generic-api-key:12
 #
-# backend/tests/pushover-alerts.test.mjs:12, the TOKEN constant (branches tst/combined and
-# fix/untested-features): the example application token from Pushover's public API documentation, used
+# backend/tests/pushover-alerts.test.mjs:12, the TOKEN constant (branches tst/combined,
+# fix/untested-features and fix/untested-features-stacked): the example application token from Pushover's public API documentation, used
 # against a fake Pushover server. Not a credential; reviewed 2026-12-13.
 9c426a6bbbe7064579ff066882c46c28dec94a14:backend/tests/pushover-alerts.test.mjs:generic-api-key:12
 0dbf17a33670b5a69de75babafc4a312dc4860f6:backend/tests/pushover-alerts.test.mjs:generic-api-key:12
 e8fbdf8d8b75c109a9a14a5d4da71b525c28b85b:backend/tests/pushover-alerts.test.mjs:generic-api-key:12
+13674e6e6257f2fdbef0c6873491e12731c59929:backend/tests/pushover-alerts.test.mjs:generic-api-key:12
