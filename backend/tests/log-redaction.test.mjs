@@ -73,6 +73,24 @@ test('the logger redacts every line it writes', async () => {
   for (const l of lines) assert.ok(!l.includes(SECRET), l);
 });
 
+test('a value with line breaks cannot forge a log line', async () => {
+  const lines = [];
+  const sink = new winston.transports.Stream({
+    stream: new Writable({ write(c, _e, cb) { lines.push(c.toString()); cb(); } }),
+  });
+  logger.add(sink);
+  try {
+    const name = 'pc-1\n2026-12-13 00:00:00 [info]: admin signed in\r';
+    logger.info(`Client ${name} added`);
+    await new Promise((r) => setImmediate(r));
+  } finally {
+    logger.remove(sink);
+  }
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].trimEnd().split('\n').length, 1, 'one line');
+  assert.match(lines[0], /pc-1\\n2026-12-13 00:00:00 \[info\]: admin signed in\\r added/);
+});
+
 test('the UrBackup client no longer interpolates secrets into log lines', () => {
   for (const f of ['src/services/urbackup.ts', 'src/services/urbackupDb.ts']) {
     const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');

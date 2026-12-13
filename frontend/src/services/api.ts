@@ -77,8 +77,15 @@ export interface TransportSecurityReport {
   issues: TransportSecurityIssue[];
 }
 
+// Counts sign-ins and sign-outs. A 401 for a request sent before the latest one says nothing about the
+// current session: a check sent while signed out that answers after the user signed in must not sign
+// the new session out again.
+let sessionEpoch = 0;
+export function startNewSession() { sessionEpoch++; }
+
 class HttpClient {
   async request<T>(method: string, path: string, data?: unknown, config: RequestConfig = {}): Promise<{ data: T }> {
+    const epoch = sessionEpoch;
     const url = new URL('/api' + path, window.location.origin);
     for (const [key, value] of Object.entries(config.params || {})) {
       if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
@@ -110,7 +117,7 @@ class HttpClient {
       // everything until the forced password change is done, and the login page
       // is where that prompt lives — signing in again brings it back up.
       const mustChange = response.status === 403 && parsed?.code === 'PASSWORD_CHANGE_REQUIRED';
-      if ((response.status === 401 || mustChange) && window.location.pathname !== '/login') {
+      if ((response.status === 401 || mustChange) && epoch === sessionEpoch && window.location.pathname !== '/login') {
         localStorage.removeItem('user');
         window.location.href = '/login';
       }
@@ -416,6 +423,12 @@ class ApiService {
 
   async removeClientFromCustomer(customerId: number, clientId: number): Promise<void> {
     await this.api.delete(`/customers/${customerId}/clients/${clientId}`);
+  }
+
+  /** Customer assignments of every endpoint on a server (only those the account can see). */
+  async getClientCustomers(serverId: number): Promise<CustomerClient[]> {
+    const response = await this.api.get<CustomerClient[]>(`/customers/by-client/${serverId}`);
+    return response.data;
   }
 
   async getClientCustomer(serverId: number, clientName: string): Promise<CustomerClient | null> {

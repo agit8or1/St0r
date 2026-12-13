@@ -17,6 +17,7 @@ const { TwoFactorSection } = await h.load('/src/components/TwoFactorSection.tsx'
 const { Users } = await h.load('/src/pages/Users.tsx');
 const { AuditLog } = await h.load('/src/pages/AuditLog.tsx');
 const { Layout } = await h.load('/src/components/Layout.tsx');
+const { Reports } = await h.load('/src/pages/Reports.tsx');
 
 /** A page as App renders it: providers, router, and a signed-in user. */
 function page(Component, { path = '/', user = { id: 1, username: 'admin', isAdmin: true } } = {}) {
@@ -171,4 +172,30 @@ test('Navigation: administrators see Audit Log and Users; other accounts do not'
   await h.waitFor(() => /content/.test(h.text()), 'the page');
   assert.ok(!links().includes('Audit Log'), 'no Audit Log link');
   assert.ok(!links().includes('Users'), 'no Users link');
+});
+
+// ── Reports print view (RPT-1): endpoint data is text, not markup, in the same-origin print window ──
+
+test('report print view escapes endpoint names, addresses and ids', async () => {
+  const hostile = '<img src=x onerror="alert(1)">';
+  h.fakeApi({
+    ...SESSION,
+    'GET /api/urbackup/clients': [{ id: 1, name: hostile, online: true, file_ok: true, image_ok: false, lastbackup: 0, ip: '<b>ip</b>', uid: '"><script>x()</script>' }],
+    'GET /api/storage/total': { used: 0, available: 1 },
+  });
+  let written = '';
+  const original = window.open;
+  window.open = () => ({ document: { write: (html) => { written += html; }, close() {} }, print() {} });
+  try {
+    await h.render(page(Reports, { path: '/reports' }));
+    await h.waitFor(() => h.button(/Export PDF/), 'the report');
+    await h.click(h.button(/Export PDF/));
+    await h.waitFor(() => written, 'the print view');
+  } finally {
+    window.open = original;
+  }
+  assert.ok(!written.includes('<img'), 'no element from the endpoint name');
+  assert.ok(!written.includes('<script>'), 'no script from the endpoint id');
+  assert.ok(!written.includes('<b>ip'), 'no markup from the address');
+  assert.match(written, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
 });

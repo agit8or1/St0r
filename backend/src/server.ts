@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import { readFileSync } from 'fs';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -8,7 +9,7 @@ import { testConnection } from './config/database.js';
 import { logger } from './utils/logger.js';
 import { requireWriteAccess } from './middleware/auth.js';
 import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
+import { dirname, resolve, sep } from 'path';
 
 // Import routes
 import authRoutes from './routes/auth.js';
@@ -41,6 +42,7 @@ import recoveryRoutes from './routes/recovery.js';
 import alertsRoutes from './routes/alerts.js';
 import { serveArtifact } from './services/drills/artifacts.js';
 import { serveInstallScript, serveAgentPackage, agentRegister } from './controllers/servers.js';
+import { precompressedAssets } from './utils/precompressed.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -190,15 +192,28 @@ app.use('/api/servers', serversRoutes);
 // Serve frontend static files in production
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const frontendDist = resolve(__dirname, '../../frontend/dist');
+// Compressed copies of the JS/CSS bundles, written at build time, for browsers that accept them.
+app.use('/assets', precompressedAssets(resolve(frontendDist, 'assets')));
 // Hashed assets (JS/CSS) get long-lived cache; index.html must never be cached
 // so browsers always fetch the latest version with correct asset hashes.
 app.use(express.static(frontendDist, {
   setHeaders(res, filePath) {
     if (filePath.endsWith('index.html')) {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    } else if (filePath.startsWith(resolve(frontendDist, 'assets') + sep)) {
+      // File names carry a content hash, so a cached copy never goes stale; without this every
+      // page load revalidated every chunk.
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     }
   }
 }));
+
+// A hashed asset that does not exist (a tab still running the previous release asks for a chunk the
+// update replaced) is a 404, not the SPA's index.html: the frontend then offers a reload instead of
+// failing to parse HTML as JavaScript.
+app.use('/assets', (_req, res) => {
+  res.status(404).end();
+});
 
 // Unmatched API paths must 404 as JSON. Without this they fall through to the
 // SPA fallback below and return index.html with a 200, so the frontend parses
@@ -208,11 +223,22 @@ app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
-// SPA fallback — serve index.html for all non-API routes
+// SPA fallback — serve index.html for all non-API routes. It is read once at startup (every update
+// rebuilds the frontend and restarts the service), so navigations never touch the file system.
 // Express 5 path syntax: a named wildcard, optional so '/' matches too.
-app.get('/{*splat}', (req, res) => {
+let indexHtml: string | null = null;
+try {
+  indexHtml = readFileSync(resolve(frontendDist, 'index.html'), 'utf-8');
+} catch {
+  logger.warn(`No frontend build at ${frontendDist}: only the API is served (run "npm run build" in frontend/ and restart)`);
+}
+app.get('/{*splat}', (_req, res) => {
+  if (indexHtml === null) {
+    res.status(503).type('text/plain').send('The St0r web interface is not built on this server.');
+    return;
+  }
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.sendFile(resolve(frontendDist, 'index.html'));
+  res.type('html').send(indexHtml);
 });
 
 // Error handler — only expose message for client errors (4xx), use generic for server errors
@@ -282,61 +308,13 @@ async function ensureTables() {
 // Where the generated first-run password is written for the installer to read.
 const INITIAL_PASSWORD_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../../initial-admin-password.txt');
 
-/**
- * Create the first administrator if none exists.
- *
- * The password is generated per installation rather than shared across every
- * deployment. It is written to a 0600 file and logged once, and the account is
- * flagged so the first login must change it. Nothing about it is exposed to
- * unauthenticated callers.
- */
 async function initializeDefaultUser() {
-  const { getAllUsers } = await import('./models/user.js');
-  const { hashPassword, comparePassword } = await import('./utils/auth.js');
-  const { query } = await import('./config/database.js');
-  const { randomBytes } = await import('crypto');
-  const { writeFileSync, chmodSync } = await import('fs');
-
   try {
-    const users = await getAllUsers();
-
-    if (users.length === 0) {
-      // base64url avoids shell- and copy-hostile characters while keeping ~128 bits
-      const password = randomBytes(18).toString('base64url');
-      const passwordHash = await hashPassword(password);
-      await query(
-        'INSERT INTO app_users (username, email, password_hash, is_admin, must_change_password) VALUES (?, ?, ?, ?, 1)',
-        ['admin', 'admin@localhost', passwordHash, true]
-      );
-
-      let wroteFile = true;
-      try {
-        writeFileSync(INITIAL_PASSWORD_FILE, `${password}\n`, { mode: 0o600 });
-        chmodSync(INITIAL_PASSWORD_FILE, 0o600);
-      } catch (err) {
-        wroteFile = false;
-        logger.warn(`Could not write ${INITIAL_PASSWORD_FILE}: ${err}`);
-      }
-
-      logger.warn('='.repeat(72));
-      logger.warn('First run — administrator account created');
-      logger.warn('  username: admin');
-      logger.warn(`  password: ${password}`);
-      if (wroteFile) logger.warn(`  also saved to: ${INITIAL_PASSWORD_FILE} (delete it once you have signed in)`);
-      logger.warn('You must change this password at first login.');
-      logger.warn('='.repeat(72));
-      return;
-    }
-
-    // Existing installations created before generated passwords: if an account
-    // still uses the old shared default, force a change at next login.
-    for (const user of users) {
-      if (user.must_change_password) continue;
-      if (await comparePassword('admin123', user.password_hash)) {
-        await query('UPDATE app_users SET must_change_password = 1 WHERE id = ?', [user.id]);
-        logger.warn(`Account '${user.username}' still uses the old default password — a change is now required at next login.`);
-      }
-    }
+    const { getAllUsers } = await import('./models/user.js');
+    const { hashPassword, comparePassword } = await import('./utils/auth.js');
+    const { query } = await import('./config/database.js');
+    const { ensureInitialAdmin } = await import('./services/initialAdmin.js');
+    await ensureInitialAdmin(INITIAL_PASSWORD_FILE, { getAllUsers, hashPassword, comparePassword, query });
   } catch (error) {
     logger.error('Failed to initialize default user:', error);
   }

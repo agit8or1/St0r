@@ -1,7 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Shield } from 'lucide-react';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resetSessionCheck } from '../hooks/useAuth';
 import { Logo } from '../components/Logo';
 import { PasswordChangeModal } from '../components/PasswordChangeModal';
 
@@ -55,6 +55,8 @@ export function Login() {
 
       // JWT lives in an HttpOnly cookie (auth_token) set by the server —
       // don't mirror it into localStorage where XSS could steal it.
+      // Before storing the user: a session check or a 401 from before this sign-in must not touch it.
+      resetSessionCheck();
       localStorage.setItem('user', JSON.stringify(data.user));
 
       // If logged in with default password, show password change modal

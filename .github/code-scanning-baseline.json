@@ -1,0 +1,4 @@
+{
+  "_comment": "CodeQL (javascript-typescript, security-extended) high-confidence findings that existed when the code-scanning gate was introduced in 3.2.154. They stay open in the Security tab and are triaged under roadmap SEC-12; the gate (.github/scripts/sarif-gate.mjs) fails only on findings not listed here. Entries are single findings (rule, file, CodeQL line fingerprint). Remove an entry when its finding is fixed or dismissed; never add one for a new finding (use code-scanning-exceptions.json with a reason instead).",
+  "findings": []
+}

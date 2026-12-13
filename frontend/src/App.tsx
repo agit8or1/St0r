@@ -1,36 +1,19 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense, type ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { TooltipsProvider } from './contexts/TooltipContext';
 import { useAuth } from './hooks/useAuth';
 import { Login } from './pages/Login';
-import { Dashboard } from './pages/Dashboard';
-import { Clients } from './pages/Clients';
-import { ClientDetail } from './pages/ClientDetail';
-import { FileBrowser } from './pages/FileBrowser';
-import { BareMetalRestore } from './pages/BareMetalRestore';
-import { ClientSettings } from './pages/ClientSettings';
-import { Activities } from './pages/Activities';
-import { Logs } from './pages/Logs';
-import { AuditLog } from './pages/AuditLog';
-import { Settings } from './pages/Settings';
-import { Customers } from './pages/Customers';
-import { Groups } from './pages/Groups';
-import { Alerts } from './pages/Alerts';
-import { Reports } from './pages/Reports';
-import { Users } from './pages/Users';
-import { About } from './pages/About';
-import { Documentation } from './pages/Documentation';
-import { Profile } from './pages/Profile';
-import ServerSettings from './pages/ServerSettings';
-import { Replication } from './pages/Replication';
-import { ReplicationTargetDetail } from './pages/ReplicationTargetDetail';
-import { Servers } from './pages/Servers';
-import { RecoveryVerification } from './pages/RecoveryVerification';
-import { RecoveryReport } from './pages/RecoveryReport';
+import {
+  Dashboard, Clients, ClientDetail, FileBrowser, BareMetalRestore, ClientSettings, Activities, Logs, AuditLog,
+  Settings, Customers, Groups, Alerts, Reports, Users, About, Documentation, Profile, ServerSettings,
+  Replication, ReplicationTargetDetail, Servers, RecoveryVerification, RecoveryReport,
+} from './routes/pages';
+import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import { Loading } from './components/Loading';
 import { UpdateNotification } from './components/UpdateNotification';
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
@@ -41,7 +24,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 /** Admin-only page: read-only, customer-scoped accounts are sent to the dashboard. */
-function AdminRoute({ children }: { children: React.ReactNode }) {
+function AdminRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, loading, user } = useAuth();
 
   if (loading) {
@@ -58,6 +41,16 @@ function AuthenticatedUpdateNotification() {
   return isAuthenticated ? <UpdateNotification /> : null;
 }
 
+/** Pages load on demand: a spinner while a page's chunk downloads, an error page if it cannot load. */
+function LazyPages({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  return (
+    <RouteErrorBoundary resetKey={location.pathname}>
+      <Suspense fallback={<Loading />}>{children}</Suspense>
+    </RouteErrorBoundary>
+  );
+}
+
 function App() {
   return (
     <ThemeProvider>
@@ -67,6 +60,7 @@ function App() {
           accepts them. Behaviour is unchanged — this app already ran with them on. */}
       <BrowserRouter>
         <AuthenticatedUpdateNotification />
+        <LazyPages>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route
@@ -270,6 +264,7 @@ function App() {
             }
           />
         </Routes>
+        </LazyPages>
       </BrowserRouter>
       </TooltipsProvider>
     </ThemeProvider>

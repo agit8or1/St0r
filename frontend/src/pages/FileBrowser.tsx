@@ -7,6 +7,8 @@ import {
   ChevronLeft, ChevronDown, RotateCcw, CheckSquare, Square,
   Archive, Clock, HardDrive, Calendar
 } from 'lucide-react';
+import { useIncrementalList } from '../hooks/useIncrementalList';
+import { ShowMoreRows } from '../components/ShowMoreRows';
 
 interface FileEntry {
   name: string;
@@ -51,6 +53,8 @@ export function FileBrowser() {
   const [selectedBackup, setSelectedBackup] = useState<Backup | null>(null);
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [currentPath, setCurrentPath] = useState('/');
+  // Very large folders render in steps as they are scrolled (useIncrementalList).
+  const fileRows = useIncrementalList(files, { resetKey: `${selectedBackup?.id ?? ''}:${currentPath}` });
   const [loadingFiles, setLoadingFiles] = useState(false);
   const [clientId, setClientId] = useState<string>('');
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
@@ -440,7 +444,7 @@ export function FileBrowser() {
               </div>
             ) : (
               <div className="divide-y divide-gray-100 dark:divide-gray-700/50 max-h-[600px] overflow-y-auto rounded-xl border border-gray-100 dark:border-gray-700">
-                {files.map((file, idx) => {
+                {fileRows.visible.map((file, idx) => {
                   const isSelected = selectedFiles.has(file.path);
                   const isDownloading = downloadingFolder === file.path;
                   return (
@@ -502,6 +506,7 @@ export function FileBrowser() {
                     </div>
                   );
                 })}
+                <ShowMoreRows hasMore={fileRows.hasMore} remaining={fileRows.remaining} onMore={fileRows.showMore} sentinelRef={fileRows.sentinelRef} />
               </div>
             )}
           </div>

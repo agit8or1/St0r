@@ -44,12 +44,9 @@ const sh = (cmd, cmdArgs, opts = {}) =>
   execFileSync(cmd, cmdArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts });
 const mysqlDemo = (sql) =>
   sh('mysql', ['-u', env.DB_USER, `-p${env.DB_PASSWORD}`, DB_NAME, '-e', sql], { stdio: ['ignore', 'pipe', 'ignore'] });
-// Seed SQL runs to hundreds of KB, past the argv limit — pipe it via a file.
+// Seed SQL runs to hundreds of KB, past the argv limit — piped to sqlite3's stdin (no shell, no temp file).
 const sqlite = (file, sql) => {
-  const tmp = `${file}.seed.sql`;
-  writeFileSync(tmp, sql);
-  try { return sh('bash', ['-c', `sqlite3 "${file}" < "${tmp}"`], { stdio: ['ignore', 'pipe', 'ignore'] }); }
-  finally { rmSync(tmp, { force: true }); }
+  return sh('sqlite3', [file], { input: sql, stdio: ['pipe', 'pipe', 'ignore'] });
 };
 const sqliteQuery = (file, sql) => sh('sqlite3', [file, sql], { stdio: ['ignore', 'pipe', 'ignore'] });
 

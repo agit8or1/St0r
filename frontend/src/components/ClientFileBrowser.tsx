@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { X, Folder, FolderOpen, ChevronRight, ChevronDown, Loader2, Plus, HardDrive, Archive, Home, CornerDownRight } from 'lucide-react';
 import { api } from '../services/api';
+import { useIncrementalList } from '../hooks/useIncrementalList';
+import { ShowMoreRows } from './ShowMoreRows';
 
 interface Props {
   clientId: string;
@@ -48,6 +50,7 @@ export function ClientFileBrowser({ clientId, onSelect, onClose, existingPaths }
   const [backupId, setBackupId] = useState<string | null>(null);
   const [backupTime, setBackupTime] = useState<number | null>(null);
   const [entries, setEntries] = useState<any[]>([]);
+  const entryRows = useIncrementalList(entries, { resetKey: pathParts.join('/') });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [archiveLoaded, setArchiveLoaded] = useState(false);
@@ -333,7 +336,7 @@ export function ClientFileBrowser({ clientId, onSelect, onClose, existingPaths }
               {!loading && !error && entries.length === 0 && (
                 <p className="text-center text-sm text-gray-400 py-8">No subdirectories found</p>
               )}
-              {!loading && !error && entries.map((entry, i) => (
+              {!loading && !error && entryRows.visible.map((entry, i) => (
                 <button
                   key={i}
                   onClick={() => browseArchive([...pathParts, entry.name], backupId)}
@@ -343,6 +346,9 @@ export function ClientFileBrowser({ clientId, onSelect, onClose, existingPaths }
                   <span className="text-sm font-mono text-gray-900 dark:text-gray-100 truncate">{entry.name}</span>
                 </button>
               ))}
+              {!loading && !error && (
+                <ShowMoreRows hasMore={entryRows.hasMore} remaining={entryRows.remaining} onMore={entryRows.showMore} sentinelRef={entryRows.sentinelRef} />
+              )}
             </div>
           </>
         )}

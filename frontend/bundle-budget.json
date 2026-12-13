@@ -1,0 +1,7 @@
+{
+  "_comment": "Checked by scripts/bundle-size.mjs (CI, after the build) and tests/performance.test.mjs (browser). Set in 3.2.154 at about 10% above the measured sizes: initial JS 99.1 KB gzip, dashboard load 118.4 KB gzip (before code splitting: 318 KB, one 1,288 KB chunk). Raise only with a reason in the commit; maxChunkBytes is Vite's own 500 kB warning size.",
+  "entryJsGzipBytes": 112640,
+  "initialJsGzipBytes": 133120,
+  "maxChunkBytes": 500000,
+  "pollingEndpoints": []
+}

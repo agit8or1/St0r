@@ -10,6 +10,7 @@ import { useAuth } from '../hooks/useAuth';
 import { formatBytes } from '../utils/format';
 import { fmtMs, fmtAge } from '../utils/recovery';
 import type { ClientRecoveryStatus, Drill, DrillRun, Canary, Hypervisor, BootConfig } from '../types/recovery';
+import { usePolling } from '../hooks/usePolling';
 
 type Tab = 'status' | 'drills' | 'runs' | 'canaries' | 'hypervisors';
 type Msg = { type: 'success' | 'error'; text: string } | null;
@@ -524,11 +525,7 @@ export function RecoveryVerification() {
 
   useEffect(() => { load(); }, [load]);
   // Refresh while something is running.
-  useEffect(() => {
-    if (!drills.some((d) => d.running)) return;
-    const t = setInterval(load, 5000);
-    return () => clearInterval(t);
-  }, [drills, load]);
+  usePolling(load, 5000, { enabled: drills.some((d) => d.running), immediate: false });
 
   const tabs: Array<[Tab, string]> = [['status', 'Status'], ['drills', 'Drills'], ['runs', 'Runs'], ['canaries', 'Canaries'], ...(isAdmin ? [['hypervisors', 'Boot hypervisors'] as [Tab, string]] : [])];
 

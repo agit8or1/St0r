@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   HardDrive,
@@ -7,14 +7,15 @@ import {
   CheckCircle,
   GitBranch,
 } from 'lucide-react';
-import { PieChart, Pie, Cell, Tooltip as ChartTooltip } from 'recharts';
 import { Layout } from '../components/Layout';
 import { Loading } from '../components/Loading';
 import { Tooltip } from '../components/Tooltip';
+import { PieChart } from '../components/PieChart';
 import { api } from '../services/api';
 import type { Client, Activity, ReplicationTargetStatus, SystemMetrics } from '../types';
 import { formatBytes, formatTimeAgo } from '../utils/format';
 import { useAuth } from '../hooks/useAuth';
+import { usePolling } from '../hooks/usePolling';
 
 function Gauge({ pct, label, sublabel, color }: { pct: number; label: string; sublabel: string; color: string }) {
   const r = 34;
@@ -51,21 +52,12 @@ export function Dashboard() {
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
   const [backupStats, setBackupStats] = useState<{ successful: number; failed: number; total: number; days: number } | null>(null);
 
-  useEffect(() => {
-    loadData();
-    const interval = setInterval(loadData, 30000);
-    return () => clearInterval(interval);
-  }, []);
+  // Refreshes every 30 s while the tab is visible; a hidden tab makes no requests (usePolling).
+  usePolling(() => loadData(), 30000);
 
   // Server metrics are administrator-only (SEC-7); other accounts don't request them.
   const isAdmin = !!user?.isAdmin;
-  useEffect(() => {
-    if (!isAdmin) return;
-    const load = () => { api.getSystemMetrics().then(setMetrics).catch(() => {}); };
-    load();
-    const interval = setInterval(load, 30000);
-    return () => clearInterval(interval);
-  }, [isAdmin]);
+  usePolling(() => { api.getSystemMetrics().then(setMetrics).catch(() => {}); }, 30000, { enabled: isAdmin });
 
   const loadData = async () => {
     // Load fast data first so the dashboard renders immediately
@@ -317,14 +309,10 @@ export function Dashboard() {
                     </div>
                   </div>
                 </div>
-                <PieChart width={110} height={110}>
-                  <Pie data={[{ name: 'Used', value: diskUsage.used }, { name: 'Free', value: diskUsage.available }]}
-                    cx="50%" cy="50%" innerRadius={30} outerRadius={50} dataKey="value" paddingAngle={3}>
-                    <Cell fill="#7c3aed" />
-                    <Cell fill="#c4b5fd" />
-                  </Pie>
-                  <ChartTooltip formatter={(v: any) => formatBytes(v)} contentStyle={{ backgroundColor: '#1f2937', border: 'none', borderRadius: '6px', color: '#fff', fontSize: '11px' }} />
-                </PieChart>
+                <PieChart size={110} outerRadius={50} innerRadius={30} paddingAngle={3} label="Backup storage used and free"
+                  data={[{ name: 'Used', value: diskUsage.used, color: '#7c3aed' }, { name: 'Free', value: diskUsage.available, color: '#c4b5fd' }]}
+                  formatValue={formatBytes}
+                  tooltipStyle={{ backgroundColor: '#1f2937', border: 'none', borderRadius: '6px', color: '#fff', fontSize: '11px' }} />
               </div>
             ) : (
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">No storage data available</p>
@@ -341,13 +329,7 @@ export function Dashboard() {
                 clipped at the card edge. Empty slices are left out, or they
                 draw a stray separator line. */}
             <div className="flex items-center justify-center gap-6 h-[160px]">
-              <PieChart width={130} height={130}>
-                <Pie data={statusData.filter(d => d.value > 0)} cx="50%" cy="50%"
-                  outerRadius={60} dataKey="value" stroke="none" isAnimationActive={false}>
-                  {statusData.filter(d => d.value > 0).map((entry) => <Cell key={entry.name} fill={entry.color} />)}
-                </Pie>
-                <ChartTooltip />
-              </PieChart>
+              <PieChart size={130} outerRadius={60} data={statusData} label="Endpoints online and offline" />
               <ul className="space-y-2 text-sm">
                 {statusData.map(entry => (
                   <li key={entry.name} className="flex items-center gap-2 text-gray-700 dark:text-gray-300">

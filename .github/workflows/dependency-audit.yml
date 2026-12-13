@@ -42,3 +42,30 @@ jobs:
       # failed. Both fail the job; neither is reported as clean.
       - name: Audit
         run: node .github/scripts/audit-gate.mjs "${{ matrix.project }}"
+
+      # package-lock.json matches package.json, and every package comes from the npm registry with a
+      # sha512 integrity hash.
+      - name: Verify lockfile
+        if: always()
+        run: |
+          node .github/scripts/lockfile-check.test.mjs
+          node .github/scripts/lockfile-check.mjs "${{ matrix.project }}"
+
+      # CycloneDX software bill of materials from the lockfile, kept as a build artifact.
+      - name: Software bill of materials
+        id: sbom
+        if: always()
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          name="sbom-${PROJECT//\//-}"
+          (cd "$PROJECT" && npm sbom --sbom-format cyclonedx --package-lock-only) > "$name.cdx.json"
+          node -e 'const b=require(process.argv[1]); if (b.bomFormat!=="CycloneDX"||!Array.isArray(b.components)||!b.components.length) { console.log("::error::empty or invalid SBOM"); process.exit(1); } console.log(b.components.length+" components")' "./$name.cdx.json"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the SBOM
+        if: always() && steps.sbom.outputs.name != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.sbom.outputs.name }}
+          path: ${{ steps.sbom.outputs.name }}.cdx.json

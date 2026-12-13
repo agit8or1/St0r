@@ -1,22 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, X, RefreshCw, AlertTriangle, AlertCircle, Loader2 } from 'lucide-react';
-
-interface VersionInfo {
-  version: string;
-  releaseDate: string;
-  changelog: string[];
-}
-
-// Generate or retrieve installation ID
-const getInstallId = () => {
-  let installId = localStorage.getItem('installId');
-  if (!installId) {
-    installId = `stor-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
-    localStorage.setItem('installId', installId);
-  }
-  return installId;
-};
+import { fetchCurrentVersion, type VersionInfo } from '../services/version';
 
 const compareVersions = (latest: string, current: string): boolean => {
   const latestParts = latest.split('.').map(Number);
@@ -44,15 +29,12 @@ export function UpdateNotification() {
   const [updating, setUpdating] = useState(false);
 
   // Returns true if the check succeeded (even if no update), false if it failed
-  const checkForUpdates = useCallback(async (): Promise<boolean> => {
+  const checkForUpdates = useCallback(async (fresh: boolean): Promise<boolean> => {
     try {
-      const installId = getInstallId();
+      // Fetch current version (shared with the sidebar; later checks ask the server again)
+      const currentInfo = await fetchCurrentVersion({ fresh });
+      if (!currentInfo) return false;
 
-      // Fetch current version
-      const currentResponse = await fetch(`/api/version?installId=${encodeURIComponent(installId)}`);
-      if (!currentResponse.ok) return false;
-
-      const currentInfo: VersionInfo = await currentResponse.json();
       setCurrentVersion(currentInfo.version);
 
       // Fetch latest available version
@@ -80,8 +62,10 @@ export function UpdateNotification() {
     let retryTimeout: ReturnType<typeof setTimeout> | null = null;
     let cancelled = false;
 
+    let checks = 0;
     const run = async () => {
-      const success = await checkForUpdates();
+      // The first check reuses the version the sidebar loads; later ones ask the server again.
+      const success = await checkForUpdates(checks++ > 0);
       if (!success && !cancelled) {
         // Retry in 2 minutes if the check failed (e.g. service was restarting)
         retryTimeout = setTimeout(run, 2 * 60 * 1000);

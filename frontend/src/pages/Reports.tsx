@@ -5,6 +5,7 @@ import { Tooltip } from '../components/Tooltip';
 import { FileText, Download, Calendar, TrendingUp, HardDrive, Clock, Filter } from 'lucide-react';
 import { api } from '../services/api';
 import type { Client } from '../types';
+import { escapeHtml as esc } from '../utils/escapeHtml';
 
 interface ReportData {
   totalClients: number;
@@ -194,7 +195,7 @@ export function Reports() {
         <body>
           <h1>UrBackup Backup Report</h1>
           <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
-          <p><strong>Date Range:</strong> ${dateRange.start} to ${dateRange.end}</p>
+          <p><strong>Date Range:</strong> ${esc(dateRange.start)} to ${esc(dateRange.end)}</p>
 
           <div class="summary">
             <div class="summary-card">
@@ -236,13 +237,13 @@ export function Reports() {
             </tr>
             ${clients.map(c => `
               <tr>
-                <td>${c.name}</td>
+                <td>${esc(c.name)}</td>
                 <td>${c.online ? 'Online' : 'Offline'}</td>
                 <td>${c.lastbackup ? new Date(c.lastbackup).toLocaleString() : 'Never'}</td>
                 <td>${c.file_ok ? 'OK' : 'Failed'}</td>
                 <td>${c.image_ok ? 'OK' : 'Failed'}</td>
-                <td>${c.ip || 'N/A'}</td>
-                <td>${c.uid || 'N/A'}</td>
+                <td>${esc(c.ip || 'N/A')}</td>
+                <td>${esc(c.uid || 'N/A')}</td>
               </tr>
             `).join('')}
           </table>

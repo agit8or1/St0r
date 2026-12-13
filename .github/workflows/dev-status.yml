@@ -77,6 +77,7 @@ jobs:
         run: |
           node scripts/dev-status.mjs || true
           git diff --stat
+          # shellcheck disable=SC2016  # the single-quoted node -e program uses JavaScript template strings
           node -e '
             const s = require("./docs/dev-status.json");
             const fmt = (p) => p + "%";

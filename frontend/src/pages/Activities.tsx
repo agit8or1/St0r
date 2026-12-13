@@ -23,6 +23,7 @@ import { Tooltip } from '../components/Tooltip';
 import { api } from '../services/api';
 import type { Activity } from '../types';
 import { formatBytes } from '../utils/format';
+import { usePolling } from '../hooks/usePolling';
 
 type StatusFilter = 'all' | 'running' | 'successful' | 'errors';
 type ActivityType = 'file' | 'image' | 'restore' | 'all';
@@ -49,17 +50,11 @@ export function Activities() {
   const [logDetail, setLogDetail] = useState<Record<number, { clientname: string; entries: { severity: number; time: number; message: string }[] }>>({});
   const [logDetailLoading, setLogDetailLoading] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadActivities();
-    loadClients();
-    if (autoRefresh) {
-      const interval = setInterval(() => {
-        loadActivities();
-        loadClients();
-      }, 3000);
-      return () => clearInterval(interval);
-    }
-  }, [autoRefresh]);
+  // Running jobs refresh every 3 s while auto-refresh is on and the tab is visible. The endpoint list
+  // (only used for the storage total) changes slowly: every 30 s, not with every job refresh.
+  useEffect(() => { loadActivities(); }, []);
+  usePolling(() => loadActivities(), 3000, { enabled: autoRefresh, immediate: false });
+  usePolling(() => loadClients(), 30000);
 
   const loadActivities = async () => {
     try {

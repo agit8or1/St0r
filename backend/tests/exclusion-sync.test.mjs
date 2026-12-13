@@ -75,3 +75,19 @@ test('a client that switched back to its own list is corrected', async () => {
   assert.equal(await sync.syncEndpointExclusions(svc, 5), true);
   assert.equal(svc.settings[5].value, '*.tmp;E:\\Scratch');
 });
+
+test('background syncs never overlap: saves during a sync fold into one follow-up run', async () => {
+  own.clear();
+  const svc = fakeService({ 9: { use: 1, value_group: SERVER } });
+  let active = 0, maxActive = 0, runs = 0;
+  const getGroups = svc.getGroups.bind(svc);
+  svc.getGroups = async () => {
+    runs++; active++; maxActive = Math.max(maxActive, active);
+    await new Promise((r) => setTimeout(r, 30));
+    try { return await getGroups(); } finally { active--; }
+  };
+  for (let i = 0; i < 5; i++) sync.syncAllExclusionsSoon(svc);
+  await sync.exclusionSyncIdle();
+  assert.equal(maxActive, 1);
+  assert.equal(runs, 2, 'the running sync plus one follow-up for the saves made meanwhile');
+});

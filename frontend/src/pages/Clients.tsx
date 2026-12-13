@@ -118,20 +118,18 @@ export function Clients() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [clientData, customerData] = await Promise.all([
+      // Customer assignments for all endpoints in one request (was one request per endpoint).
+      const [clientData, customerData, assignments] = await Promise.all([
         api.getClients(),
         api.getCustomers(),
+        api.getClientCustomers(1).catch(() => [] as CustomerClient[]),
       ]);
       setClients(clientData);
       setCustomers(customerData);
 
       const mappings = new Map<string, CustomerClient>();
-      await Promise.all(clientData.map(async (client) => {
-        try {
-          const mapping = await api.getClientCustomer(1, client.name);
-          if (mapping) mappings.set(client.name, mapping);
-        } catch {}
-      }));
+      // First assignment wins, as the per-endpoint lookup returned its first row.
+      for (const a of assignments) if (!mappings.has(a.client_name)) mappings.set(a.client_name, a);
       setClientCustomers(mappings);
     } catch (err: any) {
       console.error('Failed to load clients:', err);

@@ -1,15 +1,24 @@
-import { execFile, spawn } from 'child_process';
+import { execFile, spawn, type ChildProcess } from 'child_process';
 import { promisify } from 'util';
 import { readdir, stat, unlink, mkdir, writeFile, copyFile } from 'fs/promises';
 import { existsSync, createWriteStream } from 'fs';
-import { join } from 'path';
+import { pipeline } from 'stream/promises';
+import { join, resolve, sep } from 'path';
 import { tmpdir } from 'os';
 import { logger } from '../utils/logger.js';
+
+/** `name` resolved inside `dir`, or null when it would land anywhere else (separators, dot segments, absolute paths). */
+function inside(dir: string, name: string): string | null {
+  const base = resolve(dir);
+  const full = resolve(base, name);
+  return full.startsWith(base + sep) ? full : null;
+}
 
 const execFileAsync = promisify(execFile);
 
 export class DatabaseBackupService {
-  private backupDir = '/opt/urbackup-gui/backups';
+  // ST0R_DB_BACKUP_DIR exists so tests can use a throwaway directory.
+  private backupDir = process.env.ST0R_DB_BACKUP_DIR || '/opt/urbackup-gui/backups';
   private retentionDays = 30;
 
   constructor() {
@@ -80,21 +89,26 @@ export class DatabaseBackupService {
             { stdio: ['ignore', 'pipe', 'pipe'] }
           );
 
-          const out = createWriteStream(backupPath);
-          child.stdout.pipe(out);
+          // Wait for BOTH mysqldump to exit and the file to be fully flushed:
+          // resolving on the child's exit alone let stat/gzip run while the
+          // last chunks were still being written, producing a truncated dump.
+          const written = pipeline(child.stdout, createWriteStream(backupPath));
 
           const stderrChunks: Buffer[] = [];
           child.stderr.on('data', (chunk: Buffer) => stderrChunks.push(chunk));
 
-          child.on('error', reject);
-          child.on('close', (code) => {
-            if (code === 0) {
-              resolve();
-            } else {
-              const msg = Buffer.concat(stderrChunks).toString().trim();
-              reject(new Error(`mysqldump exited ${code}: ${msg}`));
-            }
+          const exited = new Promise<void>((res, rej) => {
+            child.on('error', rej);
+            child.on('close', (code) => {
+              if (code === 0) {
+                res();
+              } else {
+                const msg = Buffer.concat(stderrChunks).toString().trim();
+                rej(new Error(`mysqldump exited ${code}: ${msg}`));
+              }
+            });
           });
+          Promise.all([exited, written]).then(() => resolve(), reject);
         });
 
         logger.info(`Database backup created successfully: ${backupPath}`);
@@ -120,6 +134,8 @@ export class DatabaseBackupService {
         };
       } catch (execError: any) {
         logger.error('Backup command failed:', execError);
+        // A failed or partial dump must not be left behind looking like a backup.
+        await unlink(backupPath).catch(() => {});
         return {
           success: false,
           error: `Backup command failed: ${execError.message}`
@@ -217,7 +233,8 @@ export class DatabaseBackupService {
       if (!/^urbackup_gui_db_backup_[\d\-_]+\.sql\.gz$/.test(filename)) {
         return { success: false, error: 'Invalid backup filename' };
       }
-      const filePath = join(this.backupDir, filename);
+      const filePath = inside(this.backupDir, filename);
+      if (!filePath) return { success: false, error: 'Invalid backup filename' };
       await unlink(filePath);
       logger.info(`Backup deleted: ${filename}`);
       return { success: true };
@@ -232,8 +249,8 @@ export class DatabaseBackupService {
    */
   getBackupPath(filename: string): string | null {
     if (!/^urbackup_gui_db_backup_[\d\-_]+\.sql\.gz$/.test(filename)) return null;
-    const filePath = join(this.backupDir, filename);
-    return existsSync(filePath) ? filePath : null;
+    const filePath = inside(this.backupDir, filename);
+    return filePath && existsSync(filePath) ? filePath : null;
   }
 
   /**
@@ -256,17 +273,24 @@ export class DatabaseBackupService {
           );
 
           gunzip.stdout.pipe(mysql.stdin);
+          // mysql may exit before reading everything; don't crash on EPIPE.
+          mysql.stdin.on('error', () => {});
 
           const errChunks: Buffer[] = [];
           mysql.stderr.on('data', (c: Buffer) => errChunks.push(c));
           gunzip.stderr.on('data', (c: Buffer) => errChunks.push(c));
 
-          gunzip.on('error', reject);
-          mysql.on('error', reject);
-          mysql.on('close', (code) => {
-            if (code === 0) resolve();
-            else reject(new Error(`mysql restore exited ${code}: ${Buffer.concat(errChunks).toString().trim()}`));
+          // A corrupt or truncated archive makes gunzip fail part-way while mysql
+          // happily applies the SQL it did get and exits 0. Only mysql's exit
+          // code used to count, so that was reported as a successful restore.
+          const exitOf = (p: ChildProcess, name: string) => new Promise<void>((res, rej) => {
+            p.on('error', rej);
+            p.on('close', (code) => {
+              if (code === 0) res();
+              else rej(new Error(`${name} exited ${code}: ${Buffer.concat(errChunks).toString().trim()}`));
+            });
           });
+          Promise.all([exitOf(gunzip, 'gunzip'), exitOf(mysql, 'mysql restore')]).then(() => resolve(), reject);
         });
 
         logger.info(`Database restored from: ${sourcePath}`);
@@ -284,6 +308,20 @@ export class DatabaseBackupService {
    * Accept an uploaded file (already saved to uploadPath), validate, move to backupDir, restore
    */
   async restoreFromUpload(uploadPath: string, originalName: string): Promise<{ success: boolean; savedAs?: string; error?: string }> {
+    // The upload (up to 100 MB in the temp directory) and its gzipped copy are
+    // removed on every path; a rejected name or a failing step used to leave them.
+    // Uploads are saved by multer in the temporary directory; anything else is not an upload of ours.
+    const upload = inside(tmpdir(), uploadPath);
+    if (!upload) return { success: false, error: 'Invalid upload' };
+    try {
+      return await this.restoreFromUploadInner(upload, originalName);
+    } finally {
+      await unlink(upload).catch(() => {});
+      await unlink(`${upload}.gz`).catch(() => {});
+    }
+  }
+
+  private async restoreFromUploadInner(uploadPath: string, originalName: string): Promise<{ success: boolean; savedAs?: string; error?: string }> {
     try {
       // Accept .sql.gz or .sql files
       const isGz = originalName.endsWith('.sql.gz') || originalName.endsWith('.gz');
@@ -299,10 +337,13 @@ export class DatabaseBackupService {
         const gzPath = `${uploadPath}.gz`;
         await new Promise<void>((resolve, reject) => {
           const gz = spawn('gzip', ['-c', uploadPath], { stdio: ['ignore', 'pipe', 'pipe'] });
-          const out = createWriteStream(gzPath);
-          gz.stdout.pipe(out);
-          gz.on('error', reject);
-          gz.on('close', (code) => code === 0 ? resolve() : reject(new Error(`gzip failed: ${code}`)));
+          // Restore reads gzPath next, so it must be completely flushed first.
+          const written = pipeline(gz.stdout, createWriteStream(gzPath));
+          const exited = new Promise<void>((res, rej) => {
+            gz.on('error', rej);
+            gz.on('close', (code) => code === 0 ? res() : rej(new Error(`gzip failed: ${code}`)));
+          });
+          Promise.all([exited, written]).then(() => resolve(), reject);
         });
         await unlink(uploadPath).catch(() => {});
         restorePath = gzPath;

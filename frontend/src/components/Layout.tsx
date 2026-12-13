@@ -26,6 +26,8 @@ import { Logo } from './Logo';
 import { Tooltip } from './Tooltip';
 import { HelpUsGrowButton } from './HelpUsGrowButton';
 import { TransportSecurityBanner } from './TransportSecurityBanner';
+import { fetchCurrentVersion } from '../services/version';
+import { preloadRoute } from '../routes/pages';
 
 interface LayoutProps {
   children: ReactNode;
@@ -40,8 +42,7 @@ export function Layout({ children }: LayoutProps) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/version')
-      .then((r) => (r.ok ? r.json() : null))
+    fetchCurrentVersion()
       .then((d) => {
         if (!cancelled && typeof d?.version === 'string') setVersion(d.version);
       })
@@ -115,6 +116,8 @@ export function Layout({ children }: LayoutProps) {
                 <Tooltip key={item.path} text={item.tip} position="right" className="w-full">
                   <Link
                     to={item.path}
+                    onMouseEnter={() => preloadRoute(item.path)}
+                    onFocus={() => preloadRoute(item.path)}
                     className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                       isActive
                         ? 'bg-primary-50 text-primary-700 dark:bg-primary-900 dark:text-primary-300'

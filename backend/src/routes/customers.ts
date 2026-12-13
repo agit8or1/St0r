@@ -278,6 +278,27 @@ router.delete('/:customerId/clients/:clientId', authenticate, requireAdmin, asyn
 });
 
 // Get client's customer assignment
+// Customer assignment of every endpoint on a server, in one query. The Endpoints page used to ask
+// /by-client/:serverId/:clientName once per endpoint (one request and one query each).
+// Customer-scoped accounts only get the endpoints they can see.
+router.get('/by-client/:serverId', authenticate, async (req, res) => {
+  try {
+    const scope = await scopeOf(req);
+    const [rows] = await pool.query(
+      `SELECT cc.*, c.name as customer_name, c.company as customer_company
+       FROM customer_clients cc
+       JOIN customers c ON cc.customer_id = c.id
+       WHERE cc.server_id = ? AND c.is_active = 1
+       ORDER BY cc.id`,
+      [req.params.serverId]
+    );
+    res.json((rows as any[]).filter((r) => isClientVisible(scope, r.client_name)));
+  } catch (error) {
+    logger.error('Failed to get client customers:', error);
+    res.status(500).json({ error: 'Failed to get client customers' });
+  }
+});
+
 router.get('/by-client/:serverId/:clientName', authenticate, async (req, res) => {
   try {
     const scope = await scopeOf(req);

@@ -96,7 +96,7 @@ The installer will:
    install falls back to the self-signed certificate rather than staying on plain HTTP.
 
 Then open `https://YOUR_SERVER_IP` (or `https://` your domain) and sign in as `admin`. The installer prints the generated password when
-it finishes; it is also in `/opt/urbackup-gui/initial-admin-password.txt` and the service log. You must
+it finishes; it is also in `/opt/urbackup-gui/initial-admin-password.txt` (mode 0600, never in the service log). You must
 change it at first login. See [First login](../README.md#first-login).
 
 ---

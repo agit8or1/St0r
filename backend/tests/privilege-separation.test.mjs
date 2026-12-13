@@ -190,9 +190,11 @@ const lock = JSON.parse(readFileSync(join(repo, 'backend/package-lock.json'), 'u
 const sqliteVersion = lock.packages['node_modules/sqlite3'].version;
 const sums = readFileSync(join(repo, 'setup/sqlite3-prebuilt.sha256'), 'utf-8');
 
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 test('a pinned sqlite3 binary exists for the locked sqlite3 version', () => {
   for (const plat of ['linux-x64', 'linux-arm64', 'linuxmusl-x64', 'linuxmusl-arm64']) {
-    assert.match(sums, new RegExp(`^[0-9a-f]{64}  sqlite3-v${sqliteVersion.replace(/\./g, '\\.')}-napi-v6-${plat}\\.tar\\.gz$`, 'm'), plat);
+    assert.match(sums, new RegExp(`^[0-9a-f]{64}  sqlite3-v${escapeRegExp(sqliteVersion)}-napi-v6-${plat}\\.tar\\.gz$`, 'm'), plat);
   }
 });
 

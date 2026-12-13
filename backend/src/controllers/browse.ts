@@ -6,6 +6,7 @@ import { UrBackupDbService } from '../services/urbackupDb.js';
 import { realpathSync } from 'fs';
 import { userInfo } from 'os';
 import { openUrBackupSettingsDbReadOnly } from '../config/urbackupDb.js';
+import { streamToResponse } from '../utils/streamResponse.js';
 import { audit } from '../utils/audit.js';
 import { isWithin } from '../utils/safePath.js';
 import { walkFilesWithin, WalkSkip } from '../utils/safeWalk.js';
@@ -422,15 +423,14 @@ export async function downloadFile(req: AuthRequest, res: Response): Promise<voi
       return;
     }
     // At most the size that was sent as Content-Length.
+    // streamToResponse closes the handle when the client disconnects; with
+    // pipe() an aborted download kept its descriptor open until GC.
     const readStream = handle.createReadStream({ start: 0, end: stats.size - 1 });
-    readStream.pipe(res);
-
-    readStream.on('error', (error) => {
+    try {
+      await streamToResponse(readStream, res);
+    } catch (error) {
       logger.error('Error streaming file:', error);
-      if (!res.headersSent) {
-        res.status(500).json({ error: 'Failed to download file' });
-      }
-    });
+    }
   } catch (error) {
     if (sendStorageError(error, res)) return;
     logger.error('Failed to download file:', error);
