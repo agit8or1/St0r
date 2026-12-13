@@ -1,0 +1,550 @@
+{
+  "_comment": "CodeQL (javascript-typescript, security-extended) high-confidence findings that existed when the code-scanning gate was introduced in 3.2.154. They stay open in the Security tab and are triaged under roadmap SEC-12; the gate (.github/scripts/sarif-gate.mjs) fails only on findings not listed here. Entries are single findings (rule, file, CodeQL line fingerprint). Remove an entry when its finding is fixed or dismissed; never add one for a new finding (use code-scanning-exceptions.json with a reason instead).",
+  "findings": [
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientInstaller.ts",
+      "fingerprint": "46338507711d7128:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientInstaller.ts",
+      "fingerprint": "7becfb65a74700e4:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientInstaller.ts",
+      "fingerprint": "7e861b9e0e44875f:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientSettings.ts",
+      "fingerprint": "261f65acb5adc1c:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientSettings.ts",
+      "fingerprint": "83b0848b60412993:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientSettings.ts",
+      "fingerprint": "dfca2c84ec65a9db:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/diskGuard.ts",
+      "fingerprint": "d7fcaa388b4bd356:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "1ab5b2ffe40ebe5c:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "2944cf7fa8827492:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "8aac96b6e56a9dce:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "979359ed9a17e874:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "a8464acf08121063:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "b7ba5104ad7c09e9:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "b97de918b0b4d783:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/recovery.ts",
+      "fingerprint": "558ab4697852f5b1:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/serverSettings.ts",
+      "fingerprint": "a96867e63e91677e:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/serverSettings.ts",
+      "fingerprint": "b1641d08f9dd802:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/settings.ts",
+      "fingerprint": "483a6b17ab4045dd:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "39d9f73c0bb06450:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "4254b1c411328fe6:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "45ab85e39b819b62:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "7731b13ebe88afdf:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "98fac96e5fa6bffd:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "9d959a57c35a1fc5:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "a739ada8f3ec624c:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "bf858450cfcd1966:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "d493e592ecefc88f:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "f3f294dee931009b:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "f99c2ba93d3fac7b:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/routes/alerts.ts",
+      "fingerprint": "5c0f5a485f23869f:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/routes/customers.ts",
+      "fingerprint": "b90a37bc15dbc17a:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/routes/customers.ts",
+      "fingerprint": "c66c838ed32040d2:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/server.ts",
+      "fingerprint": "71cf3fcc6537958d:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/server.ts",
+      "fingerprint": "8a49580a53e7af2c:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/server.ts",
+      "fingerprint": "bcbb775c221b9d33:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/alertRules.ts",
+      "fingerprint": "16d85a5f493efb53:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/alertRules.ts",
+      "fingerprint": "7547a0c0d6d5aeb5:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/diskGuard.ts",
+      "fingerprint": "21ecba16c5e062bd:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/diskGuard.ts",
+      "fingerprint": "8e6125dcf75b5177:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/endpointState.ts",
+      "fingerprint": "1fdd0f5f90e2f2d:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/endpointState.ts",
+      "fingerprint": "edac8d75d0fb689c:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/exclusionSync.ts",
+      "fingerprint": "106d068cf647fc09:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/exclusionSync.ts",
+      "fingerprint": "1453f2f9d41f7d66:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/exclusionSync.ts",
+      "fingerprint": "78f11d4794e35dc5:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/exclusionSync.ts",
+      "fingerprint": "e6082efcae8b3339:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/replicationTrigger.ts",
+      "fingerprint": "ece7372f876468cb:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/storageCalculator.ts",
+      "fingerprint": "7a0f64de9a266dae:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "1a2b90b4b0df5f99:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "1c1e12fba74c4d5f:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "23f596c1d7089ace:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "2500e63d97494fd5:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "2e42374ffd3a26e6:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "2f2de4acfc8f3a3e:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "3b23c24a3c27d314:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "4cbe69d0b0d00dc3:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "4cde374b7e2168b2:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "508260eaa142b357:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "5bd22f7a20f609a0:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "650b112d1a2b6e51:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "68daeb32bd94148c:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "71e691de8a62944e:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "78894aaf029d8605:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "977b1c05912246e6:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "9d58077704c53f1d:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "a3e9e81e78cdf149:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "a68315bcf5a75353:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "a95fdc6eafd72b07:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "ac84c5b4bbf5bbee:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "ae73625db74085e5:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "c243cbda4bb4f055:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "c2989ae4424637d3:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "c8508a00d1a3439a:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "df9c788ec01e063d:1"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "dfa316c57a84dfba:1"
+    },
+    {
+      "ruleId": "js/disabling-certificate-validation",
+      "file": "backend/src/services/agentClient.ts",
+      "fingerprint": "fe60564d9e0d1df5:1"
+    },
+    {
+      "ruleId": "js/disabling-certificate-validation",
+      "file": "backend/src/services/certificateMonitor.ts",
+      "fingerprint": "909409a237262f65:1"
+    },
+    {
+      "ruleId": "js/disabling-certificate-validation",
+      "file": "backend/src/services/drills/proxmox.ts",
+      "fingerprint": "af2d883b39ad1d32:1"
+    },
+    {
+      "ruleId": "js/incomplete-sanitization",
+      "file": ".github/scripts/audit-gate.mjs",
+      "fingerprint": "61ca63b4fde9d28a:1"
+    },
+    {
+      "ruleId": "js/incomplete-sanitization",
+      "file": "backend/tests/privilege-separation.test.mjs",
+      "fingerprint": "d4524dab69cefdd4:1"
+    },
+    {
+      "ruleId": "js/incomplete-sanitization",
+      "file": "scripts/dev-status.mjs",
+      "fingerprint": "111af1567d0dfdcb:1"
+    },
+    {
+      "ruleId": "js/insufficient-password-hash",
+      "file": "agent/src/index.ts",
+      "fingerprint": "52925021f3404eaf:1"
+    },
+    {
+      "ruleId": "js/insufficient-password-hash",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "3c9a21dad0597c5b:1"
+    },
+    {
+      "ruleId": "js/insufficient-password-hash",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "9890fcab0e2dc97d:1"
+    },
+    {
+      "ruleId": "js/insufficient-password-hash",
+      "file": "backend/src/utils/auth.ts",
+      "fingerprint": "66e53fb400f54cda:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "agent/src/index.ts",
+      "fingerprint": "21adab34c961b366:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "agent/src/index.ts",
+      "fingerprint": "24e8965165acd2b4:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "agent/src/index.ts",
+      "fingerprint": "36f86f8922a5ffa9:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "agent/src/index.ts",
+      "fingerprint": "7a25d702aee18c8f:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "agent/src/index.ts",
+      "fingerprint": "a1e08dd8dfe9f02b:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "agent/src/index.ts",
+      "fingerprint": "b39dc4a2a3cf04e:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "agent/src/index.ts",
+      "fingerprint": "bcd093434e62f0b8:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "agent/src/index.ts",
+      "fingerprint": "d9be2b20dd9783d1:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "agent/src/index.ts",
+      "fingerprint": "fdeae323f19e545a:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "backend/src/server.ts",
+      "fingerprint": "adb2d4486882ef99:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "backend/src/server.ts",
+      "fingerprint": "c036b00eff983274:1"
+    },
+    {
+      "ruleId": "js/missing-rate-limiting",
+      "file": "backend/tests/precompressed-assets.test.mjs",
+      "fingerprint": "48ba8c6ef25676f0:1"
+    },
+    {
+      "ruleId": "js/missing-token-validation",
+      "file": "backend/src/server.ts",
+      "fingerprint": "c25534b201c0c5fa:1"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/controllers/databaseBackup.ts",
+      "fingerprint": "92205bd9c726db7b:1"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "61284b0571a26bed:1"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "73fb8a160dd66ef1:1"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "7fb0e8f97b45edc5:1"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "8f1bd68968a27a0a:1"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "c04e309672adfcd9:1"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "c1fe8ae9f9fc589c:1"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "ccfe64149588a0c:1"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "d102aa4ff2398d0e:1"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "de5e6977f2e3d596:1"
+    },
+    {
+      "ruleId": "js/request-forgery",
+      "file": "backend/tests/fixtures/fake-pve.mjs",
+      "fingerprint": "29395305a2cf5772:1"
+    },
+    {
+      "ruleId": "js/xss-through-dom",
+      "file": "frontend/src/pages/Reports.tsx",
+      "fingerprint": "5a9aa29b3549cce6:1"
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+name: Security checks
+
+# Code scanning and supply-chain checks. Each job fails on new high-confidence findings
+# (.github/scripts/sarif-gate.mjs) and reports them in the job summary; CodeQL and Gitleaks results
+# are also uploaded to the repository's Security tab.
+#   - CodeQL: JavaScript/TypeScript (security-extended queries) and the workflows themselves.
+#     Findings that predate the gate are listed one by one in .github/code-scanning-baseline.json
+#     (roadmap SEC-12); anything new fails.
+#   - Gitleaks: the commits being pushed or proposed (all history on the weekly run), with secrets
+#     redacted from every log and report. Reviewed findings go in .gitleaksignore, one per line.
+#   - Dependency review: a pull request may not add a dependency with a high or critical advisory.
+#   - actionlint (with shellcheck): workflow syntax, expressions and inline scripts.
+# The npm audits, lockfile verification and SBOMs are in dependency-audit.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:${{ matrix.language }}
+          output: sarif-results
+
+      - name: Fail on new high-confidence findings
+        env:
+          BASELINE: ${{ matrix.language == 'javascript-typescript' && '--baseline .github/code-scanning-baseline.json' || '' }}
+        run: |
+          # shellcheck disable=SC2086  # BASELINE is empty or two words
+          node .github/scripts/sarif-gate.mjs $BASELINE sarif-results
+
+  gitleaks:
+    name: Gitleaks (redacted)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # The release binary, checked against a pinned SHA-256 (no third-party action).
+      - name: Install Gitleaks
+        run: |
+          curl -fsSL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar xzf gitleaks.tgz gitleaks
+          ./gitleaks version
+
+      - name: Scan
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          # Pull requests: the proposed commits. Pushes: the pushed commits. Weekly and manual runs: all history.
+          if [ "$EVENT" = "pull_request" ]; then
+            range="$PR_BASE..$PR_HEAD"
+          elif [ "$EVENT" = "push" ] && [ -n "$PUSH_BEFORE" ] && [[ ! "$PUSH_BEFORE" =~ ^0+$ ]]; then
+            range="$PUSH_BEFORE..$SHA"
+          else
+            range="--all"
+          fi
+          echo "Scanning: $range"
+          # --redact: no secret value appears in the log, the report or the Security tab.
+          ./gitleaks git --redact --no-banner --log-opts="$range" \
+            --report-format sarif --report-path gitleaks.sarif --exit-code 0 .
+
+      - name: Upload to code scanning
+        if: always() && hashFiles('gitleaks.sarif') != ''
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: gitleaks.sarif
+          category: gitleaks
+
+      - name: Fail on findings
+        run: node .github/scripts/sarif-gate.mjs gitleaks.sarif
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # shellcheck ships with the runner image; actionlint runs it on every `run:` script.
+      - name: Install actionlint
+        run: |
+          curl -fsSL -o actionlint.tgz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  actionlint.tgz" | sha256sum -c -
+          tar xzf actionlint.tgz actionlint
+
+      - name: Lint workflows
+        run: |
+          shellcheck --version | head -2
+          ./actionlint -color

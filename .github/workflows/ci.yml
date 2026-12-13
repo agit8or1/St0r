@@ -49,11 +49,19 @@ jobs:
           npm ci --include=dev --no-audit --no-fund
           npm run build
 
-      # Errors fail the build; there are currently no warnings.
+      # Initial JavaScript within frontend/bundle-budget.json, no chunk over Vite's 500 kB warning size,
+      # precompressed copies present. Writes the sizes of every chunk to the job summary.
+      - name: Bundle size
+        run: node frontend/scripts/bundle-size.mjs
+
+      # Errors fail the build; there are currently no warnings. The agent and the repository scripts are
+      # linted with the backend's configuration (the agent ships no lint dependencies to remote servers).
       - name: Lint
         run: |
           (cd backend && npm run lint)
           (cd frontend && npm run lint)
+          (cd agent && ../backend/node_modules/.bin/eslint --config ../backend/eslint.config.js .)
+          backend/node_modules/.bin/eslint --config backend/eslint.config.js scripts/*.mjs .github/scripts/*.mjs
 
       # Disposable infrastructure for the tests: sgdisk and qemu-img build and cross-check disk
       # images, sshd plays the offsite standby, nginx checks the installer's HTTPS site, MariaDB
@@ -82,9 +90,18 @@ jobs:
         run: |
           shopt -s nullglob
           status=0
+          # Node's built-in coverage, one lcov file per test file (merged in the next step).
+          # covnode <include glob> <lcov file> <node arguments...>
+          covnode() {
+            local include="$1" out="$2"; shift 2
+            node --experimental-test-coverage "--test-coverage-include=$include" \
+              --test-reporter=spec --test-reporter-destination=stdout \
+              --test-reporter=lcov "--test-reporter-destination=$out" "$@"
+          }
+          mkdir -p coverage/backend coverage/scripts
           for f in backend/tests/*.test.mjs; do
             echo "::group::$f"
-            (cd backend && node --experimental-test-module-mocks "${f#backend/}") || status=1
+            (cd backend && covnode 'dist/**' "../coverage/backend/$(basename "$f").info" --experimental-test-module-mocks "${f#backend/}") || status=1
             echo "::endgroup::"
           done
           for f in agent/tests/*.test.mjs; do
@@ -101,7 +118,24 @@ jobs:
           # valid and current; scripts/dev-status.test.mjs checks both.
           for f in scripts/*.test.mjs .github/scripts/*.test.mjs; do
             echo "::group::$f"
-            node "$f" || status=1
+            covnode '{scripts,.github/scripts}/*.mjs' "coverage/scripts/$(basename "$f").info" "$f" || status=1
             echo "::endgroup::"
           done
           exit $status
+
+      # Reporting only: line, function and branch coverage per project in the job summary, merged lcov
+      # files as an artifact.
+      - name: Coverage report
+        if: always()
+        run: |
+          node .github/scripts/coverage-summary.mjs \
+            backend=coverage/backend,backend,backend/dist \
+            scripts=coverage/scripts,.
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage/*/merged.lcov
+          if-no-files-found: ignore

@@ -56,3 +56,4 @@ initial-admin-password.txt
 scripts/demo/node_modules/
 scripts/demo/.auth/
 dist-release/
+coverage/

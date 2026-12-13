@@ -61,3 +61,13 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Demo fixtures and screenshot tooling (not part of the application build).
+  - package-ecosystem: npm
+    directory: /scripts/demo
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      demo:
+        patterns: ["*"]

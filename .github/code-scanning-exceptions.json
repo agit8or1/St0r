@@ -1,0 +1,4 @@
+{
+  "_comment": "High-confidence code-scanning findings accepted by .github/scripts/sarif-gate.mjs. One entry per finding: exact ruleId and file, a reason and an expiry (YYYY-MM-DD). Gitleaks findings are accepted in .gitleaksignore instead.",
+  "exceptions": []
+}
