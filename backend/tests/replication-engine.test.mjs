@@ -1,6 +1,6 @@
 // npm run build && node --experimental-test-module-mocks tests/replication-engine.test.mjs
-// Replication run bookkeeping, with a mocked database and a fake rsync on PATH
-// (no SSH, nothing leaves the machine):
+// Replication run bookkeeping, with a mocked database and a fake rsync and ssh on PATH
+// (nothing leaves the machine):
 //  - a run whose record cannot be created releases the target's lock
 //  - rsync progress is written at most every PROGRESS_WRITE_INTERVAL_MS, not
 //    once per output chunk
@@ -32,6 +32,9 @@ const t = setInterval(() => {
 }, 2);
 `);
 await chmod(join(root, 'rsync'), 0o755);
+// Fake ssh: the engine creates the remote directory before rsync; succeed without connecting.
+await writeFile(join(root, 'ssh'), `#!${process.execPath}\nprocess.exit(0);\n`);
+await chmod(join(root, 'ssh'), 0o755);
 process.env.PATH = `${root}:${process.env.PATH}`;
 
 const { replicationEngine, PROGRESS_WRITE_INTERVAL_MS } = await import('../dist/services/replicationEngine.js');
