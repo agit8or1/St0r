@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Play, Settings2, CheckCircle, AlertCircle, Clock,
@@ -10,6 +10,7 @@ import { ReplicationTargetModal } from '../components/ReplicationTargetModal';
 import { api } from '../services/api';
 import type { ReplicationTarget, ReplicationRun } from '../types';
 import { formatBytes } from '../utils/format';
+import { usePolling } from '../hooks/usePolling';
 
 function StatusBadge({ status }: { status: string }) {
   const cfg: Record<string, { cls: string; icon: React.JSX.Element }> = {
@@ -73,11 +74,7 @@ export function ReplicationTargetDetail() {
     }
   }, [id]);
 
-  useEffect(() => {
-    loadData();
-    const interval = setInterval(loadData, 10000);
-    return () => clearInterval(interval);
-  }, [loadData]);
+  usePolling(loadData, 10000);
 
   const handleRunNow = async () => {
     if (!id) return;

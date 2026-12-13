@@ -9,7 +9,8 @@ export default tseslint.config(
   {
     languageOptions: { globals: globals.node },
     rules: {
-      // tsconfig has noImplicitAny off and the code uses `any` deliberately (e.g. catch (e: any)).
+      // `any` is used deliberately where a value really is untyped (e.g. catch (e: any)); implicit any is a
+      // compile error (tsconfig noImplicitAny).
       '@typescript-eslint/no-explicit-any': 'off',
       // Best-effort cleanup (kill, unlink, pool.end) ignores its errors on purpose.
       'no-empty': ['error', { allowEmptyCatch: true }],

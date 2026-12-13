@@ -8,7 +8,7 @@ import { testConnection } from './config/database.js';
 import { logger } from './utils/logger.js';
 import { requireWriteAccess } from './middleware/auth.js';
 import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
+import { dirname, resolve, sep } from 'path';
 
 // Import routes
 import authRoutes from './routes/auth.js';
@@ -41,6 +41,7 @@ import recoveryRoutes from './routes/recovery.js';
 import alertsRoutes from './routes/alerts.js';
 import { serveArtifact } from './services/drills/artifacts.js';
 import { serveInstallScript, serveAgentPackage, agentRegister } from './controllers/servers.js';
+import { precompressedAssets } from './utils/precompressed.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -190,15 +191,28 @@ app.use('/api/servers', serversRoutes);
 // Serve frontend static files in production
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const frontendDist = resolve(__dirname, '../../frontend/dist');
+// Compressed copies of the JS/CSS bundles, written at build time, for browsers that accept them.
+app.use('/assets', precompressedAssets(resolve(frontendDist, 'assets')));
 // Hashed assets (JS/CSS) get long-lived cache; index.html must never be cached
 // so browsers always fetch the latest version with correct asset hashes.
 app.use(express.static(frontendDist, {
   setHeaders(res, filePath) {
     if (filePath.endsWith('index.html')) {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    } else if (filePath.startsWith(resolve(frontendDist, 'assets') + sep)) {
+      // File names carry a content hash, so a cached copy never goes stale; without this every
+      // page load revalidated every chunk.
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     }
   }
 }));
+
+// A hashed asset that does not exist (a tab still running the previous release asks for a chunk the
+// update replaced) is a 404, not the SPA's index.html: the frontend then offers a reload instead of
+// failing to parse HTML as JavaScript.
+app.use('/assets', (_req, res) => {
+  res.status(404).end();
+});
 
 // Unmatched API paths must 404 as JSON. Without this they fall through to the
 // SPA fallback below and return index.html with a 200, so the frontend parses

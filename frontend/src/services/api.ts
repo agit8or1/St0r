@@ -418,6 +418,12 @@ class ApiService {
     await this.api.delete(`/customers/${customerId}/clients/${clientId}`);
   }
 
+  /** Customer assignments of every endpoint on a server (only those the account can see). */
+  async getClientCustomers(serverId: number): Promise<CustomerClient[]> {
+    const response = await this.api.get<CustomerClient[]>(`/customers/by-client/${serverId}`);
+    return response.data;
+  }
+
   async getClientCustomer(serverId: number, clientName: string): Promise<CustomerClient | null> {
     const response = await this.api.get<CustomerClient | null>(`/customers/by-client/${serverId}/${clientName}`);
     return response.data;

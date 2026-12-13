@@ -14,6 +14,7 @@ import type {
   ReplicationEvent, ReplicationAlertChannel, ReplicationTargetStatus
 } from '../types';
 import { formatBytes } from '../utils/format';
+import { usePolling } from '../hooks/usePolling';
 
 type Tab = 'overview' | 'targets' | 'settings' | 'alerts';
 
@@ -162,12 +163,10 @@ export function Replication() {
   }, []);
 
   useEffect(() => {
-    loadData();
     loadSettings();
     loadChannels();
-    const interval = setInterval(loadData, 10000);
-    return () => clearInterval(interval);
-  }, [loadData, loadSettings, loadChannels]);
+  }, [loadSettings, loadChannels]);
+  usePolling(loadData, 10000);
 
   const showMsg = (type: 'success' | 'error', text: string) => {
     setActionMessage({ type, text });

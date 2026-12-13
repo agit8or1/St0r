@@ -58,5 +58,18 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        // Pages are loaded on demand (src/routes/pages.ts). Without groups the bundler would also cut every
+        // shared icon into its own few-hundred-byte file, dozens of extra requests per page. React and the
+        // router change rarely, so they get a chunk of their own that stays cached across St0r releases.
+        codeSplitting: {
+          groups: [
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|cookie|set-cookie-parser)[\\/]/, priority: 20 },
+            { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 10 },
+          ],
+        },
+      },
+    },
   },
 });

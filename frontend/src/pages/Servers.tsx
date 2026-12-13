@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Layout } from '../components/Layout';
+import { usePolling } from '../hooks/usePolling';
 import { useAuth } from '../hooks/useAuth';
 import {
   Server, Plus, Wifi, WifiOff, RefreshCw, Trash2, Edit3, Terminal,
@@ -517,11 +518,7 @@ function ServerCard({ server, onEdit, onDelete, onRefresh }: ServerCardProps) {
     }
   }, [server.id]);
 
-  useEffect(() => {
-    fetchMetrics();
-    const t = setInterval(fetchMetrics, 30000);
-    return () => clearInterval(t);
-  }, [fetchMetrics]);
+  usePolling(fetchMetrics, 30000);
 
   const checkOsUpdates = async () => {
     try {

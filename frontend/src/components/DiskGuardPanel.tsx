@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { HardDrive, ShieldAlert, ShieldCheck, PlayCircle, Trash2, RefreshCw, Loader2 } from 'lucide-react';
+import { usePolling } from '../hooks/usePolling';
 
 interface DiskUsage {
   path: string;
@@ -86,11 +87,7 @@ export function DiskGuardPanel({ isAdmin }: { isAdmin: boolean }) {
     }
   };
 
-  useEffect(() => {
-    load();
-    const timer = setInterval(load, 60_000);
-    return () => clearInterval(timer);
-  }, []);
+  usePolling(() => load(), 60_000);
 
   const post = async (path: string, body: unknown, action: string, successText: string) => {
     setBusy(action);

@@ -3,6 +3,9 @@ import { FileText, Search, RefreshCw, Download } from 'lucide-react';
 import { Layout } from '../components/Layout';
 import { Tooltip } from '../components/Tooltip';
 import { Loading } from '../components/Loading';
+import { usePolling } from '../hooks/usePolling';
+import { useIncrementalList } from '../hooks/useIncrementalList';
+import { ShowMoreRows } from '../components/ShowMoreRows';
 
 interface LogEntry {
   time: string;
@@ -65,20 +68,14 @@ export function Logs() {
     loadLogs();
   }, [loadLogs]);
 
-  useEffect(() => {
-    if (autoRefresh) {
-      const interval = setInterval(loadLogs, 5000);
-      return () => clearInterval(interval);
-    }
-  }, [autoRefresh, loadLogs]);
+  usePolling(loadLogs, 5000, { enabled: autoRefresh, immediate: false });
 
   const filteredLogs = useMemo(() => {
     let filtered = logs;
 
     if (searchTerm) {
-      filtered = filtered.filter(log =>
-        log.message.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      const needle = searchTerm.toLowerCase();
+      filtered = filtered.filter(log => log.message.toLowerCase().includes(needle));
     }
 
     if (levelFilter !== 'all') {
@@ -87,6 +84,8 @@ export function Logs() {
 
     return filtered;
   }, [logs, searchTerm, levelFilter]);
+  // Long logs render in steps as they are scrolled; a refresh keeps what is already shown.
+  const logRows = useIncrementalList(filteredLogs, { resetKey: `${searchTerm}\u0000${levelFilter}` });
 
   const getLevelColor = (level: string) => {
     switch (level.toLowerCase()) {
@@ -223,7 +222,7 @@ export function Logs() {
             </div>
           ) : (
             <div className="space-y-2 max-h-[600px] overflow-y-auto">
-              {filteredLogs.map((log, index) => (
+              {logRows.visible.map((log, index) => (
                 <div
                   key={index}
                   className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3 font-mono text-sm hover:bg-gray-50 dark:hover:bg-gray-700/50"
@@ -246,6 +245,7 @@ export function Logs() {
                   </span>
                 </div>
               ))}
+              <ShowMoreRows hasMore={logRows.hasMore} remaining={logRows.remaining} onMore={logRows.showMore} sentinelRef={logRows.sentinelRef} />
             </div>
           )}
         </div>

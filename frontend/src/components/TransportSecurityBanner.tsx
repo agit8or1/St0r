@@ -2,6 +2,20 @@ import { useEffect, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { api, TransportSecurityIssue } from '../services/api';
 
+// Every page renders its own Layout, so the banner mounted, and asked the server, on each navigation.
+// One answer is reused for five minutes; a failed check is not remembered.
+const REUSE_MS = 5 * 60 * 1000;
+let cached: { at: number; result: Promise<TransportSecurityIssue[]> } | null = null;
+function loadIssues(): Promise<TransportSecurityIssue[]> {
+  if (!cached || Date.now() - cached.at > REUSE_MS) {
+    const result = api.getTransportSecurity().then((r) => r.issues.filter((i) => i.level !== 'info'));
+    const entry = { at: Date.now(), result };
+    cached = entry;
+    result.catch(() => { if (cached === entry) cached = null; });
+  }
+  return cached.result;
+}
+
 /**
  * Administrators see HTTPS configuration problems and certificate expiry
  * warnings (SEC-11) on every page until they are fixed. Informational notes
@@ -12,8 +26,8 @@ export function TransportSecurityBanner() {
 
   useEffect(() => {
     let cancelled = false;
-    api.getTransportSecurity()
-      .then((r) => { if (!cancelled) setIssues(r.issues.filter((i) => i.level !== 'info')); })
+    loadIssues()
+      .then((found) => { if (!cancelled) setIssues(found); })
       .catch(() => { /* the check is advisory; never block the page */ });
     return () => { cancelled = true; };
   }, []);
