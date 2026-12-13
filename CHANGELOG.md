@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   errors unless asked otherwise). It now reads the latest file backup and lists errors that name no file separately.
 - **Pushover alerts** now follow the *Enable Pushover Alerts* switch in Settings → Email & Alerts, which was saved
   but ignored. If you set Pushover up without turning that switch on, turn it on.
+- The backend no longer logs a deprecation warning from `express-rate-limit` at startup: it uses the package's
+  named export, and lint refuses the deprecated default import.
 
 ## [3.2.154] - 2026-12-13
 

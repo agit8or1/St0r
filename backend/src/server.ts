@@ -3,7 +3,7 @@ import express from 'express';
 import { readFileSync } from 'fs';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import cookieParser from 'cookie-parser';
 import { testConnection } from './config/database.js';
 import { logger } from './utils/logger.js';
