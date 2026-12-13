@@ -71,6 +71,28 @@ test('signing in or out starts a new session check; concurrent checks share one 
   assert.equal(api.find('GET', '/api/auth/validate').length, 2, 'a reset asks again');
 });
 
+test('a "not signed in" answer is not reused, and does not sign out a session created meanwhile', async () => {
+  resetSessionCheck();
+  // A stale entry from an expired session: the check says invalid, slowly.
+  localStorage.setItem('user', JSON.stringify({ id: 9, username: 'old', isAdmin: false }));
+  let answer;
+  const routes = { 'GET /api/auth/validate': () => new Promise((r) => { answer = r; }) };
+  const api = h.fakeApi(routes);
+  function Probe() { const { user, loading } = useAuth(); return el('span', null, loading ? 'checking' : `user:${user?.username ?? 'none'}`); }
+  await h.render(el(Probe));
+  await h.waitFor(() => answer, 'the check was sent');
+  // The user signs in while that check is in flight (Login stores the user and resets the check).
+  localStorage.setItem('user', JSON.stringify(ADMIN));
+  resetSessionCheck();
+  await h.act(async () => { answer({ status: 401, body: { valid: false } }); await sleep(10); });
+  assert.equal(JSON.parse(localStorage.getItem('user')).username, 'admin', 'the new session is kept');
+  // A later check asks the server again instead of reusing "invalid".
+  routes['GET /api/auth/validate'] = { valid: true, user: ADMIN };
+  await h.render(el(Probe));
+  await h.waitFor(() => h.text().includes('user:admin'), 'signed in');
+  assert.equal(api.find('GET', '/api/auth/validate').length, 2);
+});
+
 test('the installed version is fetched once, again when asked for fresh, and a failure is not remembered', async () => {
   let fail = true;
   const api = h.fakeApi({ 'GET /api/version': () => (fail ? { status: 503, body: {} } : { version: '1.2.3' }) });

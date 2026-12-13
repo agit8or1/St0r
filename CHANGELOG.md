@@ -59,6 +59,9 @@ December 12, 2026 audit (UX-6, TST-6, SEC-12).
   file when the browser disconnects (an aborted download kept its file open, and a read error could stop the
   backend), and installers are streamed with backpressure. An image export abandoned while it was being
   decompressed no longer leaves the decompressed image in the temporary folder.
+- Signing in could be undone at once: a request sent while signed out that answered "not signed in" after the
+  sign-in had completed (common on slow links) deleted the new session and returned to the sign-in page. Answers
+  to requests from before the latest sign-in or sign-out are now ignored for that purpose.
 - UrBackup settings database handles are closed after every read (one leaked per installer download and per
   `/server-info` call), and the backup-folder lookup opens that database read-only.
 - A replication target stayed locked as "already running" until restart if creating its run record failed.
