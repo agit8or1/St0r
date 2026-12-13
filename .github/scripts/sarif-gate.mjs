@@ -9,8 +9,9 @@
 // was introduced, one entry per finding (rule, file and CodeQL's line fingerprint, never a whole rule
 // or path), still visible in the Security tab and tracked for triage (roadmap SEC-12). Fixed findings
 // are reported so their entries can be removed; `--write-baseline` rewrites the file from a report.
-// A single finding can also be accepted in .github/code-scanning-exceptions.json with a reason and an
-// expiry date. An unreadable report or a report without runs is an error, never a clean result.
+// A single finding can also be accepted in .github/code-scanning-exceptions.json: rule, file and line
+// fingerprint (one finding, so a new finding of the same rule in the same file still blocks), a reason
+// and an expiry date, after which it must be reviewed again. An unreadable report or a report without runs is an error, never a clean result.
 // Findings are printed as ::error annotations and, with GITHUB_STEP_SUMMARY set, as a job summary.
 import { readFileSync, readdirSync, statSync, existsSync, appendFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -71,6 +72,7 @@ export function validateExceptions(list, today = new Date().toISOString().slice(
   for (const [i, e] of list.entries()) {
     const where = `exception ${i + 1}`;
     if (!e.ruleId || !e.file) problems.push(`${where}: needs ruleId and file (no whole rules or directories)`);
+    if (typeof e.fingerprint !== 'string' || !/^\S+$/.test(e.fingerprint)) problems.push(`${where}: needs the finding's fingerprint (one finding, not a whole file)`);
     if (/[*?]/.test(String(e.file || '')) || String(e.file || '').endsWith('/')) problems.push(`${where}: file must be one exact path`);
     if (!e.reason || String(e.reason).length < 20) problems.push(`${where}: needs a reason`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(e.expires || ''))) problems.push(`${where}: needs expires (YYYY-MM-DD)`);
@@ -80,7 +82,7 @@ export function validateExceptions(list, today = new Date().toISOString().slice(
 }
 
 export function applyExceptions(found, list) {
-  return found.filter((f) => !list.some((e) => e.ruleId === f.ruleId && e.file === f.file));
+  return found.filter((f) => !list.some((e) => e.ruleId === f.ruleId && e.file === f.file && e.fingerprint === f.fingerprint));
 }
 
 const keyOf = (f) => `${f.ruleId}|${f.file}|${f.fingerprint}`;
@@ -115,7 +117,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const exceptions = existsSync(exFile) ? JSON.parse(readFileSync(exFile, 'utf8')).exceptions || [] : [];
     const baselineDoc = baseFile && existsSync(baseFile) ? JSON.parse(readFileSync(baseFile, 'utf8')) : { findings: [] };
     const sarifs = loadSarif(inputs);
-    const high = applyExceptions(blocking(sarifs), exceptions);
+    const all = blocking(sarifs);
+    const high = applyExceptions(all, exceptions);
+    const accepted = all.length - high.length;
     if (write) {
       const findings = toBaseline(high);
       writeFileSync(baseFile, JSON.stringify({ _comment: baselineDoc._comment, findings }, null, 2) + '\n');
@@ -132,6 +136,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       fresh.length ? `**${fresh.length} new high-confidence finding(s):**` : 'No new high-confidence findings.', '',
       ...(fresh.length ? ['| Tool | Rule | Location | Severity |', '|---|---|---|---:|',
         ...fresh.map((f) => `| ${f.tool} | ${f.ruleId} | ${f.file}:${f.line} | ${f.severity ?? ''} |`), ''] : []),
+      accepted ? `${accepted} finding(s) accepted in .github/code-scanning-exceptions.json (reviewed false positives, each with a reason and an expiry).` : '',
       baselined.length ? `${baselined.length} existing finding(s) from the baseline are still open (Security tab; roadmap SEC-12).` : '',
       fixed.length ? `${fixed.length} baseline entr${fixed.length === 1 ? 'y is' : 'ies are'} no longer found (fixed or moved): refresh the baseline with --write-baseline.` : '',
       ...problems.map((p) => `- ${p}`), '',

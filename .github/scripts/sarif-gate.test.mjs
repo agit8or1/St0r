@@ -36,16 +36,22 @@ test('suppressed results do not block; every Gitleaks result does', () => {
   assert.equal(blocking(sarif(gl)).length, 1);
 });
 
-test('exceptions must name one rule in one file, with a reason and an unexpired date', () => {
-  const ok = { ruleId: 'js/sql-injection', file: 'backend/src/a.ts', reason: 'parameterised further down; false positive', expires: '2099-01-01' };
+test('exceptions must name one finding (rule, file, fingerprint), with a reason and an unexpired date', () => {
+  const ok = { ruleId: 'js/sql-injection', file: 'backend/src/a.ts', fingerprint: 'abc:1', reason: 'parameterised further down; false positive', expires: '2099-01-01' };
   assert.deepEqual(validateExceptions([ok]), []);
   assert.equal(validateExceptions([{ ...ok, file: 'backend/src/' }]).length, 1);
   assert.equal(validateExceptions([{ ...ok, file: 'backend/**/*.ts' }]).length, 1);
   assert.equal(validateExceptions([{ ...ok, ruleId: '' }]).length, 1);
   assert.equal(validateExceptions([{ ...ok, reason: 'fp' }]).length, 1);
   assert.match(validateExceptions([{ ...ok, expires: '2020-01-01' }])[0], /expired/);
-  const found = [{ ruleId: 'js/sql-injection', file: 'backend/src/a.ts' }, { ruleId: 'js/sql-injection', file: 'backend/src/b.ts' }];
-  assert.deepEqual(applyExceptions(found, [ok]).map((f) => f.file), ['backend/src/b.ts']);
+  assert.match(validateExceptions([{ ...ok, fingerprint: undefined }])[0], /fingerprint/, 'no whole-file exceptions');
+  const found = [
+    { ruleId: 'js/sql-injection', file: 'backend/src/a.ts', fingerprint: 'abc:1' },
+    { ruleId: 'js/sql-injection', file: 'backend/src/a.ts', fingerprint: 'def:1' },
+    { ruleId: 'js/sql-injection', file: 'backend/src/b.ts', fingerprint: 'abc:1' },
+  ];
+  assert.deepEqual(applyExceptions(found, [ok]).map((f) => `${f.file} ${f.fingerprint}`),
+    ['backend/src/a.ts def:1', 'backend/src/b.ts abc:1'], 'a new finding in the same file still blocks');
 });
 
 test('missing, unreadable or empty reports are errors, not a clean result', () => {
@@ -91,5 +97,13 @@ test('the committed baseline is well formed and only lists single findings', asy
     assert.ok(!/[*?]/.test(e.file) && !e.file.endsWith('/'), e.file);
   }
   const keys = b.findings.map((e) => `${e.ruleId}|${e.file}|${e.fingerprint}`);
+  assert.equal(new Set(keys).size, keys.length, 'no duplicates');
+});
+
+test('the committed exceptions are valid single findings', async () => {
+  const { readFileSync } = await import('node:fs');
+  const doc = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'code-scanning-exceptions.json'), 'utf8'));
+  assert.deepEqual(validateExceptions(doc.exceptions), []);
+  const keys = doc.exceptions.map((e) => `${e.ruleId}|${e.file}|${e.fingerprint}`);
   assert.equal(new Set(keys).size, keys.length, 'no duplicates');
 });

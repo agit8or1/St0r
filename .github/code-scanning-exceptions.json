@@ -1,4 +1,733 @@
 {
-  "_comment": "High-confidence code-scanning findings accepted by .github/scripts/sarif-gate.mjs. One entry per finding: exact ruleId and file, a reason and an expiry (YYYY-MM-DD). Gitleaks findings are accepted in .gitleaksignore instead.",
-  "exceptions": []
+  "_comment": "High-confidence code-scanning findings reviewed and accepted by .github/scripts/sarif-gate.mjs (roadmap SEC-12). One entry per finding: exact ruleId, file and CodeQL line fingerprint (line is informational and may drift), a reason and an expiry (YYYY-MM-DD) when it must be reviewed again. A new finding of the same rule in the same file still blocks. Gitleaks findings are accepted in .gitleaksignore instead.",
+  "exceptions": [
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientInstaller.ts",
+      "fingerprint": "7e861b9e0e44875f:1",
+      "line": 149,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientInstaller.ts",
+      "fingerprint": "7becfb65a74700e4:1",
+      "line": 230,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientInstaller.ts",
+      "fingerprint": "46338507711d7128:1",
+      "line": 288,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientSettings.ts",
+      "fingerprint": "261f65acb5adc1c:1",
+      "line": 57,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientSettings.ts",
+      "fingerprint": "83b0848b60412993:1",
+      "line": 70,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/clientSettings.ts",
+      "fingerprint": "dfca2c84ec65a9db:1",
+      "line": 98,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/diskGuard.ts",
+      "fingerprint": "d7fcaa388b4bd356:1",
+      "line": 88,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "979359ed9a17e874:1",
+      "line": 32,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "b7ba5104ad7c09e9:1",
+      "line": 57,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "b97de918b0b4d783:1",
+      "line": 79,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "8aac96b6e56a9dce:1",
+      "line": 98,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "a8464acf08121063:1",
+      "line": 124,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "2944cf7fa8827492:1",
+      "line": 150,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/groups.ts",
+      "fingerprint": "1ab5b2ffe40ebe5c:1",
+      "line": 153,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/recovery.ts",
+      "fingerprint": "558ab4697852f5b1:1",
+      "line": 377,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/serverSettings.ts",
+      "fingerprint": "b1641d08f9dd802:1",
+      "line": 227,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/serverSettings.ts",
+      "fingerprint": "a96867e63e91677e:1",
+      "line": 385,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/settings.ts",
+      "fingerprint": "483a6b17ab4045dd:1",
+      "line": 163,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "d493e592ecefc88f:1",
+      "line": 55,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "bf858450cfcd1966:1",
+      "line": 94,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "7731b13ebe88afdf:1",
+      "line": 278,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "9d959a57c35a1fc5:1",
+      "line": 304,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "a739ada8f3ec624c:1",
+      "line": 321,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "98fac96e5fa6bffd:1",
+      "line": 362,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "45ab85e39b819b62:1",
+      "line": 392,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "4254b1c411328fe6:1",
+      "line": 415,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "f3f294dee931009b:1",
+      "line": 429,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "39d9f73c0bb06450:1",
+      "line": 478,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/controllers/urbackup.ts",
+      "fingerprint": "f99c2ba93d3fac7b:1",
+      "line": 502,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/routes/alerts.ts",
+      "fingerprint": "5c0f5a485f23869f:1",
+      "line": 67,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/routes/customers.ts",
+      "fingerprint": "c66c838ed32040d2:1",
+      "line": 221,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/routes/customers.ts",
+      "fingerprint": "b90a37bc15dbc17a:1",
+      "line": 270,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/server.ts",
+      "fingerprint": "8a49580a53e7af2c:1",
+      "line": 408,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/server.ts",
+      "fingerprint": "bcbb775c221b9d33:1",
+      "line": 424,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/alertRules.ts",
+      "fingerprint": "16d85a5f493efb53:1",
+      "line": 342,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/alertRules.ts",
+      "fingerprint": "7547a0c0d6d5aeb5:1",
+      "line": 357,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/diskGuard.ts",
+      "fingerprint": "8e6125dcf75b5177:1",
+      "line": 282,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/diskGuard.ts",
+      "fingerprint": "21ecba16c5e062bd:1",
+      "line": 311,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/endpointState.ts",
+      "fingerprint": "edac8d75d0fb689c:1",
+      "line": 162,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/endpointState.ts",
+      "fingerprint": "1fdd0f5f90e2f2d:1",
+      "line": 181,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/exclusionSync.ts",
+      "fingerprint": "e6082efcae8b3339:1",
+      "line": 108,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/exclusionSync.ts",
+      "fingerprint": "106d068cf647fc09:1",
+      "line": 133,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/exclusionSync.ts",
+      "fingerprint": "1453f2f9d41f7d66:1",
+      "line": 146,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/exclusionSync.ts",
+      "fingerprint": "78f11d4794e35dc5:1",
+      "line": 158,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/replicationTrigger.ts",
+      "fingerprint": "ece7372f876468cb:1",
+      "line": 64,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/storageCalculator.ts",
+      "fingerprint": "7a0f64de9a266dae:1",
+      "line": 65,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "1a2b90b4b0df5f99:1",
+      "line": 256,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "4cbe69d0b0d00dc3:1",
+      "line": 270,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "977b1c05912246e6:1",
+      "line": 473,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "9d58077704c53f1d:1",
+      "line": 492,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "650b112d1a2b6e51:1",
+      "line": 671,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "a95fdc6eafd72b07:1",
+      "line": 703,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "2f2de4acfc8f3a3e:1",
+      "line": 849,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "2e42374ffd3a26e6:1",
+      "line": 952,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "ae73625db74085e5:1",
+      "line": 977,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "71e691de8a62944e:1",
+      "line": 1000,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "a68315bcf5a75353:1",
+      "line": 1023,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "1c1e12fba74c4d5f:1",
+      "line": 1040,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "4cde374b7e2168b2:1",
+      "line": 1089,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "5bd22f7a20f609a0:1",
+      "line": 1107,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "df9c788ec01e063d:1",
+      "line": 1131,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "c2989ae4424637d3:1",
+      "line": 1227,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "68daeb32bd94148c:1",
+      "line": 1232,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "508260eaa142b357:1",
+      "line": 1315,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "a3e9e81e78cdf149:1",
+      "line": 1336,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "ac84c5b4bbf5bbee:1",
+      "line": 1463,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "23f596c1d7089ace:1",
+      "line": 1526,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "c8508a00d1a3439a:1",
+      "line": 1542,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "dfa316c57a84dfba:1",
+      "line": 1556,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "c243cbda4bb4f055:1",
+      "line": 1586,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "78894aaf029d8605:1",
+      "line": 1639,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/clear-text-logging",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "2500e63d97494fd5:1",
+      "line": 1658,
+      "reason": "Reviewed 2026-12-13: the only source CodeQL traces is URBACKUP_USERNAME (services/urbackup.ts), the UrBackup account name, which appears in login error messages; it is not a secret. The UrBackup password never reaches an error message, and every log line passes through utils/redact.ts, which masks passwords, session ids, auth keys and tokens (log-redaction.test.mjs).",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/disabling-certificate-validation",
+      "file": "backend/src/services/agentClient.ts",
+      "fingerprint": "fe60564d9e0d1df5:1",
+      "line": 122,
+      "reason": "Reviewed 2026-12-13: CA verification is off only where a self-signed certificate is pinned instead: the handshake completes, the SHA-256 fingerprint is compared with the pinned one, and only then is anything sent (agentClient, Proxmox drills); certificateMonitor only inspects a certificate to report on it and sends nothing.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/disabling-certificate-validation",
+      "file": "backend/src/services/certificateMonitor.ts",
+      "fingerprint": "909409a237262f65:1",
+      "line": 62,
+      "reason": "Reviewed 2026-12-13: CA verification is off only where a self-signed certificate is pinned instead: the handshake completes, the SHA-256 fingerprint is compared with the pinned one, and only then is anything sent (agentClient, Proxmox drills); certificateMonitor only inspects a certificate to report on it and sends nothing.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/disabling-certificate-validation",
+      "file": "backend/src/services/drills/proxmox.ts",
+      "fingerprint": "af2d883b39ad1d32:1",
+      "line": 95,
+      "reason": "Reviewed 2026-12-13: CA verification is off only where a self-signed certificate is pinned instead: the handshake completes, the SHA-256 fingerprint is compared with the pinned one, and only then is anything sent (agentClient, Proxmox drills); certificateMonitor only inspects a certificate to report on it and sends nothing.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/insufficient-password-hash",
+      "file": "agent/src/index.ts",
+      "fingerprint": "52925021f3404eaf:1",
+      "line": 146,
+      "reason": "Reviewed 2026-12-13: none of these store a password. The agent hashes a random 256-bit API key only to compare it in constant time; services/urbackup.ts computes the challenge-response UrBackup itself defines for its login (MD5 and PBKDF2 as UrBackup requires); utils/auth.ts takes an HMAC of the stored bcrypt hash as a session credential version. User passwords are stored with bcrypt.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/insufficient-password-hash",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "9890fcab0e2dc97d:1",
+      "line": 198,
+      "reason": "Reviewed 2026-12-13: none of these store a password. The agent hashes a random 256-bit API key only to compare it in constant time; services/urbackup.ts computes the challenge-response UrBackup itself defines for its login (MD5 and PBKDF2 as UrBackup requires); utils/auth.ts takes an HMAC of the stored bcrypt hash as a session credential version. User passwords are stored with bcrypt.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/insufficient-password-hash",
+      "file": "backend/src/services/urbackup.ts",
+      "fingerprint": "3c9a21dad0597c5b:1",
+      "line": 218,
+      "reason": "Reviewed 2026-12-13: none of these store a password. The agent hashes a random 256-bit API key only to compare it in constant time; services/urbackup.ts computes the challenge-response UrBackup itself defines for its login (MD5 and PBKDF2 as UrBackup requires); utils/auth.ts takes an HMAC of the stored bcrypt hash as a session credential version. User passwords are stored with bcrypt.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/insufficient-password-hash",
+      "file": "backend/src/utils/auth.ts",
+      "fingerprint": "66e53fb400f54cda:1",
+      "line": 44,
+      "reason": "Reviewed 2026-12-13: none of these store a password. The agent hashes a random 256-bit API key only to compare it in constant time; services/urbackup.ts computes the challenge-response UrBackup itself defines for its login (MD5 and PBKDF2 as UrBackup requires); utils/auth.ts takes an HMAC of the stored bcrypt hash as a session credential version. User passwords are stored with bcrypt.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/missing-token-validation",
+      "file": "backend/src/server.ts",
+      "fingerprint": "c25534b201c0c5fa:1",
+      "line": 131,
+      "reason": "Reviewed 2026-12-13: the session cookie is HttpOnly, Secure in production and SameSite=Strict (utils/auth.ts), so browsers do not send it on cross-site requests; state-changing API calls also need a JSON body, which a cross-site form cannot send.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/controllers/databaseBackup.ts",
+      "fingerprint": "92205bd9c726db7b:1",
+      "line": 60,
+      "reason": "Reviewed 2026-12-13: backup file names must match the anchored pattern ^urbackup_gui_db_backup_[\\d\\-_]+\\.sql\\.gz$ before they are joined to the backup directory (no separators or dot segments possible); upload paths are the random temporary names multer generates, and the saved name is generated by the server.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "de5e6977f2e3d596:1",
+      "line": 230,
+      "reason": "Reviewed 2026-12-13: backup file names must match the anchored pattern ^urbackup_gui_db_backup_[\\d\\-_]+\\.sql\\.gz$ before they are joined to the backup directory (no separators or dot segments possible); upload paths are the random temporary names multer generates, and the saved name is generated by the server.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "d102aa4ff2398d0e:1",
+      "line": 245,
+      "reason": "Reviewed 2026-12-13: backup file names must match the anchored pattern ^urbackup_gui_db_backup_[\\d\\-_]+\\.sql\\.gz$ before they are joined to the backup directory (no separators or dot segments possible); upload paths are the random temporary names multer generates, and the saved name is generated by the server.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "c1fe8ae9f9fc589c:1",
+      "line": 308,
+      "reason": "Reviewed 2026-12-13: backup file names must match the anchored pattern ^urbackup_gui_db_backup_[\\d\\-_]+\\.sql\\.gz$ before they are joined to the backup directory (no separators or dot segments possible); upload paths are the random temporary names multer generates, and the saved name is generated by the server.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "c04e309672adfcd9:1",
+      "line": 309,
+      "reason": "Reviewed 2026-12-13: backup file names must match the anchored pattern ^urbackup_gui_db_backup_[\\d\\-_]+\\.sql\\.gz$ before they are joined to the backup directory (no separators or dot segments possible); upload paths are the random temporary names multer generates, and the saved name is generated by the server.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "ccfe64149588a0c:1",
+      "line": 330,
+      "reason": "Reviewed 2026-12-13: backup file names must match the anchored pattern ^urbackup_gui_db_backup_[\\d\\-_]+\\.sql\\.gz$ before they are joined to the backup directory (no separators or dot segments possible); upload paths are the random temporary names multer generates, and the saved name is generated by the server.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "73fb8a160dd66ef1:1",
+      "line": 337,
+      "reason": "Reviewed 2026-12-13: backup file names must match the anchored pattern ^urbackup_gui_db_backup_[\\d\\-_]+\\.sql\\.gz$ before they are joined to the backup directory (no separators or dot segments possible); upload paths are the random temporary names multer generates, and the saved name is generated by the server.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "61284b0571a26bed:1",
+      "line": 344,
+      "reason": "Reviewed 2026-12-13: backup file names must match the anchored pattern ^urbackup_gui_db_backup_[\\d\\-_]+\\.sql\\.gz$ before they are joined to the backup directory (no separators or dot segments possible); upload paths are the random temporary names multer generates, and the saved name is generated by the server.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "8f1bd68968a27a0a:1",
+      "line": 352,
+      "reason": "Reviewed 2026-12-13: backup file names must match the anchored pattern ^urbackup_gui_db_backup_[\\d\\-_]+\\.sql\\.gz$ before they are joined to the backup directory (no separators or dot segments possible); upload paths are the random temporary names multer generates, and the saved name is generated by the server.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/path-injection",
+      "file": "backend/src/services/databaseBackup.ts",
+      "fingerprint": "7fb0e8f97b45edc5:1",
+      "line": 353,
+      "reason": "Reviewed 2026-12-13: backup file names must match the anchored pattern ^urbackup_gui_db_backup_[\\d\\-_]+\\.sql\\.gz$ before they are joined to the backup directory (no separators or dot segments possible); upload paths are the random temporary names multer generates, and the saved name is generated by the server.",
+      "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/request-forgery",
+      "file": "backend/tests/fixtures/fake-pve.mjs",
+      "fingerprint": "29395305a2cf5772:1",
+      "line": 22,
+      "reason": "Reviewed 2026-12-13: a test fixture (fake Proxmox API used by the recovery-drill tests) that forwards requests to a local test server; it is not part of the product.",
+      "expires": "2027-12-13"
+    }
+  ]
 }

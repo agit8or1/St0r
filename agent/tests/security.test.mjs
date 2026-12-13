@@ -133,3 +133,24 @@ test('install.sh writes the St0r address it is given into allowed_ips', async t 
   assert.deepEqual(kept, { api_key: 'k', port: 7420, allowed_ips: ['198.51.100.7'] });
   await assert.rejects(runInstallConfig(t, { STOR_AGENT_ALLOWED_IPS: '1.2.3.4;id' }));
 });
+
+// Rate limits (SEC-12: the agent's command and file routes had none): refused attempts are capped well
+// below the general limit, and the general limit covers every route, health included.
+test('refused key attempts are rate-limited per address, whatever key comes next', async t => {
+  const url = await startAgent(t, ['127.0.0.1'], { STOR_AGENT_AUTH_FAILURE_LIMIT: '3' });
+  for (let i = 0; i < 3; i++) {
+    assert.equal((await fetch(url + '/no-management-action', { headers: { 'x-stor-agent-key': 'wrong' } })).status, 401);
+  }
+  const limited = await fetch(url + '/no-management-action', { headers: { 'x-stor-agent-key': 'wrong' } });
+  assert.equal(limited.status, 429, 'the fourth refused attempt is rate-limited');
+  assert.ok(limited.headers.get('ratelimit-policy'), 'standard rate-limit headers');
+  const valid = await fetch(url + '/no-management-action', { headers: { 'x-stor-agent-key': 'synthetic-test-key' } });
+  assert.equal(valid.status, 429, 'the address stays limited until the window ends, whatever key it sends');
+});
+
+test('the general limit applies to every route', async t => {
+  const url = await startAgent(t, ['127.0.0.1'], { STOR_AGENT_RATE_LIMIT: '5' });
+  const statuses = [];
+  for (let i = 0; i < 6; i++) statuses.push((await fetch(url + '/health')).status);
+  assert.deepEqual(statuses, [200, 200, 200, 200, 200, 429]);
+});

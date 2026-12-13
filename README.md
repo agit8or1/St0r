@@ -26,12 +26,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 98%, testing and validation 85.3%, production readiness 66.6%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 99%, testing and validation 88%, production readiness 68%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 98%** · **Testing & validation 85.3%** · **Production readiness 66.6%**. These measure different things and are never combined; they cover the 75 current-release items, and 20 future items are listed but not counted.
+**Development completion 99%** · **Testing & validation 88%** · **Production readiness 68%**. These measure different things and are never combined; they cover the 75 current-release items, and 20 future items are listed but not counted.
 
-Validated **50** · Implemented, tested **14** · Implemented, untested **9** · In development **2** · Future **20**.
+Validated **51** · Implemented, tested **15** · Implemented, untested **8** · In development **1** · Future **20**.
 
 | Capability | State |
 |---|---|
@@ -54,8 +54,8 @@ Validated **50** · Implemented, tested **14** · Implemented, untested **9** ·
 | Storage and retention management | 5 | 0 | 100% | 100% | 80% |
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 66.6% | 33.3% |
-| Customer reporting | 3 | 1 | 100% | 66.6% | 33.3% |
-| Security and access control | 12 | 0 | 93.7% | 91.6% | 66.6% |
+| Customer reporting | 3 | 1 | 100% | 100% | 33.3% |
+| Security and access control | 12 | 0 | 100% | 100% | 75% |
 | Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
 | Installation and upgrades | 3 | 2 | 100% | 100% | 100% |
 | User interface and experience | 5 | 1 | 100% | 100% | 100% |
@@ -279,8 +279,8 @@ Manual, step-by-step installation is in [docs/installation.md](docs/installation
 ## Known limitations
 
 - **The first-run password is written to disk.** Generated per installation, not shared, but it sits in
-  `/opt/urbackup-gui/initial-admin-password.txt` at mode 0600 and in the service log until you change the
-  password and delete the file.
+  `/opt/urbackup-gui/initial-admin-password.txt` at mode 0600 (readable by the St0r service user only) until
+  you change the password and delete the file. It is never written to the service log.
 - **The default certificate is self-signed.** Browsers warn until you trust it or run the installer with
   `--domain` for a Let's Encrypt certificate.
 - **One UrBackup server per installation**, on the same host. There is no aggregated view across several

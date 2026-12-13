@@ -62,6 +62,10 @@ December 12, 2026 audit (UX-6, TST-6, SEC-12).
 - Signing in could be undone at once: a request sent while signed out that answered "not signed in" after the
   sign-in had completed (common on slow links) deleted the new session and returned to the sign-in page. Answers
   to requests from before the latest sign-in or sign-out are now ignored for that purpose.
+- First start: if the generated administrator password could not be saved to `initial-admin-password.txt`,
+  the account was created anyway, and the password's only other copy, in the service log, was masked by the
+  log redaction, so nobody could sign in. The account is now created only once the file is written (the error
+  says what to fix, and the next start tries again), and the password is no longer logged.
 - UrBackup settings database handles are closed after every read (one leaked per installer download and per
   `/server-info` call), and the backup-folder lookup opens that database read-only.
 - A replication target stayed locked as "already running" until restart if creating its run record failed.
@@ -74,11 +78,23 @@ December 12, 2026 audit (UX-6, TST-6, SEC-12).
 ### Security
 - Endpoint internet authentication keys created by "regenerate key" now come from the operating system's
   cryptographic random number generator.
+- The printable report escapes endpoint names, addresses and ids; they were written into the print window as
+  HTML.
+- A new endpoint's auth key is no longer written to the log (the log redaction masked it, but it is no longer
+  logged at all).
+- **Agent 1.1.3** rate-limits requests: 600 a minute per source address, and 50 refused key or address attempts
+  per 15 minutes (`STOR_AGENT_RATE_LIMIT`, `STOR_AGENT_AUTH_FAILURE_LIMIT`). St0r's polling stays far below
+  both. Behind a reverse proxy on the agent host, all requests count against the proxy's address.
+- All CodeQL findings that predated the new gate were reviewed (SEC-12): the real ones are fixed in this
+  release; the reviewed false positives (certificate checks that pin a fingerprint, the UrBackup login
+  hashing that UrBackup dictates, paths checked against exact backup-file names, errors logged through the
+  log redaction) are listed one finding at a time in `.github/code-scanning-exceptions.json`, each with its
+  reason and a review date.
 - New **Security checks** workflow (TST-6): CodeQL for JavaScript/TypeScript (security-extended) and for the
   workflows, Gitleaks with redacted output, dependency review on pull requests, and actionlint with shellcheck.
   New high-confidence findings fail the job and are uploaded to the Security tab. CodeQL findings that predate
-  the gate are listed one by one in `.github/code-scanning-baseline.json` for triage (SEC-12); reviewed Gitleaks
-  findings are listed one per line in `.gitleaksignore`. The secret-pattern candidate in the log redaction test is
+  the gate were all reviewed (SEC-12, below); reviewed Gitleaks findings are listed one per line in
+  `.gitleaksignore`. The secret-pattern candidate in the log redaction test is
   a synthetic test value and is recorded there as such.
 - The dependency audit now also verifies each lockfile (it must match `package.json`, and every package must come
   from the npm registry with a sha512 hash) and produces a CycloneDX SBOM per project. The four npm audits are

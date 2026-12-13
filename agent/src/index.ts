@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { execFile } from 'child_process';
@@ -148,6 +149,24 @@ function keyMatches(given: string | undefined, expected: string): boolean {
 
 const normalizeIp = (ip: string) => ip.trim().replace(/^::ffff:/, '');
 const refusedLogged = new Set<string>();
+
+// Rate limits, ahead of everything else. St0r polls metrics every 30 s per open Servers page and an
+// operation's log every few seconds, far below the general limit. Refused key or source attempts have a
+// much lower one, so the key cannot be guessed at speed even from an allowed address.
+const limitFromEnv = (name: string, fallback: number) => {
+  const n = Number(process.env[name]);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+};
+app.use(rateLimit({
+  windowMs: 60_000, limit: limitFromEnv('STOR_AGENT_RATE_LIMIT', 600),
+  standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests' },
+}));
+app.use(rateLimit({
+  windowMs: 15 * 60_000, limit: limitFromEnv('STOR_AGENT_AUTH_FAILURE_LIMIT', 50),
+  standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many refused requests' },
+  requestWasSuccessful: (_req, res) => res.statusCode !== 401 && res.statusCode !== 403,
+  skipSuccessfulRequests: true,
+}));
 
 // Health — no auth required. Carries the agent version so St0r can offer an update.
 app.get('/health', (_req, res) => {

@@ -374,7 +374,7 @@ export function badgeMarkdown() {
   return INDICATORS.map(([k]) => `[![${alt[k]}](https://img.shields.io/endpoint?url=${encodeURIComponent(`${RAW_URL}/docs/badges/${k}.json`)})](ROADMAP.md#how-progress-is-measured)`).join('\n');
 }
 
-const cell = (t) => String(t ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const cell = (t) => String(t ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 function refLink(r) {
   if (r.startsWith('PR #')) return `[${r}](${REPO_URL}/pull/${r.slice(4)})`;

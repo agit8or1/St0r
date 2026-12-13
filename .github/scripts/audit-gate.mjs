@@ -93,7 +93,7 @@ function main(project) {
   const lines = [`### npm audit: \`${project}\` (${report.metadata.dependencies.total} dependencies scanned)`, ''];
   if (results.length) {
     lines.push('| Status | Severity | Package | Advisory | Exposure | Note |', '| --- | --- | --- | --- | --- | --- |');
-    for (const r of results) lines.push(`| ${r.status} | ${r.severity} | ${r.name} ${r.range} | ${r.id} | ${r.exposure} | ${r.note.replace(/\|/g, '\\|')} |`);
+    for (const r of results) lines.push(`| ${r.status} | ${r.severity} | ${r.name} ${r.range} | ${r.id} | ${r.exposure} | ${r.note.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} |`);
   } else {
     lines.push('No known advisories.');
   }

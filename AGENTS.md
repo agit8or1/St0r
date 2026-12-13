@@ -108,7 +108,8 @@ embeds them.
   from `frontend/src/routes/pages.ts`; import a page there, not directly from `App.tsx`. Raise a budget only with
   the reason in the commit.
 - **Code scanning**: `.github/workflows/security.yml` fails on new high-confidence CodeQL and Gitleaks findings.
-  Fix them; a false positive goes in `.github/code-scanning-exceptions.json` (one finding, a reason, an expiry) or,
+  Fix them; a false positive goes in `.github/code-scanning-exceptions.json` (one finding: rule, file and the
+  SARIF `primaryLocationLineHash` fingerprint; a reason; an expiry when it must be reviewed again) or,
   for Gitleaks, `.gitleaksignore` (one finding per line). Never add entries to `.github/code-scanning-baseline.json`
   for new findings; remove entries as the old findings are fixed (SEC-12).
 - **Express 5 route syntax**: wildcards are `/{*splat}` and optional parameters `{/:param}`; the old `*` and
