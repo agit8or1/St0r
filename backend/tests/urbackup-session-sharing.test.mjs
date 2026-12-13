@@ -9,17 +9,24 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 
 const hits = { salt: 0, login: 0, status: 0 };
+const settingsSaves = [];
 let statusDelayMs = 50;
 const server = createServer((req, res) => {
   const requested = new URL(req.url, 'http://x').searchParams.get('a');
-  const action = ['salt', 'login', 'status'].includes(requested) ? requested : 'other';
-  req.resume();
+  const action = ['salt', 'login', 'status', 'settings'].includes(requested) ? requested : 'other';
+  let body = '';
+  req.on('data', (c) => { body += c; });
   req.on('end', () => {
     hits[action] = (hits[action] ?? 0) + 1;
     const send = (o) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(o)); };
     if (action === 'salt') return send({ ses: 'salt-ses', error: 0 }); // no-password mode
     if (action === 'login') return setTimeout(() => send({ success: true, session: 'S1' }), 30);
     if (action === 'status') return setTimeout(() => send({ status: [{ id: 1, name: 'alpha', online: true }] }), statusDelayMs);
+    if (action === 'settings') {
+      const form = new URLSearchParams(body);
+      if (form.get('sa')?.endsWith('_save')) { settingsSaves.push(form); return send({ saved_ok: true }); }
+      return send({ settings: { backup_window: { value: '1-7/0-24' } } });
+    }
     send({});
   });
 });
@@ -95,4 +102,18 @@ test('regenerated client auth keys come from the crypto RNG, not Math.random', a
   } finally {
     Math.random = realRandom;
   }
+});
+
+test('setSettings ignores prototype keys from the request and saves the rest', async () => {
+  const service = new UrBackupService();
+  settingsSaves.length = 0;
+  // As express.json() parses it: "__proto__" and "constructor" are own keys of the body.
+  await service.setSettings(JSON.parse('{"__proto__": {"polluted": "1"}, "constructor": "x", "update_freq_incr": "3600"}'));
+  assert.equal(settingsSaves.length, 1);
+  const saved = settingsSaves[0];
+  assert.equal(saved.get('sa'), 'general_save');
+  assert.equal(saved.get('update_freq_incr'), '3600');
+  assert.equal(saved.get('backup_window'), '1-7/0-24', 'current settings are kept');
+  for (const k of ['__proto__', 'constructor', 'polluted']) assert.equal(saved.has(k), false, k);
+  assert.equal({}.polluted, undefined);
 });

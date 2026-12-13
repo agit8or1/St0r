@@ -112,3 +112,11 @@ test('upload restore: temp files are removed on success and on every failure', a
   assert.equal((await svc.restoreFromUpload(u3, 'backup.sql.gz')).success, false);
   assert.equal(await gone(u3), true);
 });
+
+test('paths outside the backup and temporary directories are refused', async () => {
+  assert.equal(svc.getBackupPath('../urbackup_gui_db_backup_1.sql.gz'), null);
+  assert.equal((await svc.deleteBackup('../../etc/passwd')).success, false);
+  // An absolute path outside the temporary directory is not an upload: refused and left alone.
+  const elsewhere = '/var/lib/not-an-upload.sql';
+  assert.deepEqual(await svc.restoreFromUpload(elsewhere, 'x.sql'), { success: false, error: 'Invalid upload' });
+});

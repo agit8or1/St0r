@@ -166,7 +166,7 @@ export class UrBackupService {
           // Most commonly this means the account actually has a password set —
           // configure URBACKUP_PASSWORD in the backend .env.
           throw new Error(
-            `UrBackup rejected the no-password login for user '${URBACKUP_USERNAME}' (error ${loginData.error}). ` +
+            `UrBackup rejected the no-password login for the account in URBACKUP_USERNAME (error ${loginData.error}). ` +
             'If this account has a password, set URBACKUP_PASSWORD in the backend .env and restart St0r.'
           );
         }
@@ -253,9 +253,9 @@ export class UrBackupService {
           : code === 1 ? 'unknown username'
           : code !== undefined ? `error ${code}`
           : 'credentials rejected';
-        logger.error(`[UrBackup API] Login failed (${reason}) for user '${URBACKUP_USERNAME}'`);
+        logger.error(`[UrBackup API] Login failed (${reason}) for the account in URBACKUP_USERNAME`);
         throw new Error(
-          `UrBackup rejected the St0r login for user '${URBACKUP_USERNAME}' (${reason}). ` +
+          `UrBackup rejected the St0r login for the account in URBACKUP_USERNAME (${reason}). ` +
           'Check URBACKUP_USERNAME / URBACKUP_PASSWORD in the backend .env match a valid UrBackup admin account.'
         );
       }
@@ -1261,26 +1261,26 @@ export class UrBackupService {
       // Split the incoming updates into mail settings (saved via sa=mail_save,
       // with translated field names) and everything else (general_save). Saving
       // mail keys via general_save silently drops them — issue #13.
-      const mailUpdates: Record<string, any> = {};
-      const generalUpdates: Record<string, any> = {};
+      const mailUpdates = new Map<string, any>();
+      const generalUpdates = new Map<string, any>();
       for (const [key, value] of Object.entries(newSettings)) {
         if (value === null || value === undefined) continue;
-        if (key in MAIL_FIELD_TO_URBACKUP) mailUpdates[key] = value;
-        else generalUpdates[key] = value;
+        // Keys come from the request: none of these is a UrBackup setting, and assigning them would
+        // change the objects' prototypes instead of adding a setting.
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+        if (key in MAIL_FIELD_TO_URBACKUP) mailUpdates.set(key, value);
+        else generalUpdates.set(key, value);
       }
 
       // --- General settings ---
-      if (Object.keys(generalUpdates).length > 0) {
+      if (generalUpdates.size > 0) {
         // Get current settings (already flattened by getSettings())
+        // general_save replaces the whole set: the current values, then the updates over them.
         const currentFlat = await this.getSettings();
-        for (const [key, value] of Object.entries(generalUpdates)) {
-          currentFlat[key] = value;
-        }
-
         const saveParams = new URLSearchParams();
         saveParams.set('sa', 'general_save');
         saveParams.set('ses', session);
-        for (const [key, value] of Object.entries(currentFlat)) {
+        for (const [key, value] of [...Object.entries(currentFlat), ...generalUpdates]) {
           // Mail fields don't belong in general_save (UrBackup ignores them).
           if (key in MAIL_FIELD_TO_URBACKUP) continue;
           if (value !== null && value !== undefined) {
@@ -1291,11 +1291,11 @@ export class UrBackupService {
       }
 
       // --- Mail settings (sa=mail_save) ---
-      if (Object.keys(mailUpdates).length > 0) {
+      if (mailUpdates.size > 0) {
         // mail_save replaces the whole mail config, so start from current values.
         const mailResponse = await this.apiCall('settings', { sa: 'mail' });
         const mailRaw = this.flattenSettings(mailResponse?.settings || {});
-        for (const [storKey, value] of Object.entries(mailUpdates)) {
+        for (const [storKey, value] of mailUpdates) {
           mailRaw[MAIL_FIELD_TO_URBACKUP[storKey]] = value;
         }
 

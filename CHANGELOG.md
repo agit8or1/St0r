@@ -85,11 +85,17 @@ December 12, 2026 audit (UX-6, TST-6, SEC-12).
 - **Agent 1.1.3** rate-limits requests: 600 a minute per source address, and 50 refused key or address attempts
   per 15 minutes (`STOR_AGENT_RATE_LIMIT`, `STOR_AGENT_AUTH_FAILURE_LIMIT`). St0r's polling stays far below
   both. Behind a reverse proxy on the agent host, all requests count against the proxy's address.
+- Line breaks in logged values (endpoint names, request parameters, UrBackup replies) are written as `\n` /
+  `\r`, so a crafted value cannot start a forged log line.
+- Server settings saves ignore `__proto__`, `constructor` and `prototype` keys.
+- St0r database backup files and uploaded restore files must resolve inside the backup directory and the
+  temporary directory respectively, in addition to the existing file-name pattern.
+- UrBackup login errors name the setting (`URBACKUP_USERNAME`) instead of the account.
 - All CodeQL findings that predated the new gate were reviewed (SEC-12): the real ones are fixed in this
-  release; the reviewed false positives (certificate checks that pin a fingerprint, the UrBackup login
-  hashing that UrBackup dictates, paths checked against exact backup-file names, errors logged through the
-  log redaction) are listed one finding at a time in `.github/code-scanning-exceptions.json`, each with its
-  reason and a review date.
+  release; the remaining reviewed false positives (certificate checks that pin a fingerprint, the hashing
+  UrBackup's login protocol dictates, keyed comparisons, CSRF on a SameSite=Strict cookie, a test fixture) are
+  listed one finding at a time in `.github/code-scanning-exceptions.json`, each with its reason and a review
+  date.
 - New **Security checks** workflow (TST-6): CodeQL for JavaScript/TypeScript (security-extended) and for the
   workflows, Gitleaks with redacted output, dependency review on pull requests, and actionlint with shellcheck.
   New high-confidence findings fail the job and are uploaded to the Security tab. CodeQL findings that predate

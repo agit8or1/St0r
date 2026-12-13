@@ -3,9 +3,16 @@ import { promisify } from 'util';
 import { readdir, stat, unlink, mkdir, writeFile, copyFile } from 'fs/promises';
 import { existsSync, createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
-import { join } from 'path';
+import { join, resolve, sep } from 'path';
 import { tmpdir } from 'os';
 import { logger } from '../utils/logger.js';
+
+/** `name` resolved inside `dir`, or null when it would land anywhere else (separators, dot segments, absolute paths). */
+function inside(dir: string, name: string): string | null {
+  const base = resolve(dir);
+  const full = resolve(base, name);
+  return full.startsWith(base + sep) ? full : null;
+}
 
 const execFileAsync = promisify(execFile);
 
@@ -226,7 +233,8 @@ export class DatabaseBackupService {
       if (!/^urbackup_gui_db_backup_[\d\-_]+\.sql\.gz$/.test(filename)) {
         return { success: false, error: 'Invalid backup filename' };
       }
-      const filePath = join(this.backupDir, filename);
+      const filePath = inside(this.backupDir, filename);
+      if (!filePath) return { success: false, error: 'Invalid backup filename' };
       await unlink(filePath);
       logger.info(`Backup deleted: ${filename}`);
       return { success: true };
@@ -241,8 +249,8 @@ export class DatabaseBackupService {
    */
   getBackupPath(filename: string): string | null {
     if (!/^urbackup_gui_db_backup_[\d\-_]+\.sql\.gz$/.test(filename)) return null;
-    const filePath = join(this.backupDir, filename);
-    return existsSync(filePath) ? filePath : null;
+    const filePath = inside(this.backupDir, filename);
+    return filePath && existsSync(filePath) ? filePath : null;
   }
 
   /**
@@ -302,11 +310,14 @@ export class DatabaseBackupService {
   async restoreFromUpload(uploadPath: string, originalName: string): Promise<{ success: boolean; savedAs?: string; error?: string }> {
     // The upload (up to 100 MB in the temp directory) and its gzipped copy are
     // removed on every path; a rejected name or a failing step used to leave them.
+    // Uploads are saved by multer in the temporary directory; anything else is not an upload of ours.
+    const upload = inside(tmpdir(), uploadPath);
+    if (!upload) return { success: false, error: 'Invalid upload' };
     try {
-      return await this.restoreFromUploadInner(uploadPath, originalName);
+      return await this.restoreFromUploadInner(upload, originalName);
     } finally {
-      await unlink(uploadPath).catch(() => {});
-      await unlink(`${uploadPath}.gz`).catch(() => {});
+      await unlink(upload).catch(() => {});
+      await unlink(`${upload}.gz`).catch(() => {});
     }
   }
 
