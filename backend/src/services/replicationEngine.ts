@@ -52,6 +52,13 @@ interface BtrfsSubvol {
 }
 
 const MAX_LOG_BYTES = 50 * 1024; // 50KB
+// rsync --info=progress2 reports several times a second for hours; write the
+// progress row at most this often instead of one UPDATE per output chunk.
+export const PROGRESS_WRITE_INTERVAL_MS = 2000;
+// Only the start of a child's stderr is ever reported; don't keep the rest.
+const MAX_STDERR_CHARS = 8 * 1024;
+const appendCapped = (buf: string, chunk: Buffer): string =>
+  buf.length >= MAX_STDERR_CHARS ? buf : (buf + chunk.toString()).slice(0, MAX_STDERR_CHARS);
 
 class ReplicationEngine {
   private locks = new Map<string, boolean>();
@@ -65,12 +72,18 @@ class ReplicationEngine {
     const runId = randomUUID();
     this.locks.set(targetId, true);
 
-    // Create run record
-    await query(
-      `INSERT INTO replication_runs (id, target_id, status, trigger_type, step, details_json)
-       VALUES (?, ?, 'running', ?, 'initializing', ?)`,
-      [runId, targetId, trigger, JSON.stringify({ log: '' })]
-    );
+    // Create run record. If that fails the run never starts, so release the
+    // lock — otherwise one database hiccup blocked the target until restart.
+    try {
+      await query(
+        `INSERT INTO replication_runs (id, target_id, status, trigger_type, step, details_json)
+         VALUES (?, ?, 'running', ?, 'initializing', ?)`,
+        [runId, targetId, trigger, JSON.stringify({ log: '' })]
+      );
+    } catch (err) {
+      this.locks.delete(targetId);
+      throw err;
+    }
 
     // Run async (don't await so caller gets runId immediately)
     this.executeRun(runId, targetId).finally(() => {
@@ -485,8 +498,8 @@ class ReplicationEngine {
 
       let sendErr = '';
       let sshErr  = '';
-      sendProc.stderr.on('data', (d: Buffer) => { sendErr += d.toString(); });
-      sshProc.stderr.on('data',  (d: Buffer) => { sshErr  += d.toString(); });
+      sendProc.stderr.on('data', (d: Buffer) => { sendErr = appendCapped(sendErr, d); });
+      sshProc.stderr.on('data',  (d: Buffer) => { sshErr  = appendCapped(sshErr, d); });
 
       let sendDone = false;
       let sshDone  = false;
@@ -672,6 +685,22 @@ class ReplicationEngine {
       const proc = spawn('rsync', rsyncArgs);
       let bytesSent = 0;
       let stderr = '';
+      let lastWrite = 0;
+      let pendingPct: number | null = null;
+      let writing = false;
+      const writeProgress = (force: boolean) => {
+        if (pendingPct === null || writing) return;
+        const now = Date.now();
+        if (!force && now - lastWrite < PROGRESS_WRITE_INTERVAL_MS) return;
+        const pct = pendingPct;
+        pendingPct = null;
+        lastWrite = now;
+        writing = true; // never more than one progress UPDATE in flight
+        query(
+          'UPDATE replication_runs SET progress = ?, bytes_sent = ? WHERE id = ?',
+          [pct, bytesSent, runId]
+        ).catch(() => {}).finally(() => { writing = false; });
+      };
 
       proc.stdout.on('data', (data: Buffer) => {
         const text = data.toString();
@@ -679,19 +708,17 @@ class ReplicationEngine {
         const match = text.match(/(\d[\d,]+)\s+(\d+)%/);
         if (match) {
           bytesSent = parseInt(match[1].replace(/,/g, ''), 10);
-          const pct = parseInt(match[2], 10);
-          query(
-            'UPDATE replication_runs SET progress = ?, bytes_sent = ? WHERE id = ?',
-            [pct, bytesSent, runId]
-          ).catch(() => {});
+          pendingPct = parseInt(match[2], 10);
+          writeProgress(false);
         }
       });
 
       proc.stderr.on('data', (data: Buffer) => {
-        stderr += data.toString();
+        stderr = appendCapped(stderr, data);
       });
 
       proc.on('close', (code) => {
+        writeProgress(true); // last reported figure
         if (code === 0 || code === 24) { // 24 = partial transfer (ok for our purposes)
           resolve(bytesSent);
         } else {

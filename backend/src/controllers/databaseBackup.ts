@@ -4,6 +4,7 @@ import { AuthRequest } from '../middleware/auth.js';
 import { databaseBackupService } from '../services/databaseBackup.js';
 import { logger } from '../utils/logger.js';
 import { audit } from '../utils/audit.js';
+import { streamToResponse } from '../utils/streamResponse.js';
 
 export async function createBackup(req: AuthRequest, res: Response): Promise<void> {
   try {
@@ -54,10 +55,12 @@ export async function downloadBackup(req: AuthRequest, res: Response): Promise<v
     audit(req, 'download-db-backup', { file: filename });
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Type', 'application/gzip');
-    createReadStream(filePath).pipe(res);
+    // pipe() left the file open on a client abort and crashed the process on a
+    // read error (no 'error' listener); streamToResponse handles both.
+    await streamToResponse(createReadStream(filePath), res);
   } catch (error: any) {
     logger.error('Failed to download backup:', error);
-    res.status(500).json({ error: 'Failed to download backup' });
+    if (!res.headersSent) res.status(500).json({ error: 'Failed to download backup' });
   }
 }
 

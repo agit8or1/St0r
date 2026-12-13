@@ -159,16 +159,20 @@ async function getUrBackupSettings(): Promise<Record<string, string>> {
       mode: sqlite3.default.OPEN_READONLY
     });
 
-    const rows = await settingsDb.all(
-      'SELECT key, value FROM settings WHERE clientid = 0 OR clientid IS NULL'
-    );
+    let rows: unknown[];
+    try {
+      rows = await settingsDb.all(
+        'SELECT key, value FROM settings WHERE clientid = 0 OR clientid IS NULL'
+      );
+    } finally {
+      await settingsDb.close().catch(() => undefined);
+    }
 
     const settings: Record<string, string> = {};
     for (const row of rows as any[]) {
       settings[row.key] = row.value || '';
     }
 
-    await settingsDb.close();
     return settings;
   } catch (error) {
     logger.error('Failed to read UrBackup settings:', error);

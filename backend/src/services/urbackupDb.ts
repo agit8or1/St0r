@@ -721,11 +721,16 @@ export class UrBackupDbService {
       const settingsDb = await open({ filename: settingsPath, driver: sqlite3.default.Database, mode: sqlite3.default.OPEN_READONLY });
 
       const KEYS = ['update_freq_full', 'update_freq_incr', 'update_freq_image_full', 'update_freq_image_incr', 'no_file_backups', 'no_images'];
-      const rows = await settingsDb.all(
-        `SELECT clientid, key, value FROM settings WHERE key IN (${KEYS.map(() => '?').join(',')})`,
-        ...KEYS
-      );
-      await settingsDb.close();
+      let rows: any[];
+      try {
+        rows = await settingsDb.all(
+          `SELECT clientid, key, value FROM settings WHERE key IN (${KEYS.map(() => '?').join(',')})`,
+          ...KEYS
+        );
+      } finally {
+        // Runs on every getClients(); a failed query must not leak the handle.
+        await settingsDb.close().catch(() => undefined);
+      }
 
       // Group raw values by clientid
       const byClient = new Map<number, Record<string, string>>();
@@ -778,9 +783,15 @@ export class UrBackupDbService {
       const sqlite3 = await import('sqlite3');
       const settingsPath = process.env.URBACKUP_DB_PATH?.replace('backup_server.db', 'backup_server_settings.db')
         || '/var/urbackup/backup_server_settings.db';
-      const settingsDb = await open({ filename: settingsPath, driver: sqlite3.default.Database });
-      const row = await settingsDb.get(`SELECT value FROM settings WHERE key='backupfolder' AND clientid=0 LIMIT 1`);
-      await settingsDb.close();
+      // Read-only: the default mode opened UrBackup's settings database
+      // read-write (and would create an empty file if it were missing).
+      const settingsDb = await open({ filename: settingsPath, driver: sqlite3.default.Database, mode: sqlite3.default.OPEN_READONLY });
+      let row: any;
+      try {
+        row = await settingsDb.get(`SELECT value FROM settings WHERE key='backupfolder' AND clientid=0 LIMIT 1`);
+      } finally {
+        await settingsDb.close().catch(() => undefined);
+      }
       return resolve(row?.value || '/var/urbackup');
     } catch (err) {
       logger.warn('Could not read backupfolder from settings DB, using /var/urbackup:', err);

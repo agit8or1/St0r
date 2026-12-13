@@ -108,7 +108,9 @@ export class DiskGuard {
    */
   async getUsage(): Promise<DiskUsage> {
     const path = await this.getStoragePath();
-    const { stdout } = await execFileAsync('df', ['-B1', '-P', path]);
+    // A hung mount would otherwise block df — and with it every later check,
+    // since overlapping checks are skipped — forever.
+    const { stdout } = await execFileAsync('df', ['-B1', '-P', path], { timeout: 60_000 });
     const lines = stdout.trim().split('\n');
     const parts = lines[lines.length - 1].split(/\s+/);
 

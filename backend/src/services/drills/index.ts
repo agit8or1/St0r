@@ -101,8 +101,15 @@ export async function startRecoveryDrills(): Promise<void> {
       logger.error('[RecoveryDrills] Schedule check failed', e);
     }
   }, 60_000);
+  // A sweep removing hypervisor VMs and scratch disks can outlast the
+  // interval; never start a second one over the same resources.
+  let sweeping = false;
   sweepTimer = setInterval(() => {
-    drillRunner.sweep().catch((e) => logger.error('[RecoveryDrills] Cleanup sweep failed', e));
+    if (sweeping) return;
+    sweeping = true;
+    drillRunner.sweep()
+      .catch((e) => logger.error('[RecoveryDrills] Cleanup sweep failed', e))
+      .finally(() => { sweeping = false; });
   }, 10 * 60_000);
 }
 

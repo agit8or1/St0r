@@ -2,6 +2,7 @@ import { logger } from '../utils/logger.js';
 import { UrBackupDbService } from './urbackupDb.js';
 import { openUrBackupSettingsDbReadWrite } from '../config/urbackupDb.js';
 import { execFileSync } from 'child_process';
+import { randomBytes } from 'crypto';
 
 // For write operations, we still need to communicate with the UrBackup server
 // Since we're running on the same server, we can use localhost
@@ -26,19 +27,67 @@ const URBACKUP_TO_MAIL_FIELD: Record<string, string> = Object.fromEntries(
   Object.entries(MAIL_FIELD_TO_URBACKUP).map(([stor, ub]) => [ub, stor])
 );
 
+/**
+ * UrBackup session and live-status cache, shared by every UrBackupService.
+ *
+ * The service is instantiated in about twenty places (controllers, background
+ * monitors, some per call). With per-instance state each instance logged in
+ * on its own — the replication trigger made a fresh instance, and so a fresh
+ * UrBackup login, every 30 seconds — and kept its own status cache. One
+ * process talks to one UrBackup server as one account, so the session and the
+ * status snapshot are process-wide. Concurrent callers share one login and one
+ * status fetch instead of each starting their own.
+ */
+const shared: {
+  sessionId: string;
+  sessionExpiry: number;
+  loginInFlight: Promise<string> | null;
+  statusCache: { data: any[]; ts: number } | null;
+  statusInFlight: Promise<any[]> | null;
+} = { sessionId: '', sessionExpiry: 0, loginInFlight: null, statusCache: null, statusInFlight: null };
+
+/** Forget the shared session and status cache. Exported for tests. */
+export function resetUrBackupSessionCache(): void {
+  shared.sessionId = '';
+  shared.sessionExpiry = 0;
+  shared.loginInFlight = null;
+  shared.statusCache = null;
+  shared.statusInFlight = null;
+}
+
+// Serialising whole API payloads for debug lines costs a JSON.stringify of every
+// status response even when debug logging is off; only do it when it is on.
+const debugOn = (): boolean => (logger as { isDebugEnabled?: () => boolean }).isDebugEnabled?.() === true;
+
 export class UrBackupService {
   private dbService: UrBackupDbService;
-  private sessionId: string = '';
-  private sessionExpiry: number = 0;
-  private statusCache: { data: any[]; ts: number } | null = null;
   private readonly STATUS_TTL = 15_000; // 15 seconds
 
   constructor() {
     this.dbService = new UrBackupDbService();
   }
 
+  private get sessionId(): string { return shared.sessionId; }
+  private set sessionId(v: string) { shared.sessionId = v; }
+  private get sessionExpiry(): number { return shared.sessionExpiry; }
+  private set sessionExpiry(v: number) { shared.sessionExpiry = v; }
+  private get statusCache(): { data: any[]; ts: number } | null { return shared.statusCache; }
+  private set statusCache(v: { data: any[]; ts: number } | null) { shared.statusCache = v; }
+
   /**
-   * Get authenticated session from UrBackup API
+   * Drop the cached session after UrBackup rejected it — unless another caller
+   * has already replaced it with a fresh one, which must not be thrown away.
+   */
+  private invalidateSession(rejected: string): void {
+    if (shared.sessionId === rejected) {
+      shared.sessionId = '';
+      shared.sessionExpiry = 0;
+    }
+  }
+
+  /**
+   * Get authenticated session from UrBackup API. Concurrent callers without a
+   * valid cached session wait for the same login.
    */
   private async login(): Promise<string> {
     // Check if we have a cached valid session
@@ -46,7 +95,17 @@ export class UrBackupService {
       logger.debug('[UrBackup API] Using cached session');
       return this.sessionId;
     }
+    if (shared.loginInFlight) return shared.loginInFlight;
+    const flight = this.doLogin();
+    shared.loginInFlight = flight;
+    try {
+      return await flight;
+    } finally {
+      if (shared.loginInFlight === flight) shared.loginInFlight = null;
+    }
+  }
 
+  private async doLogin(): Promise<string> {
     try {
       const crypto = await import('crypto');
 
@@ -280,7 +339,7 @@ export class UrBackupService {
    * Make an authenticated API call to UrBackup
    */
   private async apiCall(action: string, params: Record<string, any> = {}): Promise<any> {
-    logger.debug(`[UrBackup API] ==> apiCall: action='${action}', params=`, JSON.stringify(params));
+    if (debugOn()) logger.debug(`[UrBackup API] ==> apiCall: action='${action}', params=`, JSON.stringify(params));
 
     // Actions that REQUIRE a session - always get session first
     const requiresSession = ['start_backup', 'stop_backup', 'start_incr_file_backup', 'start_full_file_backup',
@@ -338,7 +397,7 @@ export class UrBackupService {
       try {
         // Try to parse as JSON
         result = responseText ? JSON.parse(responseText) : {};
-        logger.debug(`[UrBackup API] Parsed result:`, JSON.stringify(result));
+        if (debugOn()) logger.debug(`[UrBackup API] Parsed result:`, JSON.stringify(result));
       } catch (parseError) {
         logger.warn(`[UrBackup API] JSON parse error: ${parseError}`);
         // If parsing fails and status is 200, treat as success
@@ -352,8 +411,7 @@ export class UrBackupService {
       // If a session-required action returns error:1, our cached session is stale — re-login and retry once
       if (result.error === 1 && requiresSession.includes(action)) {
         logger.warn(`[UrBackup API] Session expired for '${action}', clearing cache and re-authenticating`);
-        this.sessionId = '';
-        this.sessionExpiry = 0;
+        this.invalidateSession(sessionForUrl);
         const freshSession = await this.login();
         const retryParams = new URLSearchParams({ ...params, a: action, ses: freshSession });
         const retryUrl = `${URBACKUP_API_URL}?a=${action}&ses=${freshSession}`;
@@ -364,7 +422,7 @@ export class UrBackupService {
         });
         const retryText = await retryResp.text();
         result = retryText ? JSON.parse(retryText) : {};
-        logger.debug(`[UrBackup API] Re-auth retry result:`, JSON.stringify(result));
+        if (debugOn()) logger.debug(`[UrBackup API] Re-auth retry result:`, JSON.stringify(result));
       }
 
       // If we get an error AND we didn't already use a session, try with session
@@ -402,7 +460,7 @@ export class UrBackupService {
 
           try {
             result = authResponseText ? JSON.parse(authResponseText) : {};
-            logger.debug(`[UrBackup API] Retry Parsed result:`, JSON.stringify(result));
+            if (debugOn()) logger.debug(`[UrBackup API] Retry Parsed result:`, JSON.stringify(result));
           } catch (parseError) {
             logger.warn(`[UrBackup API] Retry JSON parse error: ${parseError}`);
             if (response.status === 200 || response.status === 204) {
@@ -428,7 +486,7 @@ export class UrBackupService {
         return { success: true };
       }
 
-      logger.debug(`[UrBackup API] <== Returning result:`, JSON.stringify(result));
+      if (debugOn()) logger.debug(`[UrBackup API] <== Returning result:`, JSON.stringify(result));
       return result;
     } catch (error) {
       logger.error(`API call failed for action ${action}:`, error);
@@ -510,20 +568,34 @@ export class UrBackupService {
   async getClients() {
     // Fetch live status from UrBackup API (used for merging or as fallback)
     const fetchApiClients = async (): Promise<any[]> => {
-      const session = await this.login();
       const now = Date.now();
       if (this.statusCache && (now - this.statusCache.ts) < this.STATUS_TTL) {
         return this.statusCache.data;
       }
-      const statusResult = await fetch(`${URBACKUP_API_URL}?a=status&ses=${session}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
-        body: `ses=${session}`
-      });
-      const statusData: any = await statusResult.json();
-      const apiClients = statusData?.status || [];
-      this.statusCache = { data: apiClients, ts: now };
-      return apiClients;
+      // Callers arriving while a status fetch is under way share its answer.
+      if (shared.statusInFlight) return shared.statusInFlight;
+      // The fetch compares itself with shared.statusInFlight; it reads `self.flight`
+      // only after its first await, when it is assigned.
+      const self: { flight?: Promise<any[]> } = {};
+      const flight = self.flight = (async () => {
+        const session = await this.login();
+        const statusResult = await fetch(`${URBACKUP_API_URL}?a=status&ses=${session}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
+          body: `ses=${session}`
+        });
+        const statusData: any = await statusResult.json();
+        const apiClients = statusData?.status || [];
+        // A removal that cleared the cache while this fetch ran keeps it cleared.
+        if (shared.statusInFlight === self.flight) this.statusCache = { data: apiClients, ts: now };
+        return apiClients;
+      })();
+      shared.statusInFlight = flight;
+      try {
+        return await flight;
+      } finally {
+        if (shared.statusInFlight === flight) shared.statusInFlight = null;
+      }
     };
 
     let clients: any[] | null = null;
@@ -1529,6 +1601,7 @@ export class UrBackupService {
     logger.info(`Flagging client ${id} for removal`);
     await this.apiCall('status', { remove_client: String(id) });
     this.statusCache = null;
+    shared.statusInFlight = null;
     return { success: true };
   }
 
@@ -1573,10 +1646,9 @@ export class UrBackupService {
       logger.info(`Regenerating authentication key for client ID: ${clientId}`);
       const numericId = typeof clientId === 'string' ? parseInt(clientId) : clientId;
 
-      // Generate a new random 64-character hex authentication key
-      const newAuthkey = Array.from({ length: 64 }, () =>
-        Math.floor(Math.random() * 16).toString(16)
-      ).join('');
+      // A new 64-character hex authentication key from the operating system's CSPRNG.
+      // (Math.random is not a cryptographic generator; its output can be predicted.)
+      const newAuthkey = randomBytes(32).toString('hex');
 
       await this.setClientSettings(String(numericId), { internet_authkey: newAuthkey });
 

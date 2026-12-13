@@ -111,9 +111,39 @@ export async function syncAllExclusions(service: SettingsService): Promise<numbe
   return changed;
 }
 
+/**
+ * Background syncs never overlap. A full sync makes two UrBackup calls per
+ * endpoint; every settings save used to start another one in parallel with
+ * any already running (and with the periodic one). A request that arrives
+ * while a sync runs is folded into a single follow-up run, which starts after
+ * the current one so it sees the latest saved settings.
+ */
+let bgRunning: Promise<number> | null = null;
+let bgRerun: SettingsService | null = null;
+
+function runCoalesced(service: SettingsService): Promise<number> {
+  if (bgRunning) {
+    bgRerun = service;
+    return bgRunning;
+  }
+  const run = syncAllExclusions(service).finally(() => {
+    bgRunning = null;
+    const next = bgRerun;
+    bgRerun = null;
+    if (next) runCoalesced(next).catch(err => logger.warn('[ExclusionSync] Sync failed:', err));
+  });
+  bgRunning = run;
+  return run;
+}
+
+/** Wait until no background sync is running or queued. For tests. */
+export async function exclusionSyncIdle(): Promise<void> {
+  while (bgRunning) await bgRunning.catch(() => undefined);
+}
+
 /** Runs in the background after a save; errors are logged, not thrown. */
 export function syncAllExclusionsSoon(service: SettingsService): void {
-  syncAllExclusions(service).catch(err => logger.warn('[ExclusionSync] Sync failed:', err));
+  runCoalesced(service).catch(err => logger.warn('[ExclusionSync] Sync failed:', err));
 }
 
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
@@ -123,7 +153,7 @@ const SYNC_INTERVAL_MS = 15 * 60 * 1000;
  * own list, use=4) and endpoints whose source was switched elsewhere.
  */
 export function startExclusionSync(service: SettingsService): void {
-  const run = () => syncAllExclusions(service)
+  const run = () => runCoalesced(service)
     .then(n => { if (n > 0) logger.info(`[ExclusionSync] Updated ${n} endpoint(s)`); })
     .catch(err => logger.warn('[ExclusionSync] Sync failed:', err));
   setTimeout(run, 60 * 1000);

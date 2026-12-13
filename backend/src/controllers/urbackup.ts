@@ -10,6 +10,7 @@ import { runHelper } from '../utils/privileged.js';
 import { getUrBackupDb } from '../config/urbackupDb.js';
 import { scopeOf, filterByClientName, assertClientAccess } from '../middleware/scope.js';
 import { validateClientName } from '../utils/clientName.js';
+import { responseClosed, streamToResponse } from '../utils/streamResponse.js';
 
 // Since st0r runs on the same server as UrBackup, we always use a single local service instance
 const urbackupService = new UrBackupService();
@@ -61,7 +62,9 @@ export async function getClients(req: AuthRequest, res: Response): Promise<void>
     const serverId = req.query.serverId as string;
     const username = req.user?.username || 'unknown';
 
-    logger.info(`[${username}] GET /api/urbackup/clients (serverId: ${serverId || 'default'})`);
+    // Debug, not info: the Dashboard and Endpoints pages poll this, and the
+    // request logger already records each call.
+    logger.debug(`[${username}] GET /api/urbackup/clients (serverId: ${serverId || 'default'})`);
 
     const service = await getService();
 
@@ -74,7 +77,7 @@ export async function getClients(req: AuthRequest, res: Response): Promise<void>
     // getClients() already merges live status (online, ip, os, delete_pending) from UrBackup API
     const allClients = await service.getClients();
 
-    logger.info(`[${username}] Retrieved ${allClients?.length || 0} clients from UrBackup API`);
+    logger.debug(`[${username}] Retrieved ${allClients?.length || 0} clients from UrBackup API`);
 
     // Filter out clients pending deletion
     const activeClients = (allClients as any[]).filter((c: any) => !c.delete_pending);
@@ -83,7 +86,7 @@ export async function getClients(req: AuthRequest, res: Response): Promise<void>
     const visibleClients = filterByClientName(scope, activeClients, 'name', 'client_name');
 
     const onlineCount = visibleClients.filter((c: any) => c.online).length;
-    logger.info(`[${username}] Returning ${visibleClients.length} clients (${onlineCount} online, ${visibleClients.length - onlineCount} offline)`);
+    logger.debug(`[${username}] Returning ${visibleClients.length} clients (${onlineCount} online, ${visibleClients.length - onlineCount} offline)`);
 
     res.json(visibleClients);
   } catch (error) {
@@ -690,7 +693,13 @@ export async function convertAndDownloadImageBackup(req: AuthRequest, res: Respo
       res.setHeader('Content-Type', 'application/octet-stream');
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
       res.setHeader('Content-Length', String(srcStat.size));
-      fs.createReadStream(srcPath).pipe(res);
+      // Multi-GB image: pipe() kept the file open after a client abort and an
+      // unhandled read error would have crashed the process.
+      try {
+        await streamToResponse(fs.createReadStream(srcPath), res);
+      } catch (err) {
+        logger.error('[convertVhd] Streaming the image failed:', err);
+      }
       return;
     }
 
@@ -727,6 +736,16 @@ export async function convertAndDownloadImageBackup(req: AuthRequest, res: Respo
     const tmpFile = produced;
     const fileName = path.basename(srcPath);
 
+    // Decompressing can take hours. If the browser gave up meanwhile, the
+    // response is already closed: the 'close' listener used to be attached
+    // only now, never fired, and the decompressed image stayed in /tmp.
+    if (responseClosed(res)) {
+      logger.warn(`[convertVhd] Client disconnected during decompression; removing ${tmpDir}`);
+      removeVhdWorkDir(tmpDir);
+      tmpDir = null;
+      return;
+    }
+
     const vhdStat = fs.statSync(tmpFile);
     const downloadName = fileName.replace(/\.vhdz$/, '.vhd');
 
@@ -735,18 +754,15 @@ export async function convertAndDownloadImageBackup(req: AuthRequest, res: Respo
     res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
     res.setHeader('Content-Length', String(vhdStat.size));
 
-    const stream = fs.createReadStream(tmpFile);
-    stream.pipe(res);
     const dir = tmpDir;
-    let cleaned = false;
-    const cleanup = () => {
-      if (cleaned) return;
-      cleaned = true;
-      stream.destroy();
+    tmpDir = null; // removed below, whatever happens to the stream
+    try {
+      await streamToResponse(fs.createReadStream(tmpFile), res);
+    } catch (err) {
+      logger.error('[convertVhd] Streaming the decompressed image failed:', err);
+    } finally {
       removeVhdWorkDir(dir);
-    };
-    res.on('finish', cleanup);
-    res.on('close', cleanup);
+    }
 
   } catch (error: any) {
     logger.error('[convertVhd] Failed:', error);

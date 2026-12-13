@@ -204,13 +204,26 @@ app.get('/metrics', async (_req, res) => {
   }
 });
 
-// OS upgradable packages
+// OS upgradable packages.
+// St0r gives up on this call after 30 s, but apt-get kept running, and the next
+// poll started another one that then failed on apt's lock. Requests that arrive
+// while a check runs now share it, and a hung apt-get is killed.
+const APT_TIMEOUT_MS = parseInt(process.env.STOR_AGENT_APT_TIMEOUT_MS || '', 10) || 10 * 60 * 1000;
+let osUpdatesInFlight: Promise<{ count: number; packages: string[] }> | null = null;
+
+async function checkOsUpdates(): Promise<{ count: number; packages: string[] }> {
+  await execFileAsync('apt-get', ['update', '-qq'], { timeout: APT_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 });
+  const { stdout } = await execFileAsync('apt', ['list', '--upgradable', '--quiet=2'], { timeout: APT_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 });
+  const packages = stdout.trim().split('\n').filter(l => l && !l.startsWith('Listing'));
+  return { count: packages.length, packages: packages.slice(0, 50) };
+}
+
 app.get('/os-updates', async (_req, res) => {
   try {
-    await execFileAsync('apt-get', ['update', '-qq']);
-    const { stdout } = await execFileAsync('apt', ['list', '--upgradable', '--quiet=2']);
-    const packages = stdout.trim().split('\n').filter(l => l && !l.startsWith('Listing'));
-    res.json({ count: packages.length, packages: packages.slice(0, 50) });
+    if (!osUpdatesInFlight) {
+      osUpdatesInFlight = checkOsUpdates().finally(() => { osUpdatesInFlight = null; });
+    }
+    res.json(await osUpdatesInFlight);
   } catch (e: any) {
     res.status(500).json({ error: String(e.message) });
   }

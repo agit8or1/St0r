@@ -9,7 +9,7 @@ import { UrBackupService } from '../services/urbackup.js';
 import os from 'os';
 import { existsSync, createReadStream } from 'fs';
 import { stat } from 'fs/promises';
-import { pipeline } from 'stream/promises';
+import { streamFetchBody, streamToResponse } from '../utils/streamResponse.js';
 import { buildWindowsWrapper, hasMakensis, linuxWrapperHeader, readInstaller } from '../services/installerWrapper.js';
 
 const router = Router();
@@ -30,9 +30,16 @@ const router = Router();
 async function getClientFacingServer(): Promise<{ address: string; port: string }> {
   try {
     const db = await openUrBackupSettingsDbReadOnly();
-    const rows = await db.all<{ key: string; value: string }[]>(
-      "SELECT key, value FROM settings WHERE clientid = 0 AND key IN ('internet_server', 'internet_server_port')"
-    );
+    let rows: { key: string; value: string }[];
+    try {
+      rows = await db.all<{ key: string; value: string }[]>(
+        "SELECT key, value FROM settings WHERE clientid = 0 AND key IN ('internet_server', 'internet_server_port')"
+      );
+    } finally {
+      // Opened per call: without this every /server-info request and installer
+      // download leaked a SQLite handle on UrBackup's settings database.
+      await db.close().catch(() => undefined);
+    }
     const settings = Object.fromEntries(rows.map((r) => [r.key, r.value]));
     const address = settings.internet_server?.trim();
     const port = settings.internet_server_port?.trim();
@@ -144,20 +151,10 @@ async function fetchWholeInstaller(
   }
 }
 
-// Stream a fetch Response body out through Express without buffering it in memory
+// Stream a fetch Response body out through Express without buffering it in
+// memory: honours backpressure and stops reading when the client disconnects.
 async function streamResponse(response: Response, res: ExpressResponse): Promise<void> {
-  if (!response.body) {
-    res.end();
-    return;
-  }
-
-  const reader = response.body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    res.write(value);
-  }
-  res.end();
+  await streamFetchBody(response.body, res);
 }
 
 // Get server information for client configuration
@@ -214,7 +211,7 @@ router.get('/windows', authenticate, async (req: AuthRequest, res: ExpressRespon
         try {
           const { size } = await stat(built.path);
           res.setHeader('Content-Length', String(size));
-          await pipeline(createReadStream(built.path), res);
+          await streamToResponse(createReadStream(built.path), res);
         } finally {
           await built.cleanup();
         }
