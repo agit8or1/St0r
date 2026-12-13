@@ -7,6 +7,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.154] - 2026-12-13
+
+Frontend performance, runtime efficiency, code quality, dependency and security-check release, following the
+December 12, 2026 audit (UX-6, TST-6, SEC-12).
+
+### Performance
+- **The web interface loads a fraction of the JavaScript it did** (UX-6). The production build was one 1,322 KB
+  chunk (330 KB gzip). Now every page except sign-in is loaded when it is first opened, and preloaded when its
+  sidebar link is hovered or focused, so recovery, replication, reporting and administration code is not
+  downloaded at startup. React and the router are a separate chunk that stays cached across St0r releases.
+  Measured in headless Chromium on a throwaway installation (frontend/tests/performance.test.mjs):
+
+  | Dashboard, cold cache | Before | After |
+  |---|---:|---:|
+  | JavaScript before the dashboard is usable (raw / gzip) | 1,288 KB / 318 KB | 389 KB / 118 KB |
+  | Bytes on the wire (St0r now sends Brotli) | 1,288 KB | 103 KB |
+  | Largest chunk | 1,319 KB | 258 KB (React, cached long-term) |
+  | Dashboard ready, emulated 10 Mbit/s link | 2.8 s | 1.5–1.7 s |
+  | Dashboard ready, loopback | 1.2–1.8 s | 1.0–1.4 s |
+  | API requests while the dashboard loads and settles | 14 | 10 |
+  | JavaScript heap after load | 5.8–6.3 MB | 3.9–5.0 MB |
+
+  The first visit to a large page (Reports, Replication) without hovering its link first takes about 0.2 s
+  longer than before while its chunk loads; with the usual pointer movement over the link it is as fast or faster.
+- The dashboard's two pie charts are drawn as plain SVG; the charting library (`recharts` and its dependencies,
+  about a quarter of the old bundle) is removed. `clsx`, which nothing used, is removed too.
+- The build writes Brotli and gzip copies of every bundle, and the backend serves them to browsers that accept
+  them; hashed assets are cached as immutable instead of being revalidated on every page load.
+- A page that fails to load (for example a tab left open across an update) shows a reload prompt instead of a
+  blank screen.
+- One session check per page load instead of one per component (four on the dashboard), one version request
+  instead of one per page, and the HTTPS status banner is no longer fetched again on every navigation.
+- The Endpoints page loads customer assignments in one request (`GET /api/customers/by-client/:serverId`)
+  instead of one per endpoint.
+- Polling (dashboard, activities, logs, replication, recovery drills, servers, disk guard) pauses while the tab
+  is hidden and catches up when it is shown. Activities refreshes the endpoint list every 30 s instead of every 3 s.
+- Folders with thousands of entries and long logs render in steps as they are scrolled.
+- Backend: one UrBackup login and one live-status request shared by the whole process instead of one per service
+  instance (the replication trigger alone logged in every 30 s); concurrent requests share them. Debug-only
+  serialisation of UrBackup responses is skipped when debug logging is off, and three info lines per endpoint-list
+  poll moved to debug. Replication writes its progress at most every 2 s instead of on every rsync update, and
+  keeps at most 8 KB of a child process's error output. Exclusion syncs no longer run concurrently with each other.
+
+### Fixed
+- St0r database backups could be stored truncated: the backup was considered complete when `mysqldump` exited,
+  before the file was fully written. A failed dump no longer leaves a partial file, a restore from a damaged or
+  truncated archive is reported as failed (it was reported as successful when `mysql` applied part of it), and
+  uploaded restore files are removed on every path.
+- Downloads of backup files, St0r database backups, image exports and installers now stop reading and close the
+  file when the browser disconnects (an aborted download kept its file open, and a read error could stop the
+  backend), and installers are streamed with backpressure. An image export abandoned while it was being
+  decompressed no longer leaves the decompressed image in the temporary folder.
+- UrBackup settings database handles are closed after every read (one leaked per installer download and per
+  `/server-info` call), and the backup-folder lookup opens that database read-only.
+- A replication target stayed locked as "already running" until restart if creating its run record failed.
+- Recovery-drill cleanup can no longer start a second pass while one is running; the disk guard's `df` call has a
+  60 s timeout.
+- **Agent 1.1.3**: OS update checks that arrive while one is running share it, and a hung `apt-get` is stopped
+  after 10 minutes (St0r gave up after 30 s but apt kept running, and the next check failed on apt's lock).
+  Remote agents are offered the update on the **Servers** page.
+
+### Security
+- Endpoint internet authentication keys created by "regenerate key" now come from the operating system's
+  cryptographic random number generator.
+- New **Security checks** workflow (TST-6): CodeQL for JavaScript/TypeScript (security-extended) and for the
+  workflows, Gitleaks with redacted output, dependency review on pull requests, and actionlint with shellcheck.
+  New high-confidence findings fail the job and are uploaded to the Security tab. CodeQL findings that predate
+  the gate are listed one by one in `.github/code-scanning-baseline.json` for triage (SEC-12); reviewed Gitleaks
+  findings are listed one per line in `.gitleaksignore`. The secret-pattern candidate in the log redaction test is
+  a synthetic test value and is recorded there as such.
+- The dependency audit now also verifies each lockfile (it must match `package.json`, and every package must come
+  from the npm registry with a sha512 hash) and produces a CycloneDX SBOM per project. The four npm audits are
+  unchanged.
+- CI checks the frontend bundle against `frontend/bundle-budget.json` (and Vite's 500 kB chunk limit, which is not
+  raised), lints the agent and the repository scripts, and reports test coverage for the backend and the scripts.
+- TypeScript: `noImplicitAny` is on for the backend, `noImplicitReturns` for the frontend and the agent.
+
+### Dependencies
+- Compatible minor and patch updates in the backend, frontend, agent and demo tooling (among them `mysql2`
+  3.26, `nodemailer` 10.6.6, `vite` 8.4.2, `lucide-react` 1.91, `playwright-core` 1.66). Major updates
+  (TypeScript 7, `helmet` 9) are left for their own pull requests. Dependabot now also covers `scripts/demo`.
+
 ## [3.2.153] - 2026-12-12
 
 ### Fixed

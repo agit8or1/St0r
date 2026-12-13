@@ -1,7 +1,7 @@
 {
   "schema": "st0r-dev-status/2",
   "product": "St0r",
-  "updated": "2026-12-12",
+  "updated": "2026-12-13",
   "source": "docs/roadmap.json",
   "method": {
     "scope": "Indicators cover current-release items only. Future items are listed but excluded. Percentages are rounded down.",
@@ -85,37 +85,37 @@
   "indicators": {
     "development": {
       "label": "Development completion",
-      "percent": 98.9,
-      "credit": 71.25,
-      "of": 72
+      "percent": 98,
+      "credit": 73.5,
+      "of": 75
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 86.1,
-      "count": 62,
-      "of": 72
+      "percent": 85.3,
+      "count": 64,
+      "of": 75
     },
     "readiness": {
       "label": "Production readiness",
       "percent": 66.6,
-      "count": 48,
-      "of": 72
+      "count": 50,
+      "of": 75
     }
   },
-  "items_current": 72,
+  "items_current": 75,
   "items_future": 20,
   "implementation": {
-    "complete": 71,
+    "complete": 73,
     "substantial": 0,
     "partial": 0,
-    "early": 1,
+    "early": 2,
     "not_started": 0
   },
   "states": {
-    "validated": 48,
+    "validated": 50,
     "tested": 14,
     "untested": 9,
-    "in_development": 1,
+    "in_development": 2,
     "future": 20
   },
   "capabilities": [
@@ -380,16 +380,16 @@
     {
       "id": "security",
       "title": "Security and access control",
-      "current": 11,
+      "current": 12,
       "future": 0,
-      "development": 100,
-      "testing": 100,
-      "readiness": 72.7,
+      "development": 93.7,
+      "testing": 91.6,
+      "readiness": 66.6,
       "states": {
         "validated": 8,
         "tested": 3,
         "untested": 0,
-        "in_development": 0,
+        "in_development": 1,
         "future": 0
       }
     },
@@ -428,13 +428,13 @@
     {
       "id": "ui",
       "title": "User interface and experience",
-      "current": 4,
+      "current": 5,
       "future": 1,
       "development": 100,
       "testing": 100,
       "readiness": 100,
       "states": {
-        "validated": 4,
+        "validated": 5,
         "tested": 0,
         "untested": 0,
         "in_development": 0,
@@ -444,13 +444,13 @@
     {
       "id": "testing",
       "title": "Testing and production readiness",
-      "current": 4,
+      "current": 5,
       "future": 1,
       "development": 100,
       "testing": 100,
       "readiness": 100,
       "states": {
-        "validated": 4,
+        "validated": 5,
         "tested": 0,
         "untested": 0,
         "in_development": 0,
@@ -1336,6 +1336,18 @@
       "state": "tested"
     },
     {
+      "id": "SEC-12",
+      "category": "security",
+      "title": "Triage the CodeQL findings that predate the code-scanning gate",
+      "release": "current",
+      "implementation": "early",
+      "credit": 0.25,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
+    },
+    {
       "id": "INTG-1",
       "category": "integrations",
       "title": "Hashed, scoped and revocable integration tokens",
@@ -1504,6 +1516,18 @@
       "state": "future"
     },
     {
+      "id": "UX-6",
+      "category": "ui",
+      "title": "Fast frontend: pages loaded on demand, compressed assets, shared requests, size budgets",
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
+    },
+    {
       "id": "TST-1",
       "category": "testing",
       "title": "CI builds backend, agent and frontend, lints, and runs every test suite",
@@ -1562,6 +1586,18 @@
       "tested": false,
       "validated": false,
       "state": "future"
+    },
+    {
+      "id": "TST-6",
+      "category": "testing",
+      "title": "Automated security and supply-chain checks: CodeQL, Gitleaks, dependency review, lockfiles, SBOM, workflow lint, bundle size, coverage",
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     }
   ]
 }

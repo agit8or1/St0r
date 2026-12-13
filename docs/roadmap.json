@@ -1,8 +1,8 @@
 {
   "schema": "st0r-roadmap/2",
   "product": "St0r",
-  "updated": "2026-12-12",
-  "version_reviewed": "3.2.153",
+  "updated": "2026-12-13",
+  "version_reviewed": "3.2.154",
   "reference_installation": "The maintainer's production St0r installation: one UrBackup 2.5.x server on Ubuntu, St0r installed from signed releases, managing real endpoints over the internet.",
   "capabilities": [
     {
@@ -42,12 +42,18 @@
         {
           "id": "URB-1", "title": "Read clients, backups, images and job logs from UrBackup's SQLite databases",
           "implementation": "complete", "release": "current", "requires": "production",
-          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Dashboard, endpoint list and backup history show the reference installation's file and image backups."}]
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/sqlite-handles.test.mjs"},
+            {"kind": "production", "date": "2026-11-30", "note": "Dashboard, endpoint list and backup history show the reference installation's file and image backups."}
+          ]
         },
         {
           "id": "URB-2", "title": "UrBackup HTTP API sessions, including passwordless admin installs",
           "implementation": "complete", "release": "current", "requires": "production",
-          "evidence": [{"kind": "production", "date": "2026-11-30", "note": "Status, live progress and settings calls work against the reference installation's UrBackup server."}]
+          "evidence": [
+            {"kind": "test", "ref": "backend/tests/urbackup-session-sharing.test.mjs"},
+            {"kind": "production", "date": "2026-11-30", "note": "Status, live progress and settings calls work against the reference installation's UrBackup server."}
+          ]
         },
         {
           "id": "URB-3", "title": "Per-endpoint setting overrides pushed with UrBackup's correct `use` bitmask",
@@ -76,7 +82,8 @@
           "implementation": "complete", "release": "current", "requires": "production",
           "evidence": [
             {"kind": "test", "ref": "backend/tests/agent-transport.test.mjs"},
-            {"kind": "test", "ref": "agent/tests/security.test.mjs"}
+            {"kind": "test", "ref": "agent/tests/security.test.mjs"},
+            {"kind": "test", "ref": "agent/tests/os-updates.test.mjs"}
           ],
           "notes": "The reference installation manages only its own host; no remote agent has been verified in production."
         },
@@ -241,6 +248,7 @@
           "implementation": "complete", "release": "current", "requires": "production",
           "evidence": [
             {"kind": "test", "ref": "backend/tests/access-control.test.mjs"},
+            {"kind": "test", "ref": "backend/tests/stream-response.test.mjs"},
             {"kind": "production", "date": "2026-11-30", "note": "File browser lists and downloads backup contents on the reference installation."}
           ],
           "refs": ["#20"]
@@ -391,7 +399,7 @@
         {
           "id": "STO-5", "title": "Backup and restore of St0r's own database from the panel",
           "implementation": "complete", "release": "current", "requires": "production",
-          "evidence": [{"kind": "test", "ref": "backend/tests/request-parsing.test.mjs"}, {"kind": "production", "date": "2026-12-01", "note": "On the reference installation (3.2.149) a backup created through the panel API restored into a fresh MariaDB with the same row counts as the live database in all 29 tables (the only difference was the backup's own audit entry, written after the dump)."}],
+          "evidence": [{"kind": "test", "ref": "backend/tests/request-parsing.test.mjs"}, {"kind": "test", "ref": "backend/tests/database-backup.test.mjs"}, {"kind": "production", "date": "2026-12-01", "note": "On the reference installation (3.2.149) a backup created through the panel API restored into a fresh MariaDB with the same row counts as the live database in all 29 tables (the only difference was the backup's own audit entry, written after the dump)."}],
           "notes": "Upload handling is tested. The restore was verified by loading a panel backup into a separate MariaDB; the panel's restore action was not run against a live database. Creating a backup also deletes St0r database backups older than 30 days."
         }
       ]
@@ -580,6 +588,11 @@
           "implementation": "complete", "release": "current", "requires": "production",
           "evidence": [{"kind": "test", "ref": "backend/tests/production-transport.test.mjs"}],
           "notes": "Follow-up to the December 12, 2026 security audit (plain HTTP could stay available without a domain). The backend refuses plain-HTTP API requests unless development mode (`ST0R_DEV_HTTP`, loopback only) or the one-time legacy allowance recorded on upgrade; it binds to loopback, admits only nginx and `ST0R_TRUSTED_PROXIES`, believes forwarded headers only from them, forces Secure cookies, refuses `NODE_TLS_REJECT_UNAUTHORIZED=0`, and reports certificate expiry, name mismatch and untrusted chains to administrators. `install.sh` adds `--cert/--key/--ca` (certificate validation), `--self-signed`, `--behind-proxy --trusted-proxy` and `--dev-http`; agent install commands pin St0r's key when its certificate is not publicly trusted. Tested with real certificates, curl and nginx -t in CI; not yet observed on a real installation, and the upgrade of a legacy plain-HTTP installation has not been run on one."
+        },
+        {
+          "id": "SEC-12", "title": "Triage the CodeQL findings that predate the code-scanning gate",
+          "implementation": "early", "release": "current", "requires": "test",
+          "notes": "CodeQL (security-extended) runs on every push and pull request since 3.2.154 and fails on new high-confidence findings (TST-6). The 109 findings that already existed (local CodeQL 2.27.6 run, 2026-12-13) are listed one by one in .github/code-scanning-baseline.json and stay open in the Security tab: mostly js/clear-text-logging (log lines CodeQL cannot see are passed through the SEC-6 redaction), then js/missing-rate-limiting in the agent, js/path-injection, js/insufficient-password-hash, js/disabling-certificate-validation and a few others. Triaged so far: client auth keys now come from the crypto RNG (js/insecure-randomness, fixed in 3.2.154); the database-backup path findings sit behind an exact filename pattern; the CSRF finding is mitigated by SameSite=Strict session cookies; the report print window XSS is fixed on a pending branch (HTML escaping). The rest are untriaged: each must be fixed or dismissed with a reason, and its baseline entry removed."
         }
       ]
     },
@@ -697,6 +710,18 @@
           "history": [
             {"date": "2026-11-30", "field": "release", "from": "current", "to": "future", "reason": "An accessibility review is planned for a later release."}
           ]
+        },
+        {
+          "id": "UX-6", "title": "Fast frontend: pages loaded on demand, compressed assets, shared requests, size budgets",
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [
+            {"kind": "test", "ref": "frontend/tests/performance.test.mjs"},
+            {"kind": "test", "ref": "frontend/tests/performance-units.test.mjs"},
+            {"kind": "test", "ref": "frontend/tests/bundle-size.test.mjs"},
+            {"kind": "test", "ref": "backend/tests/precompressed-assets.test.mjs"},
+            {"kind": "test", "ref": "backend/tests/customer-assignments.test.mjs"}
+          ],
+          "notes": "Added in 3.2.154 after the December 12, 2026 audit (one 1.3 MB JavaScript bundle). Every page except sign-in is its own chunk, preloaded when its sidebar link is hovered or focused; React and the router are a separate long-cached chunk; the dashboard pies are plain SVG, so the charting library (about a quarter of the old bundle) is gone. The build writes Brotli and gzip copies that the backend serves, and hashed assets are cached as immutable. One session check, one version request and one transport-security check per page load instead of one per component or navigation; the Endpoints page loads customer assignments in one request instead of one per endpoint; polling pauses in hidden tabs; Activities refreshes the endpoint list every 30 s instead of every 3 s; very long folders and logs render in steps. Measured in headless Chromium on a throwaway stack: JavaScript loaded before the dashboard is usable 1,288 KB raw / 318 KB gzip before, 389 KB / 118 KB after (103 KB on the wire with Brotli); dashboard on an emulated 10 Mbit/s link 2.8 s before, 1.5-1.7 s after. CI fails when the initial JavaScript exceeds frontend/bundle-budget.json or a chunk exceeds 500 kB. Not yet observed on a real installation."
         }
       ]
     },
@@ -739,6 +764,17 @@
           "history": [
             {"date": "2026-11-30", "field": "release", "from": "current", "to": "future", "reason": "Long-term: needs a real UrBackup server and client inside CI."}
           ]
+        },
+        {
+          "id": "TST-6", "title": "Automated security and supply-chain checks: CodeQL, Gitleaks, dependency review, lockfiles, SBOM, workflow lint, bundle size, coverage",
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [
+            {"kind": "test", "ref": ".github/workflows/security.yml"},
+            {"kind": "test", "ref": ".github/scripts/sarif-gate.test.mjs"},
+            {"kind": "test", "ref": ".github/scripts/lockfile-check.test.mjs"},
+            {"kind": "test", "ref": ".github/scripts/coverage-summary.test.mjs"}
+          ],
+          "notes": "Added in 3.2.154. security.yml: CodeQL for JavaScript/TypeScript (security-extended) and for the workflows, Gitleaks with redacted output on the pushed or proposed commits (all history weekly), dependency review on pull requests (high and critical advisories fail), actionlint with shellcheck. CodeQL and Gitleaks results go to the Security tab, and new high-confidence findings fail the job (.github/scripts/sarif-gate.mjs); pre-existing CodeQL findings are baselined one by one (SEC-12), reviewed Gitleaks findings are listed one per line in .gitleaksignore. dependency-audit.yml keeps the four npm audits and adds lockfile verification (lock matches package.json; registry tarballs with sha512 integrity) and a CycloneDX SBOM per project. ci.yml adds the bundle-size check, lints the agent and the repository scripts, and reports line, function and branch coverage for the backend and the scripts (reporting only, no threshold). TypeScript: noImplicitAny is now on for the backend, noImplicitReturns for the frontend and agent. The new jobs are not yet required checks in the branch rules."
         }
       ]
     }

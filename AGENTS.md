@@ -103,6 +103,14 @@ embeds them.
 - **Security issues** go through private advisories ([SECURITY.md](SECURITY.md)), never public issues.
 - **Public files** (roadmap, docs, screenshots) carry no IP addresses, internal host names, credentials or
   personal contact details. The roadmap validator rejects the common forms.
+- **Frontend size budget**: `frontend/bundle-budget.json` caps the JavaScript loaded before the first page renders,
+  and no chunk may exceed Vite's 500 kB warning size (the warning limit is never raised). Pages are loaded on demand
+  from `frontend/src/routes/pages.ts`; import a page there, not directly from `App.tsx`. Raise a budget only with
+  the reason in the commit.
+- **Code scanning**: `.github/workflows/security.yml` fails on new high-confidence CodeQL and Gitleaks findings.
+  Fix them; a false positive goes in `.github/code-scanning-exceptions.json` (one finding, a reason, an expiry) or,
+  for Gitleaks, `.gitleaksignore` (one finding per line). Never add entries to `.github/code-scanning-baseline.json`
+  for new findings; remove entries as the old findings are fixed (SEC-12).
 - **Express 5 route syntax**: wildcards are `/{*splat}` and optional parameters `{/:param}`; the old `*` and
   `:param?` forms crash at startup.
 
@@ -111,7 +119,9 @@ embeds them.
 | Task | Command |
 |---|---|
 | Build | `(cd backend && npm ci && npm run build)`, the same for `frontend` and `agent` |
-| Lint | `(cd backend && npm run lint)`, `(cd frontend && npm run lint)` |
+| Lint | `(cd backend && npm run lint)`, `(cd frontend && npm run lint)`; the agent and repository scripts use the backend's config: `(cd agent && ../backend/node_modules/.bin/eslint --config ../backend/eslint.config.js .)` |
+| Bundle size (after a frontend build) | `node frontend/scripts/bundle-size.mjs` |
+| Frontend performance (browser, throwaway stack) | `cd frontend && node tests/performance.test.mjs` (`ST0R_PERF_OUT=<file>` saves the figures, `ST0R_PERF_MBPS=10` emulates a slower link) |
 | Backend tests | `cd backend && node --experimental-test-module-mocks tests/<name>.test.mjs` |
 | Regenerate development status | `node scripts/dev-status.mjs` |
 | Check development status | `node scripts/dev-status.mjs --check` |
