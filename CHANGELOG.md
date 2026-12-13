@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.155] - 2026-12-13
+
 ### Fixed
 - **File restore works.** St0r asked UrBackup for `a=restore`, an action UrBackup does not have (it answered
   404), so restoring from the file browser never started anything. It now sends what UrBackup's own Restore button
