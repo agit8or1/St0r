@@ -60,6 +60,20 @@ test('St0r end to end in a real browser', { skip, timeout: 240_000 }, async (t) 
   const problems = [];
   page.on('dialog', async (d) => { problems.push(`browser ${d.type()} dialog: ${d.message()}`); await d.dismiss(); });
   page.on('pageerror', (e) => problems.push(`uncaught page error: ${e.message}`));
+  // On a failure, show what the page displayed: CI runs headless and keeps no screenshots.
+  const recent = [];
+  page.on('console', (m) => { if (m.type() === 'error') recent.push(`console: ${m.text()}`); });
+  page.on('response', (r) => { if (r.status() >= 400) recent.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+  const step = (name, fn) => t.test(name, async () => {
+    recent.length = 0;
+    try {
+      await fn();
+    } catch (e) {
+      const body = await page.locator('body').innerText({ timeout: 2000 }).catch(() => '(unavailable)');
+      console.log(`--- ${name} failed at ${page.url()}\n${body.slice(0, 1500)}\n--- recent errors\n${recent.slice(-20).join('\n')}\n${problems.join('\n')}`);
+      throw e;
+    }
+  });
   const apiStatus = (path) => page.evaluate(async (p) => (await fetch(p, { credentials: 'include' })).status, path);
   const signIn = async (username, password) => {
     await page.goto('/login');
@@ -74,7 +88,7 @@ test('St0r end to end in a real browser', { skip, timeout: 240_000 }, async (t) 
   const adminPassword = `e2e-${randomBytes(9).toString('base64url')}`;
   let secret;
 
-  await t.test('the first sign-in requires a new password, and the old one stops working', async () => {
+  await step('the first sign-in requires a new password, and the old one stops working', async () => {
     await signIn('admin', firstPassword);
     await page.getByText('Change Default Password').waitFor();
     assert.equal(await apiStatus('/api/settings'), 403, 'everything else is refused until the password is changed');
@@ -90,7 +104,7 @@ test('St0r end to end in a real browser', { skip, timeout: 240_000 }, async (t) 
     await page.getByText(/Invalid credentials|Invalid username or password|Login failed/i).waitFor();
   });
 
-  await t.test('two-factor authentication: turned on from the profile, then required at sign-in', async () => {
+  await step('two-factor authentication: turned on from the profile, then required at sign-in', async () => {
     await signIn('admin', adminPassword);
     await page.waitForURL((u) => u.pathname === '/');
     await page.goto('/profile');
@@ -114,7 +128,7 @@ test('St0r end to end in a real browser', { skip, timeout: 240_000 }, async (t) 
   });
 
   let operatorPassword;
-  await t.test('a non-admin account cannot see or call administrator pages and APIs', async () => {
+  await step('a non-admin account cannot see or call administrator pages and APIs', async () => {
     await page.goto('/users');
     await page.getByRole('button', { name: 'Add User' }).click();
     const modal = page.locator('div.fixed').filter({ hasText: 'Add New User' });
@@ -139,7 +153,7 @@ test('St0r end to end in a real browser', { skip, timeout: 240_000 }, async (t) 
     await signOut();
   });
 
-  await t.test('deleting an account confirms on the page, and the audit log has all of it', async () => {
+  await step('deleting an account confirms on the page, and the audit log has all of it', async () => {
     await signIn('admin', adminPassword);
     await page.locator('#totpToken').waitFor();
     await page.fill('#totpToken', totp(secret));
