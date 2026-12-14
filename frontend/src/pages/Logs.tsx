@@ -128,14 +128,14 @@ export function Logs() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex max-lg:flex-wrap items-center justify-between max-lg:gap-y-3">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Server Logs</h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
               View and search server logs
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex max-lg:flex-wrap gap-2">
             <Tooltip text={autoRefresh ? 'Auto-refresh is on — click to pause' : 'Auto-refresh is paused — click to enable (every 5s)'}>
               <button
                 onClick={() => setAutoRefresh(!autoRefresh)}

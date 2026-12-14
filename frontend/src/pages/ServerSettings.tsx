@@ -426,7 +426,7 @@ export default function ServerSettings() {
 
       {/* Tabs */}
       <div className="border-b border-gray-200 dark:border-gray-700">
-        <nav className="-mb-px flex space-x-8">
+        <nav className="-mb-px flex space-x-8 max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:whitespace-nowrap">
           <Tooltip text="Create and restore snapshots of all UrBackup server settings">
             <button
               onClick={() => setActiveTab('backup')}
@@ -558,8 +558,8 @@ export default function ServerSettings() {
                   const sizeMb = (backup.size / (1024 * 1024)).toFixed(1);
                   const sizeLabel = backup.size >= 1024 * 1024 ? `${sizeMb} MB` : `${sizeKb} KB`;
                   return (
-                    <div key={backup.name} className="px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 flex items-center justify-between">
-                      <div>
+                    <div key={backup.name} className="px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 flex max-lg:flex-wrap items-center justify-between max-lg:gap-y-2">
+                      <div className="min-w-0 [overflow-wrap:anywhere]">
                         <p className="text-sm font-medium text-gray-900 dark:text-white">
                           {new Date(backup.created).toLocaleString()}
                         </p>
@@ -976,7 +976,7 @@ export default function ServerSettings() {
               <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">No customer data found. Add customers in the Customers page.</p>
             </div>
           ) : (
-            <div className="bg-white dark:bg-gray-800 shadow-sm rounded-lg overflow-hidden">
+            <div className="bg-white dark:bg-gray-800 shadow-sm rounded-lg overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                 <thead className="bg-gray-50 dark:bg-gray-900/50">
                   <tr>
@@ -1046,7 +1046,7 @@ export default function ServerSettings() {
 
       {/* Save settings confirm dialog */}
       {showSaveConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 max-lg:p-4 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/50">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Save Settings?</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
@@ -1072,7 +1072,7 @@ export default function ServerSettings() {
 
       {/* Restore backup confirm dialog */}
       {restoringFilename && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 max-lg:p-4 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/50">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Restore Database?</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
@@ -1098,7 +1098,7 @@ export default function ServerSettings() {
 
       {/* Delete backup confirm dialog */}
       {deletingFilename && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 max-lg:p-4 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/50">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Delete Backup?</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">

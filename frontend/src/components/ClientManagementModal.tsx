@@ -199,7 +199,7 @@ export function ClientManagementModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div className="fixed inset-0 max-lg:p-4 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/50">
       {/* Remove client confirm */}
       {pendingRemove && (
         <DeleteEndpointDialog
@@ -211,7 +211,7 @@ export function ClientManagementModal({
       )}
       {/* Regenerate key confirm */}
       {pendingRegenKey && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60">
+        <div className="fixed inset-0 max-lg:p-4 z-60 flex items-center-safe overflow-y-auto justify-center bg-black/60">
           <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 shadow-2xl">
             <h3 className="text-lg font-semibold text-yellow-600 dark:text-yellow-400 mb-2">Regenerate Auth Key</h3>
             <p className="text-gray-600 dark:text-gray-400 mb-6">

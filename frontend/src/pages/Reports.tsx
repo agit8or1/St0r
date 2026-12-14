@@ -180,7 +180,7 @@ export function Reports() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex max-lg:flex-wrap items-center justify-between max-lg:gap-y-3">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-3">
               <FileText className="h-8 w-8" />
@@ -190,7 +190,7 @@ export function Reports() {
               Generate and export comprehensive backup reports
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex max-lg:flex-wrap gap-2">
             <Tooltip text="Download all client backup data as a CSV spreadsheet">
               <button
                 onClick={exportToCSV}

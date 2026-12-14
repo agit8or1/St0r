@@ -181,7 +181,7 @@ export function ClientFileBrowser({ clientId, onSelect, onClose, existingPaths }
                       <button
                         onClick={() => !driveAdded && handleAdd(drivePath)}
                         disabled={driveAdded}
-                        className="shrink-0 px-2 py-1 text-xs rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-40 disabled:cursor-not-allowed opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="shrink-0 px-2 py-1 text-xs rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-40 disabled:cursor-not-allowed opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                       >
                         {driveAdded ? 'Added' : '+ Add'}
                       </button>
@@ -214,7 +214,7 @@ export function ClientFileBrowser({ clientId, onSelect, onClose, existingPaths }
                                 {!added && (
                                   <button
                                     onClick={() => handleAdd(fullPath)}
-                                    className="shrink-0 px-2 py-1 text-xs rounded-lg bg-primary-600 text-white hover:bg-primary-700 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="shrink-0 px-2 py-1 text-xs rounded-lg bg-primary-600 text-white hover:bg-primary-700 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                                   >
                                     + Add
                                   </button>
@@ -235,7 +235,7 @@ export function ClientFileBrowser({ clientId, onSelect, onClose, existingPaths }
                                     {!childAdded && (
                                       <button
                                         onClick={() => handleAdd(childPath)}
-                                        className="shrink-0 px-2 py-1 text-xs rounded-lg bg-primary-600 text-white hover:bg-primary-700 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        className="shrink-0 px-2 py-1 text-xs rounded-lg bg-primary-600 text-white hover:bg-primary-700 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                                       >
                                         + Add
                                       </button>

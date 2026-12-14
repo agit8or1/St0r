@@ -128,3 +128,17 @@
     22% { filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.55)); }
   }
 }
+
+/* Phones and tablets (narrower than the lg breakpoint, where the sidebar becomes a drawer). Unlayered, so
+   these win over utilities such as text-sm: form fields at 16px stop iOS zooming the page on focus, and
+   buttons get a 44px touch target. Desktop widths are unaffected. */
+@media (width < 64rem) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  .btn {
+    min-height: 44px;
+  }
+}

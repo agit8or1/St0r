@@ -57,7 +57,7 @@ export function AuditLog() {
   return (
     <Layout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex max-lg:flex-wrap items-center justify-between max-lg:gap-y-3">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
               <ScrollText className="h-8 w-8" /> Audit log
@@ -66,7 +66,7 @@ export function AuditLog() {
               Sign-ins, data downloads and restores, backups started or stopped, and every change made through St0r, with who made it and from where.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex max-lg:flex-wrap gap-2">
             <Tooltip text="Reload with the current filters">
               <button onClick={() => load(filter)} className="btn btn-secondary flex items-center gap-2">
                 <RefreshCw className="h-4 w-4" /> Refresh

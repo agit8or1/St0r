@@ -321,7 +321,7 @@ export function Replication() {
 
         {/* Tabs */}
         <div className="border-b dark:border-gray-700">
-          <nav className="flex gap-1">
+          <nav className="flex gap-1 max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:whitespace-nowrap">
             {tabs.map(t => (
               <Tooltip key={t.id} text={t.tip} position="bottom">
                 <button onClick={() => setTab(t.id)}
@@ -520,7 +520,7 @@ export function Replication() {
                 </Tooltip>
               </div>
             ) : (
-              <div className="card overflow-hidden">
+              <div className="card overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 dark:bg-gray-750">
                     <tr>

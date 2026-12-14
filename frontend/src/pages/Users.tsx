@@ -176,7 +176,7 @@ export function Users() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex max-lg:flex-wrap items-center justify-between max-lg:gap-y-3">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-3">
               <UsersIcon className="h-8 w-8" />
@@ -313,7 +313,7 @@ export function Users() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 max-lg:p-4 bg-black/50 flex items-center-safe overflow-y-auto justify-center z-50">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
             <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
               {editingUser ? 'Edit User' : 'Add New User'}

@@ -115,10 +115,12 @@ const sensitiveLimiter = rateLimit({
   message: 'Too many requests, please try again later.',
 });
 
-// More generous rate limit for authenticated API endpoints
+// More generous rate limit for authenticated API endpoints: 200 requests per minute (plenty for
+// auto-refresh) unless STOR_API_RATE_LIMIT says otherwise (browser tests load dozens of pages a minute).
+const apiRateLimit = Number(process.env.STOR_API_RATE_LIMIT);
 const apiLimiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1 minute
-  max: 200, // 200 requests per minute (plenty for auto-refresh)
+  max: Number.isInteger(apiRateLimit) && apiRateLimit > 0 ? apiRateLimit : 200,
   message: 'Too many requests from this IP, please try again later.',
 });
 

@@ -26,12 +26,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 99%, testing and validation 96%, production readiness 68%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 99%, testing and validation 96%, production readiness 68.4%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 99%** · **Testing & validation 96%** · **Production readiness 68%**. These measure different things and are never combined; they cover the 75 current-release items, and 20 future items are listed but not counted.
+**Development completion 99%** · **Testing & validation 96%** · **Production readiness 68.4%**. These measure different things and are never combined; they cover the 76 current-release items, and 20 future items are listed but not counted.
 
-Validated **51** · Implemented, tested **21** · Implemented, untested **2** · In development **1** · Future **20**.
+Validated **52** · Implemented, tested **21** · Implemented, untested **2** · In development **1** · Future **20**.
 
 | Capability | State |
 |---|---|
@@ -58,12 +58,12 @@ Validated **51** · Implemented, tested **21** · Implemented, untested **2** ·
 | Security and access control | 12 | 0 | 100% | 100% | 75% |
 | Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
 | Installation and upgrades | 3 | 2 | 100% | 100% | 100% |
-| User interface and experience | 5 | 1 | 100% | 100% | 100% |
+| User interface and experience | 6 | 1 | 100% | 100% | 100% |
 | Testing and production readiness | 5 | 1 | 100% | 100% | 100% |
 
 </details>
 
-[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-13
+[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-14
 <!-- dev-status:end -->
 
 ---

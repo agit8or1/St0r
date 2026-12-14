@@ -19,6 +19,8 @@ import {
   GitBranch,
   FolderTree,
   ScrollText,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
@@ -39,6 +41,19 @@ export function Layout({ children }: LayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [version, setVersion] = useState<string | null>(null);
+  // Below the lg breakpoint the sidebar is a drawer. It remembers the page it was opened on, so following
+  // a link (or the browser's back button) closes it without an effect.
+  const here = location.pathname + location.search;
+  const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
+  const menuOpen = menuOpenOn === here;
+  const closeMenu = () => setMenuOpenOn(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpenOn(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,16 +101,40 @@ export function Layout({ children }: LayoutProps) {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Sidebar */}
-      <aside className="fixed left-0 top-0 h-full w-64 bg-white dark:bg-gray-800 shadow-lg">
+      {/* Top bar with the menu button, on screens narrower than lg (phones, tablets) */}
+      <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-white px-2 py-1 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMenuOpenOn(menuOpen ? null : here)}
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-controls="st0r-sidebar"
+          aria-expanded={menuOpen}
+          className="rounded-lg p-3 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+        >
+          {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+        <Logo size="md" showText={true} />
+      </header>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={closeMenu} aria-hidden="true" />
+      )}
+
+      {/* Sidebar: always shown from lg up; a drawer below it */}
+      <aside
+        id="st0r-sidebar"
+        className={`fixed left-0 top-0 h-full w-64 bg-white dark:bg-gray-800 shadow-lg z-50 max-w-[85vw] lg:z-auto lg:max-w-none lg:block ${menuOpen ? 'block' : 'hidden'}`}
+      >
         <div className="flex h-full flex-col">
           {/* Logo */}
           <div className="flex items-center justify-between border-b dark:border-gray-700 px-6 py-4">
             <Logo size="md" showText={true} />
+            <div className="flex items-center">
             <Tooltip text={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} position="right">
               <button
                 onClick={toggleTheme}
-                className="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
+                aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                className="rounded-lg p-3 lg:p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
               >
                 {theme === 'light' ? (
                   <Moon className="h-5 w-5 text-gray-600 dark:text-gray-300" />
@@ -104,6 +143,16 @@ export function Layout({ children }: LayoutProps) {
                 )}
               </button>
             </Tooltip>
+            {/* The top bar's button is under the open drawer, so the drawer has its own (from the #107 contribution) */}
+            <button
+              type="button"
+              onClick={closeMenu}
+              aria-label="Close menu"
+              className="rounded-lg p-3 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 lg:hidden"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            </div>
           </div>
 
           {/* Navigation */}
@@ -118,7 +167,7 @@ export function Layout({ children }: LayoutProps) {
                     to={item.path}
                     onMouseEnter={() => preloadRoute(item.path)}
                     onFocus={() => preloadRoute(item.path)}
-                    className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`w-full flex items-center gap-3 rounded-lg px-3 py-3 lg:py-2 text-sm font-medium transition-colors ${
                       isActive
                         ? 'bg-primary-50 text-primary-700 dark:bg-primary-900 dark:text-primary-300'
                         : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'
@@ -186,8 +235,8 @@ export function Layout({ children }: LayoutProps) {
       </aside>
 
       {/* Main content */}
-      <main className="ml-64 min-h-screen">
-        <div className="p-8">
+      <main className="lg:ml-64 min-h-screen">
+        <div className="p-4 sm:p-6 lg:p-8">
           {user?.isAdmin && <TransportSecurityBanner />}
           {children}
         </div>

@@ -1,7 +1,7 @@
 {
   "schema": "st0r-dev-status/2",
   "product": "St0r",
-  "updated": "2026-12-13",
+  "updated": "2026-12-14",
   "source": "docs/roadmap.json",
   "method": {
     "scope": "Indicators cover current-release items only. Future items are listed but excluded. Percentages are rounded down.",
@@ -86,33 +86,33 @@
     "development": {
       "label": "Development completion",
       "percent": 99,
-      "credit": 74.25,
-      "of": 75
+      "credit": 75.25,
+      "of": 76
     },
     "testing": {
       "label": "Testing & validation",
       "percent": 96,
-      "count": 72,
-      "of": 75
+      "count": 73,
+      "of": 76
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 68,
-      "count": 51,
-      "of": 75
+      "percent": 68.4,
+      "count": 52,
+      "of": 76
     }
   },
-  "items_current": 75,
+  "items_current": 76,
   "items_future": 20,
   "implementation": {
-    "complete": 74,
+    "complete": 75,
     "substantial": 0,
     "partial": 0,
     "early": 1,
     "not_started": 0
   },
   "states": {
-    "validated": 51,
+    "validated": 52,
     "tested": 21,
     "untested": 2,
     "in_development": 1,
@@ -428,13 +428,13 @@
     {
       "id": "ui",
       "title": "User interface and experience",
-      "current": 5,
+      "current": 6,
       "future": 1,
       "development": 100,
       "testing": 100,
       "readiness": 100,
       "states": {
-        "validated": 5,
+        "validated": 6,
         "tested": 0,
         "untested": 0,
         "in_development": 0,
@@ -1519,6 +1519,18 @@
       "id": "UX-6",
       "category": "ui",
       "title": "Fast frontend: pages loaded on demand, compressed assets, shared requests, size budgets",
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
+    },
+    {
+      "id": "UX-7",
+      "category": "ui",
+      "title": "Phones and tablets: sidebar drawer, no sideways scrolling, touch-sized controls",
       "release": "current",
       "implementation": "complete",
       "credit": 1,
