@@ -43,7 +43,7 @@ export function Documentation() {
             <BookOpen className="h-8 w-8 text-white" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Documentation</h1>
+            <h1 className="text-3xl max-sm:text-2xl font-bold text-gray-900 dark:text-gray-100">Documentation</h1>
             <p className="text-gray-600 dark:text-gray-400">Complete guide to using St0r</p>
           </div>
         </div>
@@ -817,17 +817,17 @@ export function Documentation() {
             <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Quick Reference</h2>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid max-md:grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">Installation Files</h3>
               <div className="space-y-1 text-sm">
                 <p className="text-gray-600 dark:text-gray-400">
-                  <a href={`${baseUrl}/downloads/install.sh`} className="text-blue-600 dark:text-blue-400 hover:underline">
+                  <a href={`${baseUrl}/downloads/install.sh`} className="text-blue-600 dark:text-blue-400 hover:underline max-md:break-all">
                     {baseUrl}/downloads/install.sh
                   </a>
                 </p>
                 <p className="text-gray-600 dark:text-gray-400">
-                  <a href={`${baseUrl}/downloads/urbackup-gui.tar.gz`} className="text-blue-600 dark:text-blue-400 hover:underline">
+                  <a href={`${baseUrl}/downloads/urbackup-gui.tar.gz`} className="text-blue-600 dark:text-blue-400 hover:underline max-md:break-all">
                     {baseUrl}/downloads/urbackup-gui.tar.gz
                   </a>
                 </p>

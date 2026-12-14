@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- On the smallest phones (320 px wide), eight pages still scrolled sideways by a few pixels: Dashboard, Activities,
+  Documentation, Servers, Settings, endpoint details, endpoint settings and the recovery report. Their headers and
+  filter buttons now wrap, and the dashboard cards fit. The desktop layout is unchanged.
+
 ## [3.2.157] - 2026-12-14
 
 ### Added

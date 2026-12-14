@@ -700,7 +700,7 @@ export function ClientDetail() {
 
         {/* Backup History */}
         <div className="card">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex max-lg:flex-wrap items-center justify-between max-lg:gap-y-3 mb-4">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
               Backup History
             </h2>

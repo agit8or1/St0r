@@ -511,7 +511,7 @@ export function ClientSettings() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex max-lg:flex-wrap items-center justify-between max-lg:gap-y-3">
           <div>
             <Tooltip text={isGroup ? 'Return to the list of groups' : 'Return to the endpoint detail page'}>
               <button
