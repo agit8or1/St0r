@@ -28,7 +28,7 @@ function StorageLimitCell({ storage, limitStatus, onEdit, editable }: {
         <span className="text-gray-600 dark:text-gray-400 text-sm">{usedStr}</span>
         {editable && (
           <Tooltip text="Set a storage limit for this endpoint">
-            <button onClick={onEdit} className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700">
+            <button onClick={onEdit} className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity p-0.5 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700">
               <Edit2 className="h-3 w-3 text-gray-400" />
             </button>
           </Tooltip>
@@ -72,7 +72,7 @@ function StorageLimitCell({ storage, limitStatus, onEdit, editable }: {
       )}
       {editable && (
         <Tooltip text="Edit storage limit">
-          <button onClick={onEdit} className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700">
+          <button onClick={onEdit} className="opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity p-0.5 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700">
             <Edit2 className="h-3 w-3 text-gray-400" />
           </button>
         </Tooltip>
@@ -311,7 +311,7 @@ export function Clients() {
               className="input pl-8 py-1.5 text-sm"
             />
           </div>
-          <div className="flex gap-1">
+          <div className="flex max-lg:flex-wrap gap-1">
             {(['all', 'online', 'offline', 'failed', 'disabled'] as const).map(s => (
               <button key={s} onClick={() => setFilterStatus(s)}
                 className={`px-3 py-1.5 text-sm rounded font-medium transition-colors ${
@@ -563,7 +563,7 @@ export function Clients() {
 
       {/* Storage Limit Modal */}
       {limitModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setLimitModal(null)}>
+        <div className="fixed inset-0 max-lg:p-4 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/50" onClick={() => setLimitModal(null)}>
           <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl p-6 w-full max-w-sm mx-4" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
               Storage Limit — {limitModal.client.name}

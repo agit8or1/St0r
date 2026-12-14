@@ -61,7 +61,7 @@ export function PasswordChangeModal({ onPasswordChanged }: PasswordChangeModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs">
+    <div className="fixed inset-0 max-lg:p-4 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/50 backdrop-blur-xs">
       <div className="w-full max-w-md mx-4">
         <div className="card relative">
           {/* Header */}

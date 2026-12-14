@@ -123,7 +123,7 @@ export function Dashboard() {
         )}
 
         {/* Stats row */}
-        <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-5">
           <Tooltip text="View all backup clients" position="bottom">
           <div className="card py-3 px-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/clients')}>
             <div className="flex items-center justify-between">
@@ -242,7 +242,7 @@ export function Dashboard() {
         {metrics && (
           <div className="card py-3 px-4">
             <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">Server Resources</h2>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2">
               <Tooltip text="Server processor usage across all cores">
                 <Gauge
                   pct={metrics.cpu.usage}

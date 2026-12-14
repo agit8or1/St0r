@@ -267,7 +267,7 @@ export function ClientDetail() {
       <div className="space-y-6">
 
         {/* Header */}
-        <div className="flex items-center gap-4">
+        <div className="flex max-lg:flex-wrap items-center gap-4">
           <button
             onClick={() => navigate('/clients')}
             className="btn btn-secondary flex items-center gap-2"

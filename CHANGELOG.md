@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Phones and tablets** (#107, thanks to @Dezperados for the request and a working set of changes). Below 1024 px
+  wide the sidebar is a drawer behind a menu button that closes when you pick a page, press Escape or tap outside it.
+  Pages no longer scroll sideways (before, every page did on a phone): tab bars scroll, header buttons wrap, tables
+  scroll inside their own box, and dialogs taller than the screen scroll. Buttons are at least 44 px tall, and form
+  fields use 16 px text so iPhones do not zoom in. The desktop layout and the look are unchanged.
+
 ## [3.2.156] - 2026-12-14
 
 ### Changed

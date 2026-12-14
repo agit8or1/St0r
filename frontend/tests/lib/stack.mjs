@@ -94,6 +94,8 @@ export async function startStack({ work, mustChangePassword = true }) {
         JWT_SECRET: randomBytes(32).toString('hex'), APP_SECRET_KEY: randomBytes(32).toString('hex'),
         URBACKUP_API_URL: `http://127.0.0.1:${mockPort}/x`, URBACKUP_URL: `http://127.0.0.1:${mockPort}`,
         URBACKUP_USERNAME: 'admin', URBACKUP_PASSWORD: '', URBACKUP_DB_PATH: join(work, 'no-urbackup.db'),
+        // One browser loads dozens of pages a minute here, far past the 200-a-minute API limit for people.
+        STOR_API_RATE_LIMIT: '100000',
       },
     }, 'backend');
     const base = `http://127.0.0.1:${port}`;

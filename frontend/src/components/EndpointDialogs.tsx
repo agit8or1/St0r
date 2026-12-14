@@ -15,7 +15,7 @@ function errorText(err: unknown, fallback: string): string {
 
 function Backdrop({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 max-lg:p-4 z-60 flex items-center-safe overflow-y-auto justify-center bg-black/60" role="dialog" aria-modal="true">
       <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 shadow-2xl">{children}</div>
     </div>
   );

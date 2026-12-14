@@ -211,7 +211,7 @@ export function Settings() {
 
         {/* Tabs */}
         <div className="border-b border-gray-200 dark:border-gray-700">
-          <nav className="flex gap-8">
+          <nav className="flex gap-8 max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:whitespace-nowrap">
             <button
               onClick={() => setTab('general')}
               className={`py-4 px-1 border-b-2 font-medium text-sm ${

@@ -526,7 +526,7 @@ export function Customers() {
 
       {/* ── Delete customer confirm ── */}
       {confirmDelete && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setConfirmDelete(null)}>
+        <div className="fixed inset-0 bg-black/50 flex items-center-safe overflow-y-auto justify-center z-50 p-4" onClick={() => setConfirmDelete(null)}>
           <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl p-6 max-w-sm w-full" onClick={e => e.stopPropagation()}>
             <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">Delete customer?</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
@@ -543,7 +543,7 @@ export function Customers() {
 
       {/* ── Disable / enable customer confirm ── */}
       {confirmToggle && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => !toggling && setConfirmToggle(null)}>
+        <div className="fixed inset-0 bg-black/50 flex items-center-safe overflow-y-auto justify-center z-50 p-4" onClick={() => !toggling && setConfirmToggle(null)}>
           <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl p-6 max-w-sm w-full" onClick={e => e.stopPropagation()}>
             <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">
               {confirmToggle.disabled ? 'Enable' : 'Disable'} customer?
@@ -572,7 +572,7 @@ export function Customers() {
 
       {/* ── Remove client confirm ── */}
       {confirmRemoveClient && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setConfirmRemoveClient(null)}>
+        <div className="fixed inset-0 bg-black/50 flex items-center-safe overflow-y-auto justify-center z-50 p-4" onClick={() => setConfirmRemoveClient(null)}>
           <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl p-6 max-w-sm w-full" onClick={e => e.stopPropagation()}>
             <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">Remove endpoint?</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">

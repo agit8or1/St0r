@@ -192,7 +192,7 @@ export function Alerts() {
                   key={alert.key}
                   className={`p-4 rounded-lg border ${getSeverityColor(alert.severity)}`}
                 >
-                  <div className="flex items-start justify-between">
+                  <div className="flex items-start justify-between max-sm:flex-col max-sm:gap-3">
                     <div className="flex items-start gap-3 flex-1">
                       <AlertTriangle className="h-5 w-5 mt-0.5" />
                       <div className="flex-1">
@@ -376,7 +376,7 @@ export function Alerts() {
 
       {/* Edit Rule Modal */}
       {showModal && editingRule && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 max-lg:p-4 bg-black/50 flex items-center-safe overflow-y-auto justify-center z-50">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
             <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
               Edit Alert Rule

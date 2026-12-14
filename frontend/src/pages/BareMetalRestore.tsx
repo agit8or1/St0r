@@ -414,7 +414,7 @@ export function BareMetalRestore() {
 
       {/* Large download confirmation modal */}
       {confirmDownload && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setConfirmDownload(null)}>
+        <div className="fixed inset-0 max-lg:p-4 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/50" onClick={() => setConfirmDownload(null)}>
           <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl p-6 w-full max-w-md mx-4" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Large Download Warning</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">

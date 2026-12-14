@@ -401,6 +401,7 @@ function CanariesTab({ canaries, isAdmin, reload, setMsg }: { canaries: Canary[]
           <div className="flex items-end"><button className={btnPrimary} onClick={submit}>{form.mode === 'generate' ? <Download className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{form.mode === 'generate' ? 'Generate & download' : 'Register'}</button></div>
         </div>
       )}
+      <div className="overflow-x-auto">
       <table className="min-w-full text-sm">
         <thead><tr className="text-left text-xs uppercase text-gray-500"><th className="py-1 pr-3">Endpoint</th><th className="py-1 pr-3">Path</th><th className="py-1 pr-3">SHA-256</th><th className="py-1 pr-3">Source</th><th></th></tr></thead>
         <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -415,6 +416,7 @@ function CanariesTab({ canaries, isAdmin, reload, setMsg }: { canaries: Canary[]
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
@@ -544,7 +546,7 @@ export function RecoveryVerification() {
             <span>{msg.text}</span><button onClick={() => setMsg(null)}><X className="h-4 w-4" /></button>
           </div>
         )}
-        <div className="flex gap-1 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex gap-1 border-b border-gray-200 dark:border-gray-700 max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:whitespace-nowrap">
           {tabs.map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 text-sm font-medium ${tab === k ? 'border-b-2 border-blue-600 text-blue-600 dark:text-blue-400' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400'}`}>{label}</button>
           ))}

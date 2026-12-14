@@ -216,7 +216,7 @@ function ServerModal({ server, onClose, onSaved }: ServerModalProps) {
     ];
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="fixed inset-0 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/60 p-4">
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg">
           <div className="flex items-center justify-between p-6 border-b dark:border-gray-700">
             <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Add Remote Server</h2>
@@ -247,7 +247,7 @@ function ServerModal({ server, onClose, onSaved }: ServerModalProps) {
   // ---- Step 3: Show install command ----
   if (step === 'done') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="fixed inset-0 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/60 p-4">
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg">
           <div className="flex items-center justify-between p-6 border-b dark:border-gray-700">
             <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Install Command</h2>
@@ -429,7 +429,7 @@ function LogModal({ title, log, inProgress, onClose }: { title: string; log: str
   const logRef = useRef<HTMLPreElement>(null);
   useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [log]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div className="fixed inset-0 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/60 p-4">
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <div className="flex items-center gap-3">
@@ -869,7 +869,7 @@ function ServerCard({ server, onEdit, onDelete, onRefresh }: ServerCardProps) {
 
       {/* Confirm reboot dialog */}
       {confirmReboot && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+        <div className="fixed inset-0 max-lg:p-4 z-50 flex items-center-safe overflow-y-auto justify-center bg-black/60">
           <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-sm w-full mx-4 shadow-2xl">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">Reboot {server.name}?</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
