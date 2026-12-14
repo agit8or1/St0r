@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.156] - 2026-12-14
+
 ### Changed
 - **Fresh installs get Node.js 22**, and the installer upgrades an older Node.js. It installed Node.js 20, which reached
   end of life in April 2026 and is older than `tar` 8 (since 3.2.151) and `helmet` 9 support; it also accepted Node.js 18,
