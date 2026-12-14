@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.157] - 2026-12-14
+
 ### Added
 - **Phones and tablets** (#107, thanks to @Dezperados for the request and a working set of changes). Below 1024 px
   wide the sidebar is a drawer behind a menu button that closes when you pick a page, press Escape or tap outside it.
