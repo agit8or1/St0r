@@ -1,8 +1,7 @@
 {
-  "version": "3.2.156",
+  "version": "3.2.157",
   "releaseDate": "2026-12-14",
   "changelog": [
-    "Fresh installs now get Node.js 22, and the installer upgrades an older Node.js. Node.js 20 is end of life and older than some of St0r's packages support. Installations still on Node.js 20 keep working but should move to Node.js 22 (re-run install.sh, or install Node.js 22 and update).",
-    "Security headers library updated (helmet 9); the headers St0r sends are unchanged."
+    "Phones and tablets: below 1024 px wide the sidebar is a menu you open from the top bar, pages no longer scroll sideways, dialogs scroll when taller than the screen, and buttons and form fields are sized for touch. The desktop layout is unchanged. Thanks to Dezperados for the request and a working set of changes (#107)."
   ]
 }
