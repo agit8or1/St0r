@@ -98,6 +98,7 @@ test('St0r on phones, tablets and desktops', { skip, timeout: 600_000 }, async (
     await ready(page, '/');
     const menu = page.getByRole('button', { name: 'Open menu' });
     const sidebar = page.locator('#st0r-sidebar');
+    const closed = (what) => sidebar.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => assert.fail(what));
     await menu.waitFor();
     assert.equal(await sidebar.isVisible(), false, 'the drawer starts closed');
 
@@ -106,21 +107,22 @@ test('St0r on phones, tablets and desktops', { skip, timeout: 600_000 }, async (
     assert.equal(await page.locator('header').getByRole('button', { name: 'Close menu' }).getAttribute('aria-expanded'), 'true');
     await sidebar.getByRole('link', { name: 'Endpoints' }).click();
     await page.waitForURL('**/clients');
-    await page.locator('main h1').first().waitFor();
-    assert.equal(await sidebar.isVisible(), false, 'following a link closes it');
+    // The router switches pages in a transition (the old page stays until the new one has loaded),
+    // so wait for the drawer to go rather than checking it at once.
+    await closed('following a link closes it');
 
     await page.getByRole('button', { name: 'Open menu' }).click();
     await page.keyboard.press('Escape');
-    assert.equal(await sidebar.isVisible(), false, 'Escape closes it');
+    await closed('Escape closes it');
 
     await page.getByRole('button', { name: 'Open menu' }).click();
     await page.mouse.click(380, 400); // the dimmed page beside the 256 px drawer
-    assert.equal(await sidebar.isVisible(), false, 'a tap outside closes it');
+    await closed('a tap outside closes it');
 
     // The top bar's button is under the open drawer, so the drawer has its own close button.
     await page.getByRole('button', { name: 'Open menu' }).click();
     await sidebar.getByRole('button', { name: 'Close menu' }).click();
-    assert.equal(await sidebar.isVisible(), false, "the drawer's close button closes it");
+    await closed("the drawer's close button closes it");
     assert.deepEqual(page.problems, []);
     await page.context().close();
   });
