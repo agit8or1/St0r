@@ -1,10 +1,8 @@
 {
-  "version": "3.2.155",
-  "releaseDate": "2026-12-13",
+  "version": "3.2.156",
+  "releaseDate": "2026-12-14",
   "changelog": [
-    "Fixed: restoring files from the file browser now works. St0r used to ask UrBackup for an action it does not have, so restores never started; it now starts them the way UrBackup's own Restore button does (the endpoint must be online).",
-    "Fixed: replication copies the database snapshot with rsync over ssh (standbys without SFTP refused the old copy), fails the run if the copy or btrfs send fails, and creates the remote directory on a fresh standby.",
-    "Fixed: the failed-paths report no longer shows an old failure after later clean backups.",
-    "Fixed: Pushover alerts now follow the Enable Pushover Alerts switch. If you set Pushover up without turning it on, turn it on."
+    "Fresh installs now get Node.js 22, and the installer upgrades an older Node.js. Node.js 20 is end of life and older than some of St0r's packages support. Installations still on Node.js 20 keep working but should move to Node.js 22 (re-run install.sh, or install Node.js 22 and update).",
+    "Security headers library updated (helmet 9); the headers St0r sends are unchanged."
   ]
 }
