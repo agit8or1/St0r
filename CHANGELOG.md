@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.158] - 2026-12-15
+
 ### Fixed
 - On the smallest phones (320 px wide), eight pages still scrolled sideways by a few pixels: Dashboard, Activities,
   Documentation, Servers, Settings, endpoint details, endpoint settings and the recovery report. Their headers and
