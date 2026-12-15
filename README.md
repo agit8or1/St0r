@@ -325,6 +325,20 @@ None of it is required: St0r is MIT-licensed and self-hosted, the software is fr
 tier, and bug reports are handled in the open on [GitHub Issues](https://github.com/agit8or1/St0r/issues)
 whether or not you are a customer.
 
+
+## MSP Zero ecosystem
+
+This project is part of [MSP Zero](https://mspzero.com/), an independent collection of six free, self-hosted tools built from 24 years of MSP operations. Each product stands on its own; connections between products are optional. See [all products, current status and installation guides](https://mspzero.com/).
+
+| Project | What it does |
+|---|---|
+| [Clientst0r](https://github.com/agit8or1/clientst0r) | MSP operations, PSA, service desk and customer documentation |
+| [Rem0te](https://github.com/agit8or1/rem0te) | Self-hosted RMM and remote support |
+| [OPNMGR](https://github.com/agit8or1/OPNMGR) | OPNsense firewall fleet management |
+| [Depl0y](https://github.com/agit8or1/Depl0y) | Proxmox infrastructure and hardware management |
+| [St0r](https://github.com/agit8or1/St0r) | UrBackup administration and recovery verification |
+| [m0nitor](https://github.com/agit8or1/m0nitor) | Network traffic visibility and security monitoring |
+
 ---
 
 <div align="center">
