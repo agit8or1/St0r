@@ -1,7 +1,7 @@
 // node tests/responsive.test.mjs   (needs: npm run build in backend/ and frontend/, MariaDB, a Chromium build)
 //
 // Phones and tablets (issue #107), in a real browser against the throwaway stack (tests/lib/stack.mjs):
-//  - no page scrolls sideways at 390 px or 360 px wide (on main every page did: the 256 px sidebar
+//  - no page scrolls sideways at 390, 360 or 320 px wide (on main every page did: the 256 px sidebar
 //    stayed fixed beside the content);
 //  - below the lg breakpoint the sidebar is a drawer behind a menu button, and it closes on navigation,
 //    Escape and a tap outside it;
@@ -78,7 +78,7 @@ test('St0r on phones, tablets and desktops', { skip, timeout: 600_000 }, async (
     '/recovery', `/recovery/report/${client}`, '/replication', '/reports', '/server-settings', '/servers', '/settings',
     '/users', '/about'];
 
-  for (const width of [390, 360]) {
+  for (const width of [390, 360, 320]) {
     await t.test(`no page scrolls sideways at ${width} px`, async () => {
       const page = await open(width, 844);
       const wide = [];

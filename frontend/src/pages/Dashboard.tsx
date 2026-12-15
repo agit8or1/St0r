@@ -279,7 +279,7 @@ export function Dashboard() {
         )}
 
         {/* Storage + Charts row */}
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 max-lg:grid-cols-1 lg:grid-cols-3">
           {/* Disk Usage */}
           <Tooltip text="Go to server settings and storage configuration" position="top">
           <div className="card py-3 px-4 bg-linear-to-br from-purple-50 to-indigo-50 dark:from-purple-900/20 dark:to-indigo-900/20 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/server-settings')}>
@@ -368,7 +368,7 @@ export function Dashboard() {
         </div>
 
         {/* Activities + Attention */}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 max-lg:grid-cols-1 lg:grid-cols-2">
           <div className="card py-3 px-4">
             <div className="mb-3 flex items-center justify-between">
               <Tooltip text="Backup and restore jobs currently in progress on connected endpoints">

@@ -934,7 +934,7 @@ export function Servers() {
     <Layout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex max-lg:flex-wrap items-center justify-between max-lg:gap-y-3">
           <div className="flex items-center gap-4">
             <div className="p-3 bg-linear-to-br from-blue-500 to-indigo-600 rounded-xl">
               <Server className="h-8 w-8 text-white" />

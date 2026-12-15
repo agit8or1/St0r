@@ -234,12 +234,12 @@ export function Activities() {
       <div className="space-y-6">
 
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex max-lg:flex-wrap items-center justify-between max-lg:gap-y-3">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Backup Jobs</h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">All backup activity — running and history</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex max-lg:flex-wrap items-center gap-3">
             {showClearConfirm ? (
               <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-orange-50 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-600">
                 <span className="text-sm text-orange-800 dark:text-orange-200">Stop stuck jobs?</span>
@@ -322,7 +322,7 @@ export function Activities() {
             <Filter className="h-4 w-4 text-gray-500 dark:text-gray-400 shrink-0" />
 
             {/* Status */}
-            <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
+            <div className="flex max-sm:flex-wrap gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
               {([
                 ['all', 'All', ''],
                 ['running', 'Running', 'text-blue-600'],
@@ -341,7 +341,7 @@ export function Activities() {
             <div className="h-6 w-px bg-gray-200 dark:bg-gray-700" />
 
             {/* Type */}
-            <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
+            <div className="flex max-sm:flex-wrap gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
               {([['all', 'All Types'], ['file', 'Files'], ['image', 'Images'], ['restore', 'Restores']] as [ActivityType, string][]).map(([val, label]) => (
                 <button key={val} onClick={() => setActivityType(val)}
                   className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
@@ -365,7 +365,7 @@ export function Activities() {
             </select>
 
             {/* Date Range */}
-            <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
+            <div className="flex max-sm:flex-wrap gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
               {([['all', 'All Time'], ['today', 'Today'], ['week', '7 Days'], ['month', '30 Days']] as [DateRangeFilter, string][]).map(([val, label]) => (
                 <button key={val} onClick={() => setDateRange(val)}
                   className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${

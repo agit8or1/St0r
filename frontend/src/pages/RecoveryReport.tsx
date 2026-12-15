@@ -71,7 +71,7 @@ export function RecoveryReport() {
   return (
     <Layout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between print:hidden">
+        <div className="flex max-lg:flex-wrap items-center justify-between max-lg:gap-y-3 print:hidden">
           <Link to="/recovery" className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline dark:text-blue-400"><ArrowLeft className="h-4 w-4" />Recovery Verification</Link>
           <div className="flex items-center gap-2">
             <select className="rounded-md border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100" value={days} onChange={(e) => setDays(Number(e.target.value))}>
