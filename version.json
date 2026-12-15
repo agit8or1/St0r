@@ -1,7 +1,7 @@
 {
-  "version": "3.2.157",
-  "releaseDate": "2026-12-14",
+  "version": "3.2.158",
+  "releaseDate": "2026-12-15",
   "changelog": [
-    "Phones and tablets: below 1024 px wide the sidebar is a menu you open from the top bar, pages no longer scroll sideways, dialogs scroll when taller than the screen, and buttons and form fields are sized for touch. The desktop layout is unchanged. Thanks to Dezperados for the request and a working set of changes (#107)."
+    "On the smallest phones (320 px wide), eight pages no longer scroll sideways: their headers and filter buttons wrap, and the dashboard cards fit. The desktop layout is unchanged."
   ]
 }
