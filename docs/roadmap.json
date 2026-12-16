@@ -1,7 +1,7 @@
 {
   "schema": "st0r-roadmap/2",
   "product": "St0r",
-  "updated": "2026-12-14",
+  "updated": "2026-12-16",
   "version_reviewed": "3.2.158",
   "reference_installation": "The maintainer's production St0r installation: one UrBackup 2.5.x server on Ubuntu, St0r installed from signed releases, managing real endpoints over the internet.",
   "capabilities": [
@@ -603,6 +603,30 @@
           "implementation": "complete", "release": "current", "requires": "test",
           "evidence": [{"kind": "test", "ref": ".github/scripts/sarif-gate.test.mjs"}, {"kind": "test", "ref": "agent/tests/security.test.mjs"}, {"kind": "test", "ref": "backend/tests/initial-admin.test.mjs"}],
           "notes": "When the gate was introduced in 3.2.154, CodeQL (security-extended, local 2.27.6 run) reported 110 high-confidence findings in existing code. All were reviewed in the same release. Fixed: client auth keys from Math.random (now crypto), the report print window writing endpoint data as HTML, a new endpoint's auth key and the first-run admin password in the log (the latter also left installs whose password file could not be written without a usable administrator), no rate limit on the agent's routes (now per-address limits, with a lower one for refused keys), the SPA fallback re-reading index.html per request, backslash escaping in three Markdown/regex helpers, the UrBackup account name in login errors (the source of 72 clear-text-logging findings), and database-backup paths now also checked to resolve inside their directory (10 path findings). Nine reviewed false positives in four rules remain, listed one finding each (rule, file, fingerprint) in .github/code-scanning-exceptions.json with the reason and a review date of 2027-12-13: certificate checks replaced by fingerprint pinning, UrBackup's own login hashing and keyed comparisons, CSRF on a SameSite=Strict cookie, and a test fixture. Lower-severity findings, which do not gate, were reviewed too: log injection is neutralised for every line in the logger (line breaks are escaped), request keys can no longer reach object properties in the settings save, and the demo seeding script no longer uses a shell or temp file; the rest are fail-closed input checks, exclusive file creation, NSIS-escaped installer names, and test or demo tooling. The baseline is empty; the sarif-gate test validates the committed exceptions."
+        },
+        {
+          "id": "SEC-13", "title": "ShellCheck on the shell scripts St0r ships",
+          "implementation": "not_started", "release": "current", "requires": "test",
+          "evidence": [],
+          "notes": "Required by the engineering standards (docs/engineering-standards.md, section 5). ShellCheck runs today only on workflow run: scripts (through actionlint). The installer, updater and helpers (install.sh, deploy.sh, setup/*.sh, scripts/*.sh) run as root on customer servers and are not linted."
+        },
+        {
+          "id": "SEC-14", "title": "Second vulnerability source for dependencies (OSV-Scanner)",
+          "implementation": "not_started", "release": "current", "requires": "test",
+          "evidence": [],
+          "notes": "Required by the engineering standards, sections 2 and 5. Dependencies are checked by npm audit (GitHub advisory data) and Dependabot only; no check reads the OSV database, and none fails CI on it."
+        },
+        {
+          "id": "SEC-15", "title": "Dependency licence check",
+          "implementation": "not_started", "release": "current", "requires": "test",
+          "evidence": [],
+          "notes": "Required by the engineering standards, section 2 (validate dependency licences and provenance). The SBOM lists each package's licence, but nothing checks it against the licences St0r (MIT) can ship."
+        },
+        {
+          "id": "SEC-16", "title": "Every security exception names an owner",
+          "implementation": "partial", "release": "current", "requires": "test",
+          "evidence": [],
+          "notes": "Required by the engineering standards, section 9. Code-scanning and audit exceptions already carry a reason, a scope (one finding) and an expiry the gates enforce; none records an owner or responsible team, and the gates do not require one. .gitleaksignore entries carry no reason or expiry."
         }
       ]
     },

@@ -92,6 +92,38 @@ must carry its regenerated files, what is on `main` is always the recalculated s
 `docs/badges/*.json` from `main` through shields.io, so they follow automatically, and so can any website that
 embeds them.
 
+## Engineering standards
+
+[docs/engineering-standards.md](docs/engineering-standards.md) (the Agit0r engineering, security and code quality
+standards) is mandatory for every change, alongside the rules in this file. Where they overlap, follow both.
+In St0r they are applied as follows:
+
+| Standard | How St0r meets it |
+|---|---|
+| Static analysis (§1, §5) | CodeQL `security-extended` for JavaScript/TypeScript and Actions (`security.yml`), ESLint and `tsc` in *Build and test* |
+| Secrets (§1, §5) | Gitleaks on every pushed and proposed commit, and over the full history weekly (`security.yml`); public files carry no hosts or credentials (below) |
+| Dependencies and CVEs (§2) | `npm audit` gate per package with expiring, scoped exceptions (`dependency-audit.yml`, `.github/audit-exceptions.json`); lockfile check; CycloneDX SBOM per package; Dependabot for npm and GitHub Actions; actions pinned to commit SHAs |
+| Workflows (§5) | actionlint, with ShellCheck on every workflow `run:` script (`security.yml`) |
+| Release and update integrity (§5) | Signed releases (`scripts/sign-release.sh`); installs and updates refuse unsigned ones |
+| Performance (§4) | Frontend bundle budget and browser performance test (above) |
+| Tests (§7) | A test with every fix; CI runs all `node:test` files |
+| Exceptions (§9) | One finding per entry, with a reason, scope and expiry (`code-scanning-exceptions.json`, `audit-exceptions.json`, `.gitleaksignore`); no blanket exclusions |
+| Security fixes (§9) | Private advisories ([SECURITY.md](SECURITY.md)), neutral wording in public commits until published |
+
+Not applicable to this stack: Bandit and Ruff (no Python), PHPStan and Composer (no PHP), govulncheck (no Go),
+cargo-audit (no Rust), Trivy image scanning (St0r ships no container images). Semgrep would overlap CodeQL's
+JavaScript/TypeScript coverage and is not used.
+
+Known gaps, tracked in the roadmap: ShellCheck on the shell scripts St0r ships (SEC-13), a second advisory source
+such as OSV-Scanner (SEC-14), a dependency licence check (SEC-15), and an owner on every exception (SEC-16).
+
+ExploitHound and the daily, weekly and monthly reviews (§6, §8) run outside this repository. Report their
+results only with evidence, and never call a scan done that did not run.
+
+At the end of each meaningful task, report what §11 lists: what changed, security implications, vulnerabilities
+found and fixed, dependencies changed, the tests and scans actually run with their results, new warnings or
+debt, performance effects and remaining limitations.
+
 ## Other repository rules
 
 - **`main` is protected.** No force pushes or history rewrites. Pull requests need a green *Build and test*.
