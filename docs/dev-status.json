@@ -1,7 +1,7 @@
 {
   "schema": "st0r-dev-status/2",
   "product": "St0r",
-  "updated": "2026-12-14",
+  "updated": "2026-12-16",
   "source": "docs/roadmap.json",
   "method": {
     "scope": "Indicators cover current-release items only. Future items are listed but excluded. Percentages are rounded down.",
@@ -85,37 +85,37 @@
   "indicators": {
     "development": {
       "label": "Development completion",
-      "percent": 99,
-      "credit": 75.25,
-      "of": 76
+      "percent": 94.6,
+      "credit": 75.75,
+      "of": 80
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 96,
+      "percent": 91.2,
       "count": 73,
-      "of": 76
+      "of": 80
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 68.4,
+      "percent": 65,
       "count": 52,
-      "of": 76
+      "of": 80
     }
   },
-  "items_current": 76,
+  "items_current": 80,
   "items_future": 20,
   "implementation": {
     "complete": 75,
     "substantial": 0,
-    "partial": 0,
+    "partial": 1,
     "early": 1,
-    "not_started": 0
+    "not_started": 3
   },
   "states": {
     "validated": 52,
     "tested": 21,
     "untested": 2,
-    "in_development": 1,
+    "in_development": 5,
     "future": 20
   },
   "capabilities": [
@@ -380,16 +380,16 @@
     {
       "id": "security",
       "title": "Security and access control",
-      "current": 12,
+      "current": 16,
       "future": 0,
-      "development": 100,
-      "testing": 100,
-      "readiness": 75,
+      "development": 78.1,
+      "testing": 75,
+      "readiness": 56.2,
       "states": {
         "validated": 9,
         "tested": 3,
         "untested": 0,
-        "in_development": 0,
+        "in_development": 4,
         "future": 0
       }
     },
@@ -1346,6 +1346,54 @@
       "tested": true,
       "validated": true,
       "state": "validated"
+    },
+    {
+      "id": "SEC-13",
+      "category": "security",
+      "title": "ShellCheck on the shell scripts St0r ships",
+      "release": "current",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
+    },
+    {
+      "id": "SEC-14",
+      "category": "security",
+      "title": "Second vulnerability source for dependencies (OSV-Scanner)",
+      "release": "current",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
+    },
+    {
+      "id": "SEC-15",
+      "category": "security",
+      "title": "Dependency licence check",
+      "release": "current",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
+    },
+    {
+      "id": "SEC-16",
+      "category": "security",
+      "title": "Every security exception names an owner",
+      "release": "current",
+      "implementation": "partial",
+      "credit": 0.5,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
     },
     {
       "id": "INTG-1",

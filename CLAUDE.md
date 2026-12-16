@@ -17,5 +17,7 @@ security fixes, dependency updates and releases. In short:
 - Run `node scripts/dev-status.mjs` and commit the regenerated files in the same commit as the change. Commits
   that change product code without touching the roadmap carry a `Roadmap: <ids>` or
   `Roadmap: none - <reason>` trailer.
+- Follow [docs/engineering-standards.md](docs/engineering-standards.md) on every change (how St0r applies it:
+  *Engineering standards* in AGENTS.md), and end each meaningful task with the report its section 11 asks for.
 - A task is not done until `node scripts/dev-status.mjs --check` passes locally and the *Development status*
   and *Build and test* workflows pass on GitHub. Report a failing check instead of calling the task finished.
