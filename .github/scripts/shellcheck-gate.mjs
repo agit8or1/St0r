@@ -13,6 +13,9 @@ import { fileURLToPath } from 'node:url';
 
 export class GateError extends Error {}
 
+/** Text safe inside a Markdown table cell: backslashes first, then pipes. */
+export const cell = (text) => String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+
 const SHEBANG = /^#!\s*(\/usr\/bin\/env\s+)?(\/\S*\/)?(ba|da|k)?sh(\s|$)/;
 
 /** The shell scripts among `files` (repository paths); `firstLine(path)` reads a file's first line. */
@@ -72,7 +75,7 @@ function main() {
     `## ShellCheck ${version}: ${files.length} scripts`, '',
     findings.length || problems.length ? `**${findings.length} finding(s), ${problems.length} unexplained directive(s).**` : 'No findings.', '',
     ...(findings.length ? ['| Location | Code | Level | Message |', '|---|---|---|---|',
-      ...findings.map((f) => `| ${f.file}:${f.line} | ${f.code} | ${f.level} | ${f.message.replace(/\|/g, '\\|')} |`), ''] : []),
+      ...findings.map((f) => `| ${f.file}:${f.line} | ${f.code} | ${f.level} | ${cell(f.message)} |`), ''] : []),
     ...problems.map((p) => `- ${p}`), '',
     `Scripts: ${files.join(', ')}`, '',
   ].join('\n');

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { shellFiles, unexplained, parseReport, GateError } from './shellcheck-gate.mjs';
+import { shellFiles, unexplained, parseReport, cell, GateError } from './shellcheck-gate.mjs';
 
 const root = join(import.meta.dirname, '..', '..');
 
@@ -43,4 +43,8 @@ test('the repository\'s shipped scripts are all covered, and every directive is 
   for (const f of ['install.sh', 'deploy.sh', 'agent/install.sh', 'setup/auto-update.sh', 'setup/start-update.sh',
     'setup/st0r-helper.sh', 'setup/service-user.sh', 'scripts/sign-release.sh']) assert.ok(files.includes(f), f);
   assert.deepEqual(files.flatMap((f) => unexplained(f, readFileSync(join(root, f), 'utf8'))), []);
+});
+
+test('messages are escaped for the Markdown summary table', () => {
+  assert.equal(cell('a | b \\| c'), 'a \\| b \\\\\\| c');
 });
