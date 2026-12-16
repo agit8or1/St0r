@@ -10,8 +10,8 @@
 // or path), still visible in the Security tab and tracked for triage (roadmap SEC-12). Fixed findings
 // are reported so their entries can be removed; `--write-baseline` rewrites the file from a report.
 // A single finding can also be accepted in .github/code-scanning-exceptions.json: rule, file and line
-// fingerprint (one finding, so a new finding of the same rule in the same file still blocks), a reason
-// and an expiry date, after which it must be reviewed again. An unreadable report or a report without runs is an error, never a clean result.
+// fingerprint (one finding, so a new finding of the same rule in the same file still blocks), a reason,
+// an owner and an expiry date, after which it must be reviewed again. An unreadable report or a report without runs is an error, never a clean result.
 // Findings are printed as ::error annotations and, with GITHUB_STEP_SUMMARY set, as a job summary.
 import { readFileSync, readdirSync, statSync, existsSync, appendFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -75,6 +75,7 @@ export function validateExceptions(list, today = new Date().toISOString().slice(
     if (typeof e.fingerprint !== 'string' || !/^\S+$/.test(e.fingerprint)) problems.push(`${where}: needs the finding's fingerprint (one finding, not a whole file)`);
     if (/[*?]/.test(String(e.file || '')) || String(e.file || '').endsWith('/')) problems.push(`${where}: file must be one exact path`);
     if (!e.reason || String(e.reason).length < 20) problems.push(`${where}: needs a reason`);
+    if (typeof e.owner !== 'string' || !e.owner.trim()) problems.push(`${where}: needs an owner (who answers for it and reviews it)`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(e.expires || ''))) problems.push(`${where}: needs expires (YYYY-MM-DD)`);
     else if (e.expires < today) problems.push(`${where}: expired on ${e.expires}`);
   }

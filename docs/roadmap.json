@@ -606,27 +606,27 @@
         },
         {
           "id": "SEC-13", "title": "ShellCheck on the shell scripts St0r ships",
-          "implementation": "not_started", "release": "current", "requires": "test",
-          "evidence": [],
-          "notes": "Required by the engineering standards (docs/engineering-standards.md, section 5). ShellCheck runs today only on workflow run: scripts (through actionlint). The installer, updater and helpers (install.sh, deploy.sh, setup/*.sh, scripts/*.sh) run as root on customer servers and are not linted."
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [{"kind": "test", "ref": ".github/scripts/shellcheck-gate.test.mjs"}, {"kind": "test", "ref": "backend/tests/production-transport.test.mjs"}],
+          "notes": "Required by the engineering standards (docs/engineering-standards.md, section 5). The ShellCheck job in security.yml runs a pinned, checksum-verified ShellCheck 0.12.0 on every shell script in the repository (tracked *.sh files and files with a shell shebang: installer, updater, helpers, agent installer, release signing) through .github/scripts/shellcheck-gate.mjs. Every finding fails, at every severity; a disable directive without a reason fails too. The 21 findings in the 11 scripts were fixed, among them three real defects in install.sh and the updater: the nginx rollback could restore an older backup (ls -t sorts by the old site's preserved timestamp), --behind-proxy expanded a * in the proxy list into file names, and two grep -q checks under pipefail could fail at random."
         },
         {
           "id": "SEC-14", "title": "Second vulnerability source for dependencies (OSV-Scanner)",
-          "implementation": "not_started", "release": "current", "requires": "test",
-          "evidence": [],
-          "notes": "Required by the engineering standards, sections 2 and 5. Dependencies are checked by npm audit (GitHub advisory data) and Dependabot only; no check reads the OSV database, and none fails CI on it."
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [{"kind": "test", "ref": ".github/scripts/osv-gate.test.mjs"}],
+          "notes": "Required by the engineering standards, sections 2 and 5. dependency-audit.yml runs a pinned, checksum-verified OSV-Scanner 2.7.1 on each package's lockfile, daily and on every pull request, through .github/scripts/osv-gate.mjs. Unaccepted vulnerabilities fail; a scan that does not run, or covers fewer packages than the lockfile lists, is an error. Exceptions are shared with npm audit (.github/audit-exceptions.json, matched by GHSA id or CVE alias). First run: no known vulnerabilities in 697 packages."
         },
         {
           "id": "SEC-15", "title": "Dependency licence check",
-          "implementation": "not_started", "release": "current", "requires": "test",
-          "evidence": [],
-          "notes": "Required by the engineering standards, section 2 (validate dependency licences and provenance). The SBOM lists each package's licence, but nothing checks it against the licences St0r (MIT) can ship."
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [{"kind": "test", "ref": ".github/scripts/license-gate.test.mjs"}],
+          "notes": "Required by the engineering standards, section 2. .github/scripts/license-gate.mjs checks the licence of every package in each lockfile against .github/license-policy.json (permissive licences and MPL-2.0 anywhere, CC-BY-4.0 only outside the production tree), evaluating SPDX expressions. A missing, unknown or malformed licence fails. Five backend packages that declare MIT only in the legacy licenses array (ssh2 and its helpers) are accepted per version, each with the licence checked by hand, a reason, an owner and an expiry."
         },
         {
           "id": "SEC-16", "title": "Every security exception names an owner",
-          "implementation": "partial", "release": "current", "requires": "test",
-          "evidence": [],
-          "notes": "Required by the engineering standards, section 9. Code-scanning and audit exceptions already carry a reason, a scope (one finding) and an expiry the gates enforce; none records an owner or responsible team, and the gates do not require one. .gitleaksignore entries carry no reason or expiry."
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [{"kind": "test", "ref": ".github/scripts/sarif-gate.test.mjs"}, {"kind": "test", "ref": ".github/scripts/audit-gate.test.mjs"}, {"kind": "test", "ref": ".github/scripts/gitleaks-ignore-check.test.mjs"}, {"kind": "test", "ref": ".github/scripts/license-gate.test.mjs"}],
+          "notes": "Required by the engineering standards, section 9. Code-scanning, dependency-audit (npm audit and OSV) and licence exceptions must each give a reason, a scope of one finding or package version, an owner and an expiry; the gates fail otherwise. .gitleaksignore entries must sit under a comment block with a reason, owner: and expires:, enforced by .github/scripts/gitleaks-ignore-check.mjs in the Gitleaks job. The 9 code-scanning and 6 Gitleaks exceptions now name their owner."
         }
       ]
     },

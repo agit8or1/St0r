@@ -28,8 +28,7 @@ fi
 mkdir -p "${BACKUP_DEST}"
 
 echo -e "${YELLOW}[1/6] Stopping UrBackup Server...${NC}"
-systemctl stop urbackupsrv
-if [ $? -ne 0 ]; then
+if ! systemctl stop urbackupsrv; then
     echo -e "${RED}ERROR: Failed to stop UrBackup server${NC}"
     exit 1
 fi
@@ -52,8 +51,7 @@ declare -a DB_FILES=(
 
 for db_file in "${DB_FILES[@]}"; do
     if [ -f "${BACKUP_DIR}/${db_file}" ]; then
-        cp -v "${BACKUP_DIR}/${db_file}" "${BACKUP_DEST}/${BACKUP_NAME}/"
-        if [ $? -eq 0 ]; then
+        if cp -v "${BACKUP_DIR}/${db_file}" "${BACKUP_DEST}/${BACKUP_NAME}/"; then
             size=$(du -h "${BACKUP_DIR}/${db_file}" | cut -f1)
             echo -e "${GREEN}  ✓ ${db_file} (${size})${NC}"
         else
@@ -66,9 +64,7 @@ done
 
 echo ""
 echo -e "${YELLOW}[4/6] Creating compressed archive...${NC}"
-cd "${BACKUP_DEST}"
-tar -czf "${BACKUP_NAME}.tar.gz" "${BACKUP_NAME}"
-if [ $? -eq 0 ]; then
+if cd "${BACKUP_DEST}" && tar -czf "${BACKUP_NAME}.tar.gz" "${BACKUP_NAME}"; then
     backup_size=$(du -h "${BACKUP_NAME}.tar.gz" | cut -f1)
     echo -e "${GREEN}✓ Archive created: ${backup_size}${NC}"
     rm -rf "${BACKUP_NAME}"
@@ -80,8 +76,7 @@ fi
 
 echo ""
 echo -e "${YELLOW}[5/6] Starting UrBackup Server...${NC}"
-systemctl start urbackupsrv
-if [ $? -ne 0 ]; then
+if ! systemctl start urbackupsrv; then
     echo -e "${RED}ERROR: Failed to start UrBackup server${NC}"
     exit 1
 fi
@@ -90,8 +85,7 @@ echo -e "${GREEN}✓ Server started${NC}"
 
 echo ""
 echo -e "${YELLOW}[6/6] Verifying server status...${NC}"
-systemctl is-active --quiet urbackupsrv
-if [ $? -eq 0 ]; then
+if systemctl is-active --quiet urbackupsrv; then
     echo -e "${GREEN}✓ Server is running${NC}"
 else
     echo -e "${RED}✗ Server is not running!${NC}"
@@ -117,6 +111,7 @@ echo ""
 
 # List recent backups
 echo -e "${YELLOW}Recent backups:${NC}"
-ls -lht "${BACKUP_DEST}"/*.tar.gz 2>/dev/null | head -5 | awk '{print "  " $9 " (" $5 ")"}'
+find "${BACKUP_DEST}" -maxdepth 1 -name '*.tar.gz' -printf '%T@ %s %p\n' 2>/dev/null | sort -rn | head -5 |
+    awk '{printf "  %s (%.1f MB)\n", $3, $2 / 1048576}'
 
 exit 0

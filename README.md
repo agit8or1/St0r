@@ -26,12 +26,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 94.6%, testing and validation 91.2%, production readiness 65%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 99%, testing and validation 96.2%, production readiness 70%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 94.6%** · **Testing & validation 91.2%** · **Production readiness 65%**. These measure different things and are never combined; they cover the 80 current-release items, and 20 future items are listed but not counted.
+**Development completion 99%** · **Testing & validation 96.2%** · **Production readiness 70%**. These measure different things and are never combined; they cover the 80 current-release items, and 20 future items are listed but not counted.
 
-Validated **52** · Implemented, tested **21** · Implemented, untested **2** · In development **5** · Future **20**.
+Validated **56** · Implemented, tested **21** · Implemented, untested **2** · In development **1** · Future **20**.
 
 | Capability | State |
 |---|---|
@@ -55,7 +55,7 @@ Validated **52** · Implemented, tested **21** · Implemented, untested **2** ·
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 100% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 100% | 33.3% |
-| Security and access control | 16 | 0 | 78.1% | 75% | 56.2% |
+| Security and access control | 16 | 0 | 100% | 100% | 81.2% |
 | Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
 | Installation and upgrades | 3 | 2 | 100% | 100% | 100% |
 | User interface and experience | 6 | 1 | 100% | 100% | 100% |

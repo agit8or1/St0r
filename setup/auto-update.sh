@@ -377,7 +377,7 @@ echo "$(timestamp) Migrations applied successfully"
 # UrBackup Server, which leaves the file browser unable to read anything. Re-assert
 # it here so existing installs are repaired on update (issue #20).
 if id urbackup &>/dev/null; then
-  if id -nG "$SERVICE_USER" 2>/dev/null | tr ' ' '\n' | grep -qx urbackup; then
+  if grep -qx urbackup <<< "$(id -nG "$SERVICE_USER" 2>/dev/null | tr ' ' '\n')"; then
     echo "$(timestamp) Storage access OK ($SERVICE_USER is in the urbackup group)"
   else
     echo "$(timestamp) Adding $SERVICE_USER to the urbackup group (needed to browse backups)"

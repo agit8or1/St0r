@@ -1,5 +1,5 @@
 {
-  "_comment": "High-confidence code-scanning findings reviewed and accepted by .github/scripts/sarif-gate.mjs (roadmap SEC-12). One entry per finding: exact ruleId, file and CodeQL line fingerprint (line is informational and may drift), a reason and an expiry (YYYY-MM-DD) when it must be reviewed again. A new finding of the same rule in the same file still blocks. Gitleaks findings are accepted in .gitleaksignore instead.",
+  "_comment": "High-confidence code-scanning findings reviewed and accepted by .github/scripts/sarif-gate.mjs (roadmap SEC-12). One entry per finding: exact ruleId, file and CodeQL line fingerprint (line is informational and may drift), a reason, an owner (who answers for it and reviews it) and an expiry (YYYY-MM-DD) when it must be reviewed again. A new finding of the same rule in the same file still blocks. Gitleaks findings are accepted in .gitleaksignore instead.",
   "exceptions": [
     {
       "ruleId": "js/disabling-certificate-validation",
@@ -7,7 +7,7 @@
       "fingerprint": "fe60564d9e0d1df5:1",
       "line": 122,
       "reason": "Reviewed 2026-12-13: CA verification is off only where a self-signed certificate is pinned instead: the handshake completes, the SHA-256 fingerprint is compared with the pinned one, and only then is anything sent (agentClient, Proxmox drills); certificateMonitor only inspects a certificate to report on it and sends nothing.",
-      "expires": "2027-12-13"
+      "owner": "agit8or1", "expires": "2027-12-13"
     },
     {
       "ruleId": "js/disabling-certificate-validation",
@@ -15,7 +15,7 @@
       "fingerprint": "909409a237262f65:1",
       "line": 62,
       "reason": "Reviewed 2026-12-13: CA verification is off only where a self-signed certificate is pinned instead: the handshake completes, the SHA-256 fingerprint is compared with the pinned one, and only then is anything sent (agentClient, Proxmox drills); certificateMonitor only inspects a certificate to report on it and sends nothing.",
-      "expires": "2027-12-13"
+      "owner": "agit8or1", "expires": "2027-12-13"
     },
     {
       "ruleId": "js/disabling-certificate-validation",
@@ -23,7 +23,7 @@
       "fingerprint": "af2d883b39ad1d32:1",
       "line": 95,
       "reason": "Reviewed 2026-12-13: CA verification is off only where a self-signed certificate is pinned instead: the handshake completes, the SHA-256 fingerprint is compared with the pinned one, and only then is anything sent (agentClient, Proxmox drills); certificateMonitor only inspects a certificate to report on it and sends nothing.",
-      "expires": "2027-12-13"
+      "owner": "agit8or1", "expires": "2027-12-13"
     },
     {
       "ruleId": "js/insufficient-password-hash",
@@ -31,7 +31,7 @@
       "fingerprint": "52925021f3404eaf:1",
       "line": 146,
       "reason": "Reviewed 2026-12-13: none of these store a password. The agent hashes a random 256-bit API key only to compare it in constant time; services/urbackup.ts computes the challenge-response UrBackup itself defines for its login (MD5 and PBKDF2 as UrBackup requires); utils/auth.ts takes an HMAC of the stored bcrypt hash as a session credential version. User passwords are stored with bcrypt.",
-      "expires": "2027-12-13"
+      "owner": "agit8or1", "expires": "2027-12-13"
     },
     {
       "ruleId": "js/insufficient-password-hash",
@@ -39,7 +39,7 @@
       "fingerprint": "9890fcab0e2dc97d:1",
       "line": 198,
       "reason": "Reviewed 2026-12-13: none of these store a password. The agent hashes a random 256-bit API key only to compare it in constant time; services/urbackup.ts computes the challenge-response UrBackup itself defines for its login (MD5 and PBKDF2 as UrBackup requires); utils/auth.ts takes an HMAC of the stored bcrypt hash as a session credential version. User passwords are stored with bcrypt.",
-      "expires": "2027-12-13"
+      "owner": "agit8or1", "expires": "2027-12-13"
     },
     {
       "ruleId": "js/insufficient-password-hash",
@@ -47,7 +47,7 @@
       "fingerprint": "3c9a21dad0597c5b:1",
       "line": 218,
       "reason": "Reviewed 2026-12-13: none of these store a password. The agent hashes a random 256-bit API key only to compare it in constant time; services/urbackup.ts computes the challenge-response UrBackup itself defines for its login (MD5 and PBKDF2 as UrBackup requires); utils/auth.ts takes an HMAC of the stored bcrypt hash as a session credential version. User passwords are stored with bcrypt.",
-      "expires": "2027-12-13"
+      "owner": "agit8or1", "expires": "2027-12-13"
     },
     {
       "ruleId": "js/insufficient-password-hash",
@@ -55,7 +55,7 @@
       "fingerprint": "66e53fb400f54cda:1",
       "line": 44,
       "reason": "Reviewed 2026-12-13: none of these store a password. The agent hashes a random 256-bit API key only to compare it in constant time; services/urbackup.ts computes the challenge-response UrBackup itself defines for its login (MD5 and PBKDF2 as UrBackup requires); utils/auth.ts takes an HMAC of the stored bcrypt hash as a session credential version. User passwords are stored with bcrypt.",
-      "expires": "2027-12-13"
+      "owner": "agit8or1", "expires": "2027-12-13"
     },
     {
       "ruleId": "js/missing-token-validation",
@@ -63,7 +63,7 @@
       "fingerprint": "c25534b201c0c5fa:1",
       "line": 131,
       "reason": "Reviewed 2026-12-13: the session cookie is HttpOnly, Secure in production and SameSite=Strict (utils/auth.ts), so browsers do not send it on cross-site requests; state-changing API calls also need a JSON body, which a cross-site form cannot send.",
-      "expires": "2027-12-13"
+      "owner": "agit8or1", "expires": "2027-12-13"
     },
     {
       "ruleId": "js/request-forgery",
@@ -71,7 +71,7 @@
       "fingerprint": "29395305a2cf5772:1",
       "line": 22,
       "reason": "Reviewed 2026-12-13: a test fixture (fake Proxmox API used by the recovery-drill tests) that forwards requests to a local test server; it is not part of the product.",
-      "expires": "2027-12-13"
+      "owner": "agit8or1", "expires": "2027-12-13"
     }
   ]
 }

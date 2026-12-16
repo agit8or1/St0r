@@ -36,13 +36,15 @@ test('suppressed results do not block; every Gitleaks result does', () => {
   assert.equal(blocking(sarif(gl)).length, 1);
 });
 
-test('exceptions must name one finding (rule, file, fingerprint), with a reason and an unexpired date', () => {
-  const ok = { ruleId: 'js/sql-injection', file: 'backend/src/a.ts', fingerprint: 'abc:1', reason: 'parameterised further down; false positive', expires: '2099-01-01' };
+test('exceptions must name one finding (rule, file, fingerprint), with a reason, an owner and an unexpired date', () => {
+  const ok = { ruleId: 'js/sql-injection', file: 'backend/src/a.ts', fingerprint: 'abc:1', reason: 'parameterised further down; false positive', owner: 'maintainers', expires: '2099-01-01' };
   assert.deepEqual(validateExceptions([ok]), []);
   assert.equal(validateExceptions([{ ...ok, file: 'backend/src/' }]).length, 1);
   assert.equal(validateExceptions([{ ...ok, file: 'backend/**/*.ts' }]).length, 1);
   assert.equal(validateExceptions([{ ...ok, ruleId: '' }]).length, 1);
   assert.equal(validateExceptions([{ ...ok, reason: 'fp' }]).length, 1);
+  assert.match(validateExceptions([{ ...ok, owner: undefined }])[0], /needs an owner/, 'SEC-16');
+  assert.match(validateExceptions([{ ...ok, owner: ' ' }])[0], /needs an owner/);
   assert.match(validateExceptions([{ ...ok, expires: '2020-01-01' }])[0], /expired/);
   assert.match(validateExceptions([{ ...ok, fingerprint: undefined }])[0], /fingerprint/, 'no whole-file exceptions');
   const found = [

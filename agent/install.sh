@@ -36,7 +36,7 @@ mkdir -p "$INSTALL_DIR"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -d "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/package.json" ]; then
   echo "--- Copying agent files from $SCRIPT_DIR ---"
-  cp -r "$SCRIPT_DIR"/* "$INSTALL_DIR/"
+  cp -R "$SCRIPT_DIR"/* "$INSTALL_DIR/"
 else
   echo "ERROR: Agent source files not found next to install script." >&2
   echo "Please ensure the agent package is available at $SCRIPT_DIR" >&2

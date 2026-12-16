@@ -186,6 +186,7 @@ map \$http_x_forwarded_proto \$st0r_forwarded_proto {
 }
 
 SITE
+    # shellcheck disable=SC2016  # $scheme and $st0r_forwarded_proto are nginx variables, not shell ones
     sed -e "s|^\([[:space:]]*\)server_name _;|&\n\n\1# Only the trusted reverse proxies and this host may connect.\n${allow}\1allow 127.0.0.1;\n\1allow ::1;\n\1deny all;|" \
         -e 's|proxy_set_header X-Forwarded-Proto \$scheme;|proxy_set_header X-Forwarded-Proto $st0r_forwarded_proto;|' \
         "$template"
@@ -333,7 +334,7 @@ write_transport_site() {
     local choice="$1" template="$2" site="$3" name="_"
     case "$choice" in
         dev)   dev_site "$template" > "$site" ;;
-        proxy) local IFS=,; proxy_site "$template" $ST0R_TRUSTED_PROXIES > "$site" ;;
+        proxy) local -a proxies; IFS=, read -ra proxies <<< "$ST0R_TRUSTED_PROXIES"; proxy_site "$template" "${proxies[@]}" > "$site" ;;
         custom)
             https_site "$template" "$SELF_SIGNED_DIR/custom.crt" "$SELF_SIGNED_DIR/custom.key" > "$site"
             [ -n "$ST0R_DOMAIN" ] && name="$ST0R_DOMAIN"
@@ -512,6 +513,7 @@ chown_dirs_to() {
 }
 
 # Tests source this file with ST0R_INSTALLER_LIB=1 to get the functions above.
+# shellcheck disable=SC2317  # exit is reached when the file is run instead of sourced
 if [ "${ST0R_INSTALLER_LIB:-}" = 1 ]; then return 0 2>/dev/null || exit 0; fi
 
 parse_args "$@" || exit 1
@@ -824,6 +826,7 @@ if [ "$INSTALL_URBACKUP" = true ]; then
     # Install via PPA (Ubuntu/Debian)
     echo "  Detecting system..."
     if [ -f /etc/os-release ]; then
+        # shellcheck source=/dev/null  # the target system's file, not part of this repository
         . /etc/os-release
         OS=$ID
     else
@@ -1043,7 +1046,7 @@ SQLEOF
         mysql -u root urbackup_gui < "$SRC_DIR/database/init/01_schema.sql"
         # Also run all migrations on fresh install (adds replication, managed mode, etc.)
         for mig in "$SRC_DIR"/database/migrations/*.sql; do
-            echo "  Applying migration: $(basename $mig)..."
+            echo "  Applying migration: $(basename "$mig")..."
             mysql -u root urbackup_gui < "$mig" 2>/dev/null || true
         done
 
@@ -1053,7 +1056,7 @@ SQLEOF
         echo "[6/9] Running database migrations (upgrade mode)..."
         # Run any new migration files that exist
         for mig in "$SRC_DIR"/database/migrations/*.sql; do
-            echo "  Applying migration: $(basename $mig)..."
+            echo "  Applying migration: $(basename "$mig")..."
             mysql -u root urbackup_gui < "$mig" 2>/dev/null || true
         done
     fi
@@ -1203,7 +1206,10 @@ if [ "$TRANSPORT_ONLY" = true ]; then
         echo "  ✓ Done. The previous site is kept as $SITE.bak-* if you need to go back."
     else
         echo "  ✗ nginx rejected the new site; restoring the previous one."
-        latest_bak=$(ls -t "$SITE".bak-* 2>/dev/null | head -1)
+        # Backups are named .bak-YYYYmmddHHMMSS, so the last in glob order is the newest. (Their
+        # modification time is the old site's, kept by cp -p, so ls -t could pick an older one.)
+        latest_bak=""
+        for bak in "$SITE".bak-*; do [ -e "$bak" ] && latest_bak="$bak"; done
         if [ -n "$latest_bak" ]; then cp -p "$latest_bak" "$SITE"; systemctl reload nginx || true; fi
         exit 1
     fi

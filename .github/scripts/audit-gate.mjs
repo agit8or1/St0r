@@ -1,7 +1,7 @@
 // npm audit gate for one project directory: node .github/scripts/audit-gate.mjs backend
 //
 // Every advisory in the lockfile must either be fixed or be listed in
-// .github/audit-exceptions.json with a reason and an expiry date. An exception marked
+// .github/audit-exceptions.json with a reason, an owner and an expiry date. An exception marked
 // devOnly stops applying the moment the vulnerable package reaches the production tree.
 // A scanner that fails, returns something unexpected, or scans nothing is an error,
 // never a clean result.
@@ -45,16 +45,23 @@ export function findings(report, lock) {
   return out;
 }
 
-export function evaluate(report, lock, exceptions, project, today = new Date().toISOString().slice(0, 10)) {
-  checkReport(report, lock);
-  const rules = exceptions.filter(e => e.project === project);
+// Problems with the exceptions for one project. Each needs the package, the advisory, a reason, an
+// owner (the person or team who answers for it and reviews it) and an expiry. Shared with osv-gate.mjs.
+export function checkRules(rules) {
   const problems = [];
   for (const rule of rules) {
-    for (const key of ['package', 'advisory', 'reason', 'expires']) {
-      if (!rule[key]) problems.push(`exception ${JSON.stringify(rule)} is missing "${key}"`);
+    for (const key of ['package', 'advisory', 'reason', 'owner', 'expires']) {
+      if (!rule[key] || typeof rule[key] !== 'string' || !rule[key].trim()) problems.push(`exception ${JSON.stringify(rule)} is missing "${key}"`);
     }
     if (rule.expires && !/^\d{4}-\d{2}-\d{2}$/.test(rule.expires)) problems.push(`exception ${rule.advisory}: expires must be YYYY-MM-DD`);
   }
+  return problems;
+}
+
+export function evaluate(report, lock, exceptions, project, today = new Date().toISOString().slice(0, 10)) {
+  checkReport(report, lock);
+  const rules = exceptions.filter(e => e.project === project);
+  const problems = checkRules(rules);
   const used = new Set();
   const results = findings(report, lock).map(f => {
     const rule = rules.find(r => r.package === f.name && r.advisory === f.id);

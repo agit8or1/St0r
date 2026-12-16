@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # St0r service user: sourced (as root) by install.sh and the updater.
 #
 # St0r runs as its own system account, "st0r": no login shell, no sudo beyond
@@ -90,11 +91,11 @@ st0r_migrate() {
 
 # The panel answers on its port. Used after a migration to decide whether to keep it.
 st0r_service_healthy() {
-  local port i
+  local port
   port=$(runuser -u "$(systemctl show urbackup-gui -p User --value)" -- \
     sed -n 's/^PORT=\([0-9]\{1,5\}\)[[:space:]]*$/\1/p' "$ST0R_INSTALL_DIR/backend/.env" 2>/dev/null | tail -1)
   port="${port:-3000}"
-  for i in $(seq 1 30); do
+  for _ in $(seq 1 30); do
     if curl -fsS --max-time 3 "http://127.0.0.1:${port}/health" >/dev/null 2>&1; then
       return 0
     fi
