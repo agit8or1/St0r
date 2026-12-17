@@ -105,16 +105,38 @@ export function toBaseline(found) {
     .sort((a, b) => keyOf(a).localeCompare(keyOf(b)));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function parseArgs(args) {
+  const write = args.includes('--write-baseline');
+  const bi = args.indexOf('--baseline');
+  const baseFile = bi >= 0 ? resolve(args[bi + 1]) : null; // only the run the baseline was made from passes it
+  const inputs = args.filter((a, i) => !a.startsWith('--') && !(bi >= 0 && i === bi + 1));
+  if (write && !baseFile) throw new GateError('--write-baseline needs --baseline <file>');
+  return { write, baseFile, inputs };
+}
+
+function summaryText(sarifs, { fresh, baselined, fixed, accepted, problems }) {
+  const tools = [...new Set(sarifs.flatMap(({ doc }) => doc.runs.map((r) => r.tool?.driver?.name)))].join(', ');
+  return [
+    `## ${tools} gate`, '',
+    fresh.length ? `**${fresh.length} new high-confidence finding(s):**` : 'No new high-confidence findings.', '',
+    ...(fresh.length ? ['| Tool | Rule | Location | Severity |', '|---|---|---|---:|',
+      ...fresh.map((f) => `| ${f.tool} | ${f.ruleId} | ${f.file}:${f.line} | ${f.severity ?? ''} |`), ''] : []),
+    accepted ? `${accepted} finding(s) accepted in .github/code-scanning-exceptions.json (reviewed false positives, each with a reason and an expiry).` : '',
+    baselined.length ? `${baselined.length} existing finding(s) from the baseline are still open (Security tab; roadmap SEC-12).` : '',
+    fixed.length ? `${fixed.length} baseline entr${fixed.length === 1 ? 'y is' : 'ies are'} no longer found (fixed or moved): refresh the baseline with --write-baseline.` : '',
+    ...problems.map((p) => `- ${p}`), '',
+  ].join('\n');
+}
+
+/**
+ * The command line: node sarif-gate.mjs [--baseline <file> [--write-baseline]] <sarif file or directory>...
+ * Returns the exit code: 0 clean, 1 new findings or invalid exceptions, 2 the gate could not run.
+ */
+export function main(args, { root = resolve(fileURLToPath(import.meta.url), '../../..'), log = console.log,
+  summaryFile = process.env.GITHUB_STEP_SUMMARY } = {}) {
   try {
-    const root = resolve(fileURLToPath(import.meta.url), '../../..');
-    const args = process.argv.slice(2);
-    const write = args.includes('--write-baseline');
-    const bi = args.indexOf('--baseline');
-    const baseFile = bi >= 0 ? resolve(args[bi + 1]) : null; // only the run the baseline was made from passes it
-    const inputs = args.filter((a, i) => !a.startsWith('--') && !(bi >= 0 && i === bi + 1));
+    const { write, baseFile, inputs } = parseArgs(args);
     const exFile = join(root, '.github/code-scanning-exceptions.json');
-    if (write && !baseFile) throw new GateError('--write-baseline needs --baseline <file>');
     const exceptions = existsSync(exFile) ? JSON.parse(readFileSync(exFile, 'utf8')).exceptions || [] : [];
     const baselineDoc = baseFile && existsSync(baseFile) ? JSON.parse(readFileSync(baseFile, 'utf8')) : { findings: [] };
     const sarifs = loadSarif(inputs);
@@ -124,29 +146,23 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (write) {
       const findings = toBaseline(high);
       writeFileSync(baseFile, JSON.stringify({ _comment: baselineDoc._comment, findings }, null, 2) + '\n');
-      console.log(`wrote ${findings.length} findings to ${baseFile}`);
-      process.exit(0);
+      log(`wrote ${findings.length} findings to ${baseFile}`);
+      return 0;
     }
     const problems = validateExceptions(exceptions);
     const { fresh, baselined, fixed } = applyBaseline(high, baselineDoc.findings || []);
-    for (const p of problems) console.log(`::error title=Code scanning exceptions::${p}`);
-    for (const f of fresh) console.log(`::error file=${f.file},line=${f.line},title=${f.tool} ${f.ruleId}::${f.message}`);
-    const tools = [...new Set(sarifs.flatMap(({ doc }) => doc.runs.map((r) => r.tool?.driver?.name)))].join(', ');
-    const summary = [
-      `## ${tools} gate`, '',
-      fresh.length ? `**${fresh.length} new high-confidence finding(s):**` : 'No new high-confidence findings.', '',
-      ...(fresh.length ? ['| Tool | Rule | Location | Severity |', '|---|---|---|---:|',
-        ...fresh.map((f) => `| ${f.tool} | ${f.ruleId} | ${f.file}:${f.line} | ${f.severity ?? ''} |`), ''] : []),
-      accepted ? `${accepted} finding(s) accepted in .github/code-scanning-exceptions.json (reviewed false positives, each with a reason and an expiry).` : '',
-      baselined.length ? `${baselined.length} existing finding(s) from the baseline are still open (Security tab; roadmap SEC-12).` : '',
-      fixed.length ? `${fixed.length} baseline entr${fixed.length === 1 ? 'y is' : 'ies are'} no longer found (fixed or moved): refresh the baseline with --write-baseline.` : '',
-      ...problems.map((p) => `- ${p}`), '',
-    ].join('\n');
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-    console.log(summary);
-    process.exit(fresh.length || problems.length ? 1 : 0);
+    for (const p of problems) log(`::error title=Code scanning exceptions::${p}`);
+    for (const f of fresh) log(`::error file=${f.file},line=${f.line},title=${f.tool} ${f.ruleId}::${f.message}`);
+    const summary = summaryText(sarifs, { fresh, baselined, fixed, accepted, problems });
+    if (summaryFile) appendFileSync(summaryFile, summary);
+    log(summary);
+    return fresh.length || problems.length ? 1 : 0;
   } catch (err) {
-    console.log(`::error title=Code scanning gate::${err.message}`);
-    process.exit(2);
+    log(`::error title=Code scanning gate::${err.message}`);
+    return 2;
   }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = main(process.argv.slice(2));
 }

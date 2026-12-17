@@ -1,10 +1,10 @@
 // node .github/scripts/sarif-gate.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadSarif, blocking, validateExceptions, applyExceptions, applyBaseline, toBaseline, GateError } from './sarif-gate.mjs';
+import { loadSarif, blocking, validateExceptions, applyExceptions, applyBaseline, toBaseline, GateError, main } from './sarif-gate.mjs';
 
 const codeql = (results, rules) => ({ runs: [{ tool: { driver: { name: 'CodeQL', rules } }, results }] });
 const loc = (uri, line = 3) => [{ physicalLocation: { artifactLocation: { uri }, region: { startLine: line } } }];
@@ -108,4 +108,70 @@ test('the committed exceptions are valid single findings', async () => {
   assert.deepEqual(validateExceptions(doc.exceptions), []);
   const keys = doc.exceptions.map((e) => `${e.ruleId}|${e.file}|${e.fingerprint}`);
   assert.equal(new Set(keys).size, keys.length, 'no duplicates');
+});
+
+// The command line, run in-process against a throwaway repository root (its exceptions file) and reports.
+function cli(args, { exceptions = null, reports = {}, baseline = null } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'sarif-cli-'));
+  try {
+    mkdirSync(join(dir, '.github'));
+    mkdirSync(join(dir, 'reports'));
+    if (exceptions) writeFileSync(join(dir, '.github/code-scanning-exceptions.json'), JSON.stringify({ exceptions }));
+    for (const [name, doc] of Object.entries(reports)) writeFileSync(join(dir, 'reports', name), typeof doc === 'string' ? doc : JSON.stringify(doc));
+    if (baseline) writeFileSync(join(dir, 'baseline.json'), JSON.stringify(baseline));
+    const lines = [];
+    const summaryFile = join(dir, 'summary.md');
+    const resolved = args.map((a) => a.replace('$DIR', dir));
+    const code = main(resolved, { root: dir, log: (l) => lines.push(l), summaryFile });
+    const read = (p) => { try { return readFileSync(join(dir, p), 'utf8'); } catch { return null; } };
+    return { code, out: lines.join('\n'), summary: read('summary.md'), baseline: read('baseline.json') };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+const sqli = (fp = 'abc:1') => ({ ruleId: 'js/sql-injection', locations: loc('backend/src/a.ts', 7), message: { text: 'SQL built from input' }, partialFingerprints: { primaryLocationLineHash: fp } });
+const exception = { ruleId: 'js/sql-injection', file: 'backend/src/a.ts', fingerprint: 'abc:1', reason: 'parameterised further down; false positive', owner: 'maintainers', expires: '2099-01-01' };
+
+test('cli: a clean report passes and says so in the job summary', () => {
+  const r = cli(['$DIR/reports'], { reports: { 'a.sarif': codeql([], RULES) } });
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.summary, /## CodeQL gate/);
+  assert.match(r.summary, /No new high-confidence findings/);
+});
+
+test('cli: a new finding fails, with an annotation and a table row', () => {
+  const r = cli(['$DIR/reports/a.sarif'], { reports: { 'a.sarif': codeql([sqli()], RULES) } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /::error file=backend\/src\/a\.ts,line=7,title=CodeQL js\/sql-injection::SQL built from input/);
+  assert.match(r.summary, /\| CodeQL \| js\/sql-injection \| backend\/src\/a\.ts:7 \| 8\.8 \|/);
+});
+
+test('cli: an accepted exception passes; an invalid exception fails even with no findings', () => {
+  const ok = cli(['$DIR/reports'], { exceptions: [exception], reports: { 'a.sarif': codeql([sqli()], RULES) } });
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.summary, /1 finding\(s\) accepted/);
+  const bad = cli(['$DIR/reports'], { exceptions: [{ ...exception, owner: '' }], reports: { 'a.sarif': codeql([], RULES) } });
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /::error title=Code scanning exceptions::exception 1: needs an owner/);
+});
+
+test('cli: baselined findings pass and fixed entries are reported; --write-baseline rewrites the file', () => {
+  const baseline = { _comment: 'kept', findings: [{ ruleId: 'js/sql-injection', file: 'backend/src/a.ts', fingerprint: 'abc:1' }, { ruleId: 'js/x', file: 'gone.ts', fingerprint: 'z:1' }] };
+  const r = cli(['--baseline', '$DIR/baseline.json', '$DIR/reports'], { baseline, reports: { 'a.sarif': codeql([sqli()], RULES) } });
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.summary, /1 existing finding\(s\) from the baseline are still open/);
+  assert.match(r.summary, /1 baseline entry is no longer found/);
+  const w = cli(['--baseline', '$DIR/baseline.json', '--write-baseline', '$DIR/reports'], { baseline, reports: { 'a.sarif': codeql([sqli('new:2')], RULES) } });
+  assert.equal(w.code, 0, w.out);
+  const written = JSON.parse(w.baseline);
+  assert.equal(written._comment, 'kept');
+  assert.deepEqual(written.findings, [{ ruleId: 'js/sql-injection', file: 'backend/src/a.ts', fingerprint: 'new:2' }]);
+});
+
+test('cli: a gate that cannot run never passes', () => {
+  assert.equal(cli(['--write-baseline', '$DIR/reports'], { reports: { 'a.sarif': codeql([], RULES) } }).code, 2);
+  const notJson = cli(['$DIR/reports'], { reports: { 'a.sarif': '{oops' } });
+  assert.equal(notJson.code, 2);
+  assert.match(notJson.out, /::error title=Code scanning gate::.*not JSON/);
+  assert.equal(cli(['$DIR/reports'], { reports: { 'a.sarif': { runs: [] } } }).code, 2);
+  assert.equal(cli(['$DIR/reports']).code, 2, 'no SARIF files');
 });

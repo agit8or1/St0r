@@ -118,9 +118,12 @@ jobs:
           mkdir -p test-results
           # Node's built-in coverage, one lcov file per test file (merged in the next step).
           # covnode <include glob> <lcov file> <node arguments...>
+          # Test files are never counted as covered code: Node.js 22 counted the ones in .github/scripts (its
+          # ** does not enter dot directories), and Node.js 24's default exclusions also drop test-summary.mjs.
           covnode() {
             local include="$1" out="$2"; shift 2
             node --experimental-test-coverage "--test-coverage-include=$include" \
+              '--test-coverage-exclude=**/*.test.mjs' '--test-coverage-exclude=.github/scripts/*.test.mjs' \
               --test-reporter=spec --test-reporter-destination=stdout \
               --test-reporter=lcov "--test-reporter-destination=$out" "$@"
           }

@@ -78,21 +78,39 @@ export function evaluate(report, lock, exceptions, project, today = new Date().t
   return { results, problems, stale };
 }
 
-function main(project) {
-  const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+// Runs npm audit on the lockfile only (no install) and returns its raw JSON output.
+function npmAudit(dir) {
+  try {
+    return execFileSync('npm', ['audit', '--json', '--package-lock-only'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (err) {
+    // npm audit exits non-zero when it finds anything; the report decides
+    if (!err.stdout) throw new ScannerError(`npm audit did not run: ${err.stderr || err.message}`);
+    return err.stdout;
+  }
+}
+
+/**
+ * Audits one project and returns the exit code: 0 clean, 1 blocking advisories or invalid exceptions,
+ * 2 the scan could not run. `audit` (npm audit) and the output targets can be replaced for tests.
+ */
+export function main(project, { root = resolve(fileURLToPath(new URL('../..', import.meta.url))), audit = npmAudit,
+  log = console.log, summaryFile = process.env.GITHUB_STEP_SUMMARY } = {}) {
+  try {
+    return gate(project, { root, audit, log, summaryFile });
+  } catch (err) {
+    log(`::error::${project}: ${err.message}`);
+    return 2;
+  }
+}
+
+function gate(project, { root, audit, log, summaryFile }) {
   const dir = join(root, project);
   const lockPath = join(dir, 'package-lock.json');
   if (!existsSync(lockPath)) throw new ScannerError('no package-lock.json to audit');
   const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
   const exceptions = JSON.parse(readFileSync(join(root, '.github/audit-exceptions.json'), 'utf8')).exceptions;
 
-  let raw;
-  try {
-    raw = execFileSync('npm', ['audit', '--json', '--package-lock-only'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (err) {
-    raw = err.stdout; // npm audit exits non-zero when it finds anything; the report decides
-    if (!raw) throw new ScannerError(`npm audit did not run: ${err.stderr || err.message}`);
-  }
+  const raw = audit(dir);
   let report;
   try { report = JSON.parse(raw); } catch { throw new ScannerError(`npm audit output is not JSON: ${raw.slice(0, 200)}`); }
 
@@ -105,21 +123,16 @@ function main(project) {
     lines.push('No known advisories.');
   }
   for (const rule of stale) lines.push('', `Stale exception (no longer matches anything, remove it): ${rule.package} ${rule.advisory}`);
-  console.log(lines.join('\n'));
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n\n');
-  for (const rule of stale) console.log(`::warning::${project}: stale audit exception ${rule.package} ${rule.advisory}`);
+  log(lines.join('\n'));
+  if (summaryFile) appendFileSync(summaryFile, lines.join('\n') + '\n\n');
+  for (const rule of stale) log(`::warning::${project}: stale audit exception ${rule.package} ${rule.advisory}`);
 
   const blocking = results.filter(r => r.status === 'blocking');
-  for (const p of problems) console.log(`::error::${project}: ${p}`);
-  for (const r of blocking) console.log(`::error::${project}: ${r.severity} ${r.name} ${r.id} (${r.exposure})${r.note ? ' - ' + r.note : ''}: ${r.title}`);
+  for (const p of problems) log(`::error::${project}: ${p}`);
+  for (const r of blocking) log(`::error::${project}: ${r.severity} ${r.name} ${r.id} (${r.exposure})${r.note ? ' - ' + r.note : ''}: ${r.title}`);
   return blocking.length || problems.length ? 1 : 0;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    process.exitCode = main(process.argv[2] || '.');
-  } catch (err) {
-    console.log(`::error::${process.argv[2]}: ${err.message}`);
-    process.exitCode = 2;
-  }
+  process.exitCode = main(process.argv[2] || '.');
 }
