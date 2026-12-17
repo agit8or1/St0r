@@ -48,10 +48,15 @@ export function assess(dep, info, now = Date.now()) {
 export function assessNode(nodeMajor, schedule, now = Date.now()) {
   const entry = schedule[`v${nodeMajor}`];
   if (!entry) return { level: 'WARNING', what: `Node.js ${nodeMajor} is not in the release schedule` };
-  const days = Math.floor((Date.parse(entry.end) - now) / 86400e3);
-  if (days < 0) return { level: 'FAIL', what: `Node.js ${nodeMajor} reached end of life on ${entry.end}` };
-  if (days <= NODE_EOL_WARN_DAYS) return { level: 'WARNING', what: `Node.js ${nodeMajor} reaches end of life on ${entry.end} (${days} days)` };
-  return { level: 'PASS', what: `Node.js ${nodeMajor} is supported until ${entry.end}` };
+  // Only a well-formed date is used, and the report carries the date as reformatted here, never the raw text.
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(entry.end));
+  if (!match) return { level: 'UNAVAILABLE', what: `Node.js ${nodeMajor}: the release schedule has no valid end-of-life date` };
+  const endMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const end = new Date(endMs).toISOString().slice(0, 10);
+  const days = Math.floor((endMs - now) / 86400e3);
+  if (days < 0) return { level: 'FAIL', what: `Node.js ${nodeMajor} reached end of life on ${end}` };
+  if (days <= NODE_EOL_WARN_DAYS) return { level: 'WARNING', what: `Node.js ${nodeMajor} reaches end of life on ${end} (${days} days)` };
+  return { level: 'PASS', what: `Node.js ${nodeMajor} is supported until ${end}` };
 }
 
 export function status(findings) {

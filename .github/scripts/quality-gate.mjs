@@ -17,7 +17,7 @@
 // --write-baseline records the current figures (keeping the coverage floors, which come from CI): do it only for
 // debt that is reduced, or with the reason in the commit, as with the bundle budget.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -206,6 +206,16 @@ export function summary(current, baseline, problems) {
 
 const sum = (b, k) => Object.values(b.files || {}).reduce((n, f) => n + (f[k] || 0), 0);
 
+/** The recorded baseline, or null when there is none. Read directly (no exists-then-read race). */
+function readBaseline(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
 /**
  * The command line: [--json <file>] [--write-baseline]. Returns the exit code: 0 within the baseline, 1 new debt,
  * 2 not measured or no baseline.
@@ -221,17 +231,17 @@ export function main(args, { measureFn = measure, baselinePath = BASELINE, log =
   const jsonAt = args.indexOf('--json');
   if (jsonAt >= 0) writeFileSync(args[jsonAt + 1], JSON.stringify(current, null, 2) + '\n');
   if (args.includes('--write-baseline')) {
-    const old = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : {};
+    const old = readBaseline(baselinePath) || {};
     const { limits: _limits, ...rest } = current;
     writeFileSync(baselinePath, JSON.stringify({ updated: new Date().toISOString().slice(0, 10), ...rest, coverage: old.coverage }, null, 2) + '\n');
     log(`Baseline written to ${relative(repo, baselinePath)}`);
     return 0;
   }
-  if (!existsSync(baselinePath)) {
+  const baseline = readBaseline(baselinePath);
+  if (!baseline) {
     log(`::error::${relative(repo, baselinePath)} is missing`);
     return 2;
   }
-  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
   const problems = compare(baseline, current);
   const text = summary(current, baseline, problems);
   log(text);

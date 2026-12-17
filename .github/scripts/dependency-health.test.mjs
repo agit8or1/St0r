@@ -76,3 +76,9 @@ test('table cells escape backslashes and pipes', async () => {
   const md = markdown({ status: 'FAIL', checked: 1, node: { what: 'ok' }, findings: [{ level: 'FAIL', project: 'p', package: 'x@1', scope: 'runtime', what: 'deprecated: a|b \\| c' }] });
   assert.match(md, /deprecated: a\\\|b \\\\\\\| c \|$/m);
 });
+
+test('a malformed end-of-life date in the schedule is UNAVAILABLE, not used', () => {
+  assert.equal(assessNode(22, { v22: { end: '2027-04-30<script>' } }, now).level, 'UNAVAILABLE');
+  assert.equal(assessNode(22, { v22: { end: 20270430 } }, now).level, 'UNAVAILABLE');
+  assert.match(assessNode(22, { v22: { end: '2099-01-01' } }, now).what, /supported until 2099-01-01$/);
+});
