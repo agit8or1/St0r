@@ -2,6 +2,8 @@ name: Dependency audit
 
 # Advisories appear without any change to this repository, so this also runs daily.
 # Accepted exceptions live in .github/audit-exceptions.json; see .github/scripts/audit-gate.mjs.
+# Each package is also checked by OSV-Scanner, a second advisory source (osv-gate.mjs, SEC-14), and its
+# dependency licences against .github/license-policy.json (license-gate.mjs, SEC-15).
 on:
   push:
     branches: [main]
@@ -26,6 +28,9 @@ jobs:
       fail-fast: false
       matrix:
         project: [backend, agent, frontend, scripts/demo]
+    env:
+      OSV_SCANNER_VERSION: 2.7.1
+      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,6 +47,29 @@ jobs:
       # failed. Both fail the job; neither is reported as clean.
       - name: Audit
         run: node .github/scripts/audit-gate.mjs "${{ matrix.project }}"
+
+      # The release binary, checked against a pinned SHA-256 (no third-party action).
+      - name: Install OSV-Scanner
+        if: always()
+        run: |
+          curl -fsSL -o osv-scanner "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  osv-scanner" | sha256sum -c -
+          chmod +x osv-scanner
+          echo "OSV_SCANNER=$PWD/osv-scanner" >> "$GITHUB_ENV"
+
+      # Same exit codes as the npm audit: 1 for unaccepted vulnerabilities, 2 when the scanner failed or
+      # scanned fewer packages than the lockfile lists.
+      - name: OSV-Scanner
+        if: always()
+        run: |
+          node .github/scripts/osv-gate.test.mjs
+          node .github/scripts/osv-gate.mjs "${{ matrix.project }}"
+
+      - name: Licences
+        if: always()
+        run: |
+          node .github/scripts/license-gate.test.mjs
+          node .github/scripts/license-gate.mjs "${{ matrix.project }}"
 
       # package-lock.json matches package.json, and every package comes from the npm registry with a
       # sha512 integrity hash.

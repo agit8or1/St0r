@@ -15,7 +15,7 @@ const bodyParser = { 'body-parser': { via: [advisory('body-parser', 'GHSA-27r3-j
                      express: { via: ['body-parser'], nodes: ['node_modules/express'] } };
 const minimatch = { minimatch: { via: [advisory('minimatch', 'GHSA-g3hv-75wg-m249', 'moderate')], nodes: ['node_modules/minimatch'] } };
 const rule = (extra) => ({ project: 'backend', package: 'minimatch', advisory: 'GHSA-g3hv-75wg-m249',
-                           reason: 'lint only', expires: '2027-01-01', devOnly: true, ...extra });
+                           reason: 'lint only', owner: 'maintainers', expires: '2027-01-01', devOnly: true, ...extra });
 
 test('scanner failures are errors, never clean', () => {
   assert.throws(() => evaluate({ error: { code: 'ENOTFOUND', summary: 'registry unreachable' } }, lock, [], 'backend'), ScannerError);
@@ -56,4 +56,10 @@ test('incomplete and stale exceptions are reported', () => {
   const { problems, stale } = evaluate(report(), lock, [rule({ reason: '' })], 'backend', '2026-11-06');
   assert.equal(problems.length, 1);
   assert.equal(stale.length, 1);
+});
+
+test('every exception names an owner (SEC-16)', () => {
+  const { problems } = evaluate(report(minimatch), lock, [rule({ owner: undefined })], 'backend', '2026-11-06');
+  assert.deepEqual(problems.map(p => p.replace(/\{.*\}/, '{}')), ['exception {} is missing "owner"']);
+  assert.match(evaluate(report(), lock, [rule({ owner: '  ' })], 'backend', '2026-11-06').problems[0], /missing "owner"/);
 });

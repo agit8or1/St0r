@@ -7,9 +7,12 @@ name: Security checks
 #     Findings that predate the gate are listed one by one in .github/code-scanning-baseline.json
 #     (roadmap SEC-12); anything new fails.
 #   - Gitleaks: the commits being pushed or proposed (all history on the weekly run), with secrets
-#     redacted from every log and report. Reviewed findings go in .gitleaksignore, one per line.
+#     redacted from every log and report. Reviewed findings go in .gitleaksignore, one per line, each
+#     under a reason, an owner and an expiry (.github/scripts/gitleaks-ignore-check.mjs, SEC-16).
 #   - Dependency review: a pull request may not add a dependency with a high or critical advisory.
 #   - actionlint (with shellcheck): workflow syntax, expressions and inline scripts.
+#   - ShellCheck: every shell script in the repository (installer, updater, helpers); every finding
+#     fails, and a `# shellcheck disable=` needs a reason (.github/scripts/shellcheck-gate.mjs, SEC-13).
 # The npm audits, lockfile verification and SBOMs are in dependency-audit.yml.
 on:
   push:
@@ -94,6 +97,12 @@ jobs:
           tar xzf gitleaks.tgz gitleaks
           ./gitleaks version
 
+      # Every accepted finding names one finding and carries a reason, an owner and an expiry.
+      - name: Check .gitleaksignore
+        run: |
+          node .github/scripts/gitleaks-ignore-check.test.mjs
+          node .github/scripts/gitleaks-ignore-check.mjs
+
       - name: Scan
         env:
           EVENT: ${{ github.event_name }}
@@ -163,3 +172,33 @@ jobs:
         run: |
           shellcheck --version | head -2
           ./actionlint -color
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SHELLCHECK_VERSION: 0.12.0
+      SHELLCHECK_SHA256: 11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # A pinned release, checked against its SHA-256, so results do not change with the runner image.
+      - name: Install ShellCheck
+        run: |
+          curl -fsSL -o shellcheck.tgz "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.gz"
+          echo "${SHELLCHECK_SHA256}  shellcheck.tgz" | sha256sum -c -
+          tar xzf shellcheck.tgz "shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
+          echo "SHELLCHECK=$PWD/shellcheck-v${SHELLCHECK_VERSION}/shellcheck" >> "$GITHUB_ENV"
+
+      # Exit 1: findings or unexplained directives. Exit 2: ShellCheck did not run or found no scripts.
+      - name: Check shell scripts
+        run: |
+          node .github/scripts/shellcheck-gate.test.mjs
+          node .github/scripts/shellcheck-gate.mjs

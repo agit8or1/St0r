@@ -27,7 +27,7 @@ case "$(uname -m)" in
   aarch64|arm64) ARCH=arm64 ;;
   *) ARCH="" ;;
 esac
-if ldd --version 2>&1 | grep -qi musl; then LIBC=linuxmusl; else LIBC=linux; fi
+if grep -qi musl <<< "$(ldd --version 2>&1)"; then LIBC=linuxmusl; else LIBC=linux; fi
 NAME="sqlite3-v${VERSION}-napi-v6-${LIBC}-${ARCH}.tar.gz"
 SUM=""
 [ -n "$ARCH" ] && SUM=$(awk -v n="$NAME" '$1 !~ /^#/ && $2 == n { print $1 }' "$SUMS")

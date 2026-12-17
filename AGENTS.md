@@ -102,20 +102,18 @@ In St0r they are applied as follows:
 |---|---|
 | Static analysis (§1, §5) | CodeQL `security-extended` for JavaScript/TypeScript and Actions (`security.yml`), ESLint and `tsc` in *Build and test* |
 | Secrets (§1, §5) | Gitleaks on every pushed and proposed commit, and over the full history weekly (`security.yml`); public files carry no hosts or credentials (below) |
-| Dependencies and CVEs (§2) | `npm audit` gate per package with expiring, scoped exceptions (`dependency-audit.yml`, `.github/audit-exceptions.json`); lockfile check; CycloneDX SBOM per package; Dependabot for npm and GitHub Actions; actions pinned to commit SHAs |
-| Workflows (§5) | actionlint, with ShellCheck on every workflow `run:` script (`security.yml`) |
+| Dependencies and CVEs (§2) | `npm audit` and OSV-Scanner gates per package, sharing expiring, scoped exceptions (`dependency-audit.yml`, `.github/audit-exceptions.json`); lockfile check; CycloneDX SBOM per package; Dependabot for npm and GitHub Actions; actions pinned to commit SHAs |
+| Licences (§2) | Every dependency's licence checked against `.github/license-policy.json` (`license-gate.mjs`) |
+| Shell scripts and workflows (§5) | ShellCheck on every shell script in the repository, every finding failing (`shellcheck-gate.mjs`); actionlint, with ShellCheck on every workflow `run:` script (`security.yml`) |
 | Release and update integrity (§5) | Signed releases (`scripts/sign-release.sh`); installs and updates refuse unsigned ones |
 | Performance (§4) | Frontend bundle budget and browser performance test (above) |
 | Tests (§7) | A test with every fix; CI runs all `node:test` files |
-| Exceptions (§9) | One finding per entry, with a reason, scope and expiry (`code-scanning-exceptions.json`, `audit-exceptions.json`, `.gitleaksignore`); no blanket exclusions |
+| Exceptions (§9) | One finding or package version per entry, with a reason, an owner and an expiry, enforced by each gate (`code-scanning-exceptions.json`, `audit-exceptions.json`, `license-policy.json`, `.gitleaksignore`); no blanket exclusions |
 | Security fixes (§9) | Private advisories ([SECURITY.md](SECURITY.md)), neutral wording in public commits until published |
 
 Not applicable to this stack: Bandit and Ruff (no Python), PHPStan and Composer (no PHP), govulncheck (no Go),
 cargo-audit (no Rust), Trivy image scanning (St0r ships no container images). Semgrep would overlap CodeQL's
 JavaScript/TypeScript coverage and is not used.
-
-Known gaps, tracked in the roadmap: ShellCheck on the shell scripts St0r ships (SEC-13), a second advisory source
-such as OSV-Scanner (SEC-14), a dependency licence check (SEC-15), and an owner on every exception (SEC-16).
 
 ExploitHound and the daily, weekly and monthly reviews (§6, §8) run outside this repository. Report their
 results only with evidence, and never call a scan done that did not run.
@@ -142,7 +140,8 @@ debt, performance effects and remaining limitations.
 - **Code scanning**: `.github/workflows/security.yml` fails on new high-confidence CodeQL and Gitleaks findings.
   Fix them; a false positive goes in `.github/code-scanning-exceptions.json` (one finding: rule, file and the
   SARIF `primaryLocationLineHash` fingerprint; a reason; an expiry when it must be reviewed again) or,
-  for Gitleaks, `.gitleaksignore` (one finding per line). Never add entries to `.github/code-scanning-baseline.json`
+  for Gitleaks, `.gitleaksignore` (one finding per line, under a comment block with the reason, `owner:` and
+  `expires:`). Every exception names an owner. Never add entries to `.github/code-scanning-baseline.json`
   for new findings; remove entries as the old findings are fixed (SEC-12).
 - **Express 5 route syntax**: wildcards are `/{*splat}` and optional parameters `{/:param}`; the old `*` and
   `:param?` forms crash at startup.

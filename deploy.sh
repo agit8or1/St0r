@@ -25,7 +25,7 @@ NODE_BIN="$(grep -oP '^ExecStart=\K\S+' "/etc/systemd/system/$SERVICE.service" 2
 if [ -x "$NODE_BIN" ]; then
     NODE_PATH="$(dirname "$NODE_BIN")"
 else
-    NODE_PATH="$(ls -d /home/"$BUILD_USER"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1)"
+    NODE_PATH="$(for d in /home/"$BUILD_USER"/.nvm/versions/node/*/bin; do [ -d "$d" ] && printf '%s\n' "$d"; done | sort -V | tail -1)"
 fi
 
 if [ ! -x "$NODE_PATH/node" ]; then

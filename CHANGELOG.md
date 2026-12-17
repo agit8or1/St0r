@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Installer: when nginx rejected a new site, the rollback could restore an older backup instead of the newest one.
+- Installer: a `*` in the `--behind-proxy` list of trusted proxies could expand into file names; it now reaches nginx
+  as typed.
+- Installer and updater: two checks (the libc type, and the service user's `urbackup` group) could fail at random.
+
+### Security
+- Every shell script in the repository is now checked by ShellCheck in CI, and every dependency by OSV-Scanner as
+  well as npm audit. Dependency licences are checked against a policy. Every security exception must name an owner
+  as well as a reason and an expiry.
+
 ## [3.2.158] - 2026-12-15
 
 ### Fixed

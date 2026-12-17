@@ -85,37 +85,37 @@
   "indicators": {
     "development": {
       "label": "Development completion",
-      "percent": 94.6,
-      "credit": 75.75,
+      "percent": 99,
+      "credit": 79.25,
       "of": 80
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 91.2,
-      "count": 73,
+      "percent": 96.2,
+      "count": 77,
       "of": 80
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 65,
-      "count": 52,
+      "percent": 70,
+      "count": 56,
       "of": 80
     }
   },
   "items_current": 80,
   "items_future": 20,
   "implementation": {
-    "complete": 75,
+    "complete": 79,
     "substantial": 0,
-    "partial": 1,
+    "partial": 0,
     "early": 1,
-    "not_started": 3
+    "not_started": 0
   },
   "states": {
-    "validated": 52,
+    "validated": 56,
     "tested": 21,
     "untested": 2,
-    "in_development": 5,
+    "in_development": 1,
     "future": 20
   },
   "capabilities": [
@@ -382,14 +382,14 @@
       "title": "Security and access control",
       "current": 16,
       "future": 0,
-      "development": 78.1,
-      "testing": 75,
-      "readiness": 56.2,
+      "development": 100,
+      "testing": 100,
+      "readiness": 81.2,
       "states": {
-        "validated": 9,
+        "validated": 13,
         "tested": 3,
         "untested": 0,
-        "in_development": 4,
+        "in_development": 0,
         "future": 0
       }
     },
@@ -1352,48 +1352,48 @@
       "category": "security",
       "title": "ShellCheck on the shell scripts St0r ships",
       "release": "current",
-      "implementation": "not_started",
-      "credit": 0,
+      "implementation": "complete",
+      "credit": 1,
       "requires": "test",
-      "tested": false,
-      "validated": false,
-      "state": "in_development"
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SEC-14",
       "category": "security",
       "title": "Second vulnerability source for dependencies (OSV-Scanner)",
       "release": "current",
-      "implementation": "not_started",
-      "credit": 0,
+      "implementation": "complete",
+      "credit": 1,
       "requires": "test",
-      "tested": false,
-      "validated": false,
-      "state": "in_development"
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SEC-15",
       "category": "security",
       "title": "Dependency licence check",
       "release": "current",
-      "implementation": "not_started",
-      "credit": 0,
+      "implementation": "complete",
+      "credit": 1,
       "requires": "test",
-      "tested": false,
-      "validated": false,
-      "state": "in_development"
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "SEC-16",
       "category": "security",
       "title": "Every security exception names an owner",
       "release": "current",
-      "implementation": "partial",
-      "credit": 0.5,
+      "implementation": "complete",
+      "credit": 1,
       "requires": "test",
-      "tested": false,
-      "validated": false,
-      "state": "in_development"
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "INTG-1",

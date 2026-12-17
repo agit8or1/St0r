@@ -363,6 +363,14 @@ test('installer: the reverse proxy site admits only the trusted proxies and beli
   assert.doesNotMatch(site, /real_ip_header/); // the backend resolves the client address from the same trusted list
 });
 
+test('installer: --behind-proxy writes one allow line per comma-separated proxy, without glob expansion', () => {
+  const out = join(work, 'proxy-transport.conf');
+  // A '*' in the list must reach nginx as typed (and fail there), never expand to file names in the cwd.
+  const w = lib(`cd "${work}" && ST0R_TRUSTED_PROXIES='10.0.0.5,2001:db8::/64,*' write_transport_site proxy "${template}" "${out}"`);
+  assert.equal(w.status, 0, w.stdout + w.stderr);
+  assert.match(readFileSync(out, 'utf-8'), /\n\s+allow 10\.0\.0\.5;\n\s+allow 2001:db8::\/64;\n\s+allow \*;\n\s+allow 127\.0\.0\.1;/);
+});
+
 const nginx = [process.env.NGINX_BIN, '/usr/sbin/nginx', '/usr/bin/nginx'].filter(Boolean).find(existsSync);
 if (!nginx && process.env.ST0R_REQUIRE_NGINX === '1') throw new Error('ST0R_REQUIRE_NGINX=1 but nginx is not installed');
 test('nginx accepts the generated proxy and development sites', { skip: nginx ? false : 'nginx not installed' }, () => {

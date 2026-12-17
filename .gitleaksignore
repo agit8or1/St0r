@@ -1,14 +1,18 @@
 # Gitleaks findings reviewed and accepted, one line per finding (commit:file:rule:line), never a whole
-# rule or path. CI (.github/workflows/security.yml) fails on any finding not listed here.
+# rule or path. CI (.github/workflows/security.yml) fails on any finding not listed here. Each block gives
+# the reason, an owner and an expiry date for the next review; .github/scripts/gitleaks-ignore-check.mjs
+# enforces it (SEC-16). A line with only "#" ends a block.
 #
 # backend/tests/log-redaction.test.mjs:12, the SECRET constant: a synthetic sequential hex test value fed to
 # redactSecrets() to prove it is masked (SEC-6). Not a credential; reviewed 2026-12-13.
+# owner: agit8or1; expires: 2027-12-13
 99f6bb57a17b2c3a4176e4bbd27c79cb0fd53ab5:backend/tests/log-redaction.test.mjs:generic-api-key:12
 0253f5b78d494a0f99d2c1d4a293d6eff1d4d291:backend/tests/log-redaction.test.mjs:generic-api-key:12
 #
 # backend/tests/pushover-alerts.test.mjs:12, the TOKEN constant (branches tst/combined,
 # fix/untested-features and fix/untested-features-stacked): the example application token from Pushover's public API documentation, used
 # against a fake Pushover server. Not a credential; reviewed 2026-12-13.
+# owner: agit8or1; expires: 2027-12-13
 9c426a6bbbe7064579ff066882c46c28dec94a14:backend/tests/pushover-alerts.test.mjs:generic-api-key:12
 0dbf17a33670b5a69de75babafc4a312dc4860f6:backend/tests/pushover-alerts.test.mjs:generic-api-key:12
 e8fbdf8d8b75c109a9a14a5d4da71b525c28b85b:backend/tests/pushover-alerts.test.mjs:generic-api-key:12

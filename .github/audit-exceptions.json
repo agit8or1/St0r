@@ -1,4 +1,4 @@
 {
-  "_comment": "Advisories accepted by .github/scripts/audit-gate.mjs. Each entry needs a reason and an expiry (YYYY-MM-DD); devOnly entries stop applying if the package reaches the production dependency tree. Remove entries once fixed.",
+  "_comment": "Advisories accepted by .github/scripts/audit-gate.mjs. Each entry needs project, package, advisory (GHSA id; osv-gate.mjs also matches its CVE aliases), a reason, an owner (who answers for it and reviews it) and an expiry (YYYY-MM-DD); it applies to npm audit and OSV-Scanner alike; devOnly entries stop applying if the package reaches the production dependency tree. Remove entries once fixed.",
   "exceptions": []
 }
