@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the update log. See docs/installation.md, *Updating*.
 - Remote agent installers install Node.js 24 instead of Node.js 20, which reached end of life on 2026-04-30.
 
+### Security
+- Two-factor authentication no longer uses the speakeasy library, which has had no release since 2016. Codes are
+  now checked by St0r's own RFC 6238 implementation on Node.js's built-in crypto, compared in constant time. 2FA
+  already set up keeps working with the same authenticator app; nothing needs to be enrolled again.
+
 ## [3.2.159] - 2026-12-17
 
 ### Fixed

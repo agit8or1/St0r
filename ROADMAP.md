@@ -92,7 +92,7 @@ do not lower an item's level; they show up in the other two indicators.
 | [Backup integrity and ransomware resilience](#integrity) | 1 | 4 | 100% | 100% | 100% |
 | [Alerts and notifications](#alerts) | 3 | 1 | 100% | 100% | 33.3% |
 | [Customer reporting](#reporting) | 3 | 1 | 100% | 100% | 33.3% |
-| [Security and access control](#security) | 18 | 0 | 94.4% | 94.4% | 77.7% |
+| [Security and access control](#security) | 18 | 0 | 100% | 100% | 83.3% |
 | [Clientst0r and Rem0te integrations](#integrations) | 0 | 4 | – | – | – |
 | [Installation and upgrades](#install) | 4 | 2 | 100% | 100% | 100% |
 | [User interface and experience](#ui) | 6 | 1 | 100% | 100% | 100% |
@@ -263,7 +263,7 @@ Current release: 3 items, development 100%, testing & validation 100%, productio
 
 ## Security and access control
 
-Current release: 18 items, development 94.4%, testing & validation 94.4%, production readiness 77.7%.
+Current release: 18 items, development 100%, testing & validation 100%, production readiness 83.3%.
 
 | ID | Item | Implementation | State | Evidence and notes |
 |---|---|---|---|---|
@@ -284,7 +284,7 @@ Current release: 18 items, development 94.4%, testing & validation 94.4%, produc
 | SEC-15 | Dependency licence check | Implemented | Validated | Test: [`.github/scripts/license-gate.test.mjs`](.github/scripts/license-gate.test.mjs) · Required by the engineering standards, section 2. .github/scripts/license-gate.mjs checks the licence of every package in each lockfile against .github/license-policy.json (permissive licences and MPL-2.0 anywhere, CC-BY-4.0 only outside the production tree), evaluating SPDX expressions. A missing, unknown or malformed licence fails. Five backend packages that declare MIT only in the legacy licenses array (ssh2 and its helpers) are accepted per version, each with the licence checked by hand, a reason, an owner and an expiry. |
 | SEC-16 | Every security exception names an owner | Implemented | Validated | Test: [`.github/scripts/sarif-gate.test.mjs`](.github/scripts/sarif-gate.test.mjs) · Test: [`.github/scripts/audit-gate.test.mjs`](.github/scripts/audit-gate.test.mjs) · Test: [`.github/scripts/gitleaks-ignore-check.test.mjs`](.github/scripts/gitleaks-ignore-check.test.mjs) · Test: [`.github/scripts/license-gate.test.mjs`](.github/scripts/license-gate.test.mjs) · Required by the engineering standards, section 9. Code-scanning, dependency-audit (npm audit and OSV) and licence exceptions must each give a reason, a scope of one finding or package version, an owner and an expiry; the gates fail otherwise. .gitleaksignore entries must sit under a comment block with a reason, owner: and expires:, enforced by .github/scripts/gitleaks-ignore-check.mjs in the Gitleaks job. The 9 code-scanning and 6 Gitleaks exceptions now name their owner. |
 | SEC-17 | Public Security & Code Quality statement (README, About page, SECURITY.md) backed by the checks it names | Implemented | Validated | Test: [`frontend/tests/components.test.mjs`](frontend/tests/components.test.mjs) · Required by the Security & Code Quality program (docs/ENGINEERING_STANDARDS.md, 2.9). The README section and badges, the About page card (frontend/src/components/SecurityQualityCard.tsx) and SECURITY.md describe only practices the repository's checks back. There are no scores, static pass marks, certifications or schedules. The component test fails if the card names ExploitHound (it is not configured), a certification, a score or a percentage. ExploitHound wording is prepared in the standard for when scanning is verified as configured. |
-| SEC-18 | Replace the unmaintained TOTP library (speakeasy, last release 2016) | Not started | In development | Found by the weekly dependency health check (.github/scripts/dependency-health.mjs) on 2026-12-17. speakeasy 2.0.0, used for two-factor authentication, has had no release since 2016-01-27. No advisory is known against it (npm audit and OSV-Scanner are clean), but it gets no fixes. Replace it with a maintained RFC 6238 implementation, keeping existing secrets and codes valid, with the 2FA tests (backend auth-hardening, frontend components) as the regression check. |
+| SEC-18 | Replace the unmaintained TOTP library (speakeasy, last release 2016) | Implemented | Validated | Test: [`backend/tests/totp.test.mjs`](backend/tests/totp.test.mjs) · Test: [`frontend/tests/e2e.test.mjs`](frontend/tests/e2e.test.mjs) · Found by the weekly dependency health check (.github/scripts/dependency-health.mjs) on 2026-12-17: speakeasy 2.0.0 had no release since 2016-01-27 (no known advisory). Replaced by backend/src/utils/totp.ts, RFC 6238 on node:crypto with no third-party dependency; speakeasy and @types/speakeasy removed. Secrets enrolled with speakeasy keep working: the test checks the RFC 6238 reference codes and codes speakeasy computed for one of its secrets, and the same drift windows (one step either side at sign-in, two during 2FA setup and disable). Codes are compared in constant time and malformed input never verifies. New secrets are 160-bit random and the otpauth URI now carries the issuer. The end-to-end test enrolls 2FA in a real browser, rejects a wrong code and signs in with a right one. |
 
 <a id="integrations"></a>
 

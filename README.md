@@ -58,7 +58,7 @@ Validated **60** · Implemented, tested **21** · Implemented, untested **2** ·
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 100% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 100% | 33.3% |
-| Security and access control | 18 | 0 | 94.4% | 94.4% | 77.7% |
+| Security and access control | 18 | 0 | 100% | 100% | 83.3% |
 | Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
 | Installation and upgrades | 4 | 2 | 100% | 100% | 100% |
 | User interface and experience | 6 | 1 | 100% | 100% | 100% |

@@ -2,10 +2,10 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.js';
 import { logger } from '../utils/logger.js';
 import { pool } from '../config/database.js';
+import { generateTotpSecret, verifyTotp } from '../utils/totp.js';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const speakeasy = require('speakeasy');
 const QRCode = require('qrcode');
 
 export async function check2FAStatus(req: AuthRequest, res: Response): Promise<void> {
@@ -58,10 +58,7 @@ export async function setup2FA(req: AuthRequest, res: Response): Promise<void> {
     }
 
     // Generate a new secret
-    const secret = speakeasy.generateSecret({
-      name: `St0r GUI (${username})`,
-      issuer: 'St0r GUI'
-    });
+    const secret = generateTotpSecret(username, 'St0r GUI');
 
     // Store the temp secret (not enabled yet)
     await pool.query(
@@ -70,7 +67,7 @@ export async function setup2FA(req: AuthRequest, res: Response): Promise<void> {
     );
 
     // Generate QR code
-    const qrCodeUrl = await QRCode.toDataURL(secret.otpauth_url || '');
+    const qrCodeUrl = await QRCode.toDataURL(secret.otpauthUrl);
 
     res.json({
       secret: secret.base32,
@@ -111,12 +108,7 @@ export async function verify2FA(req: AuthRequest, res: Response): Promise<void> 
     }
 
     // Verify the token
-    const verified = speakeasy.totp.verify({
-      secret: users[0].totp_secret,
-      encoding: 'base32',
-      token: token,
-      window: 2 // Allow 2 time steps before and after
-    });
+    const verified = verifyTotp(users[0].totp_secret, token, 2);
 
     logger.info(`verify2FA: Token verification result: ${verified}`);
 
@@ -165,12 +157,7 @@ export async function enable2FA(req: AuthRequest, res: Response): Promise<void> 
     }
 
     // Verify the token
-    const verified = speakeasy.totp.verify({
-      secret: users[0].totp_secret,
-      encoding: 'base32',
-      token: token,
-      window: 2
-    });
+    const verified = verifyTotp(users[0].totp_secret, token, 2);
 
     if (!verified) {
       res.status(400).json({ error: 'That code is not valid. Enter the current 6-digit code from your authenticator app.' });
@@ -213,12 +200,7 @@ export async function disable2FA(req: AuthRequest, res: Response): Promise<void>
     }
 
     // Verify the token
-    const verified = speakeasy.totp.verify({
-      secret: users[0].totp_secret,
-      encoding: 'base32',
-      token: token,
-      window: 2
-    });
+    const verified = verifyTotp(users[0].totp_secret, token, 2);
 
     if (!verified) {
       res.status(400).json({ error: 'That code is not valid. Enter the current 6-digit code from your authenticator app.' });
