@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.160] - 2026-12-17
+
 ### Added
 - About page: a **Security & Code Quality** section. It lists how St0r is built and tested, with links to the
   security policy, private vulnerability reporting, the repository and the live automated checks. It shows

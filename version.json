@@ -1,11 +1,12 @@
 {
-  "version": "3.2.159",
+  "version": "3.2.160",
   "releaseDate": "2026-12-17",
   "changelog": [
-    "Replication: the run history could show far fewer bytes sent than were copied (for example 32 KB for a 3 MB file); the figure now comes from rsync's own summary.",
-    "Installer: when nginx rejected a new site, the rollback could restore an older backup instead of the newest one.",
-    "Installer: a * in the --behind-proxy list of trusted proxies could expand into file names; it now reaches nginx as typed.",
-    "Installer and updater: two checks (the libc type, and the service user's urbackup group) could fail at random.",
-    "Security: every shell script is now checked by ShellCheck, every dependency by OSV-Scanner as well as npm audit, and dependency licences against a policy; every security exception must name an owner, a reason and an expiry."
+    "Security: two-factor authentication no longer uses the unmaintained speakeasy library; codes are checked by St0r's own RFC 6238 implementation on Node.js's built-in crypto. Existing 2FA keeps working; nothing needs to be enrolled again.",
+    "New installs get Node.js 24, the current long-term support release. St0r still runs on Node.js 22 (end of life 2027-04-30), and CI tests both.",
+    "Updates move a Node.js install that came from NodeSource (as install.sh sets up) to Node.js 24 through apt; any other Node.js is left alone with a note in the update log. This step runs from the update after this one.",
+    "Remote agent installers install Node.js 24 instead of Node.js 20, which reached end of life on 2026-04-30.",
+    "About page: a Security & Code Quality section listing how St0r is built and tested, with links to the security policy and the live automated checks.",
+    "About page: the Node.js requirement now reads 22+ (it said 20+)."
   ]
 }
