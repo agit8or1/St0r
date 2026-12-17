@@ -5,12 +5,15 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # Also run as part of the weekly review (weekly.yml).
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # github.workflow is the caller's name when weekly.yml runs this, so the two never cancel each other.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -63,6 +66,14 @@ jobs:
           (cd agent && ../backend/node_modules/.bin/eslint --config ../backend/eslint.config.js .)
           backend/node_modules/.bin/eslint --config backend/eslint.config.js scripts/*.mjs .github/scripts/*.mjs
 
+      # Complex and long functions, oversized modules, duplicated code and polling timers against the recorded
+      # baseline (.github/quality-baseline.json): existing debt is recorded, new debt fails.
+      - name: Code quality
+        run: |
+          mkdir -p test-results
+          node .github/scripts/quality-gate.test.mjs
+          node .github/scripts/quality-gate.mjs --json test-results/quality.json
+
       # Disposable infrastructure for the tests: sgdisk and qemu-img build and cross-check disk
       # images, sshd plays the offsite standby, nginx checks the installer's HTTPS site, MariaDB
       # (St0r's database) runs the SQL and end-to-end tests, and headless Chromium (the build
@@ -87,9 +98,14 @@ jobs:
           ST0R_REQUIRE_MARIADB: '1'
           ST0R_REQUIRE_NGINX: '1'
           ST0R_REQUIRE_E2E: '1'
+          # The browser performance test writes its measurements here (dashboard time, API calls, startup).
+          ST0R_PERF_OUT: ${{ github.workspace }}/test-results/performance.json
         run: |
           shopt -s nullglob
+          set -o pipefail
           status=0
+          # Each file's output also goes to test-results/<project>--<file>.log for the totals (test-summary.mjs).
+          mkdir -p test-results
           # Node's built-in coverage, one lcov file per test file (merged in the next step).
           # covnode <include glob> <lcov file> <node arguments...>
           covnode() {
@@ -101,34 +117,43 @@ jobs:
           mkdir -p coverage/backend coverage/scripts
           for f in backend/tests/*.test.mjs; do
             echo "::group::$f"
-            (cd backend && covnode 'dist/**' "../coverage/backend/$(basename "$f").info" --experimental-test-module-mocks "${f#backend/}") || status=1
+            (cd backend && covnode 'dist/**' "../coverage/backend/$(basename "$f").info" --experimental-test-module-mocks "${f#backend/}") 2>&1 \
+              | tee "test-results/backend--$(basename "$f").log" || status=1
             echo "::endgroup::"
           done
           for f in agent/tests/*.test.mjs; do
             echo "::group::$f"
-            (cd agent && node "${f#agent/}") || status=1
+            (cd agent && node "${f#agent/}") 2>&1 | tee "test-results/agent--$(basename "$f").log" || status=1
             echo "::endgroup::"
           done
           for f in frontend/tests/*.test.mjs; do
             echo "::group::$f"
-            (cd frontend && node "${f#frontend/}") || status=1
+            (cd frontend && node "${f#frontend/}") 2>&1 | tee "test-results/frontend--$(basename "$f").log" || status=1
             echo "::endgroup::"
           done
           # The development status (docs/roadmap.json and everything generated from it) must be
           # valid and current; scripts/dev-status.test.mjs checks both.
           for f in scripts/*.test.mjs .github/scripts/*.test.mjs; do
             echo "::group::$f"
-            covnode '{scripts,.github/scripts}/*.mjs' "coverage/scripts/$(basename "$f").info" "$f" || status=1
+            covnode '{scripts,.github/scripts}/*.mjs' "coverage/scripts/$(basename "$f").info" "$f" 2>&1 \
+              | tee "test-results/scripts--$(basename "$f").log" || status=1
             echo "::endgroup::"
           done
           exit $status
 
-      # Reporting only: line, function and branch coverage per project in the job summary, merged lcov
-      # files as an artifact.
+      # Passed, failed and skipped tests per project, in the job summary and test-results/summary.json.
+      - name: Test totals
+        if: always()
+        run: |
+          node .github/scripts/test-summary.test.mjs
+          node .github/scripts/test-summary.mjs test-results test-results/summary.json
+
+      # Line, function and branch coverage per project in the job summary, merged lcov files as an artifact.
+      # Fails when coverage falls below the floor recorded in .github/quality-baseline.json.
       - name: Coverage report
         if: always()
         run: |
-          node .github/scripts/coverage-summary.mjs \
+          node .github/scripts/coverage-summary.mjs --floor .github/quality-baseline.json \
             backend=coverage/backend,backend,backend/dist \
             scripts=coverage/scripts,.
 
@@ -137,5 +162,19 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
-          path: coverage/*/merged.lcov
+          path: |
+            coverage/*/merged.lcov
+            coverage/*/summary.json
+          if-no-files-found: ignore
+
+      # Totals and measurements only (no test logs): the weekly audit report reads them.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: |
+            test-results/summary.json
+            test-results/quality.json
+            test-results/performance.json
           if-no-files-found: ignore

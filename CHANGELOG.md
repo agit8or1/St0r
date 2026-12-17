@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- About page: a **Security & Code Quality** section. It lists how St0r is built and tested, with links to the
+  security policy, private vulnerability reporting, the repository and the live automated checks. It shows
+  practices, not scores or pass marks.
+- README and SECURITY.md: the same statement, plus live badges for the security checks and the dependency audit.
+  New guides: CONTRIBUTING.md, docs/TESTING.md and docs/RELEASE_CHECKLIST.md.
+- A weekly review over the whole repository. It writes an audit report that gives every check one state: PASS,
+  FAIL, WARNING, NOT RUN, NOT APPLICABLE or UNAVAILABLE. It also checks for deprecated, outdated and unmaintained
+  dependencies, and for the end of the Node.js support window.
+
+### Changed
+- The build now fails on new code quality debt: more complex or longer functions, new oversized modules, more
+  duplicated code or new polling timers, measured against a recorded baseline. It also fails when test coverage
+  falls below the recorded floor.
+- docs/engineering-standards.md is now docs/ENGINEERING_STANDARDS.md, the single authoritative standard, with how
+  St0r meets it.
+- About page: the Node.js requirement now reads 22+ (it said 20+, but the installer has required Node.js 22 since
+  3.2.151).
+
 ## [3.2.159] - 2026-12-17
 
 ### Fixed

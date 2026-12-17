@@ -159,6 +159,8 @@ test('frontend performance: cold dashboard load and lazy routes', { skip, timeou
     js_after_settle_raw_kb: kb(totalJs.raw), js_after_settle_gzip_kb: kb(totalJs.gzip),
     js_chunks_after_visiting_all_routes: chunksAfterNav,
     link_mbps: mbps || 'loopback',
+    // Process start to /health answering, polled every 250 ms (tests/lib/stack.mjs), on an empty database.
+    backend_startup_ms: stack.startupMs,
     dashboard_ms: dashboardMs, charts_ms: chartsMs,
     api_requests_load_and_settle: api.filter((r) => r.phase !== 'navigate').length,
     api_counts: counts,

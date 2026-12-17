@@ -5,6 +5,7 @@ import { Logo } from '../components/Logo';
 import { HelpUsGrowButton } from '../components/HelpUsGrowButton';
 import { Info, ExternalLink, Download, CheckCircle, AlertCircle, Loader, RefreshCw, FileText } from 'lucide-react';
 import { UrBackupAutoUpdatePanel } from '../components/UrBackupAutoUpdatePanel';
+import { SecurityQualityCard } from '../components/SecurityQualityCard';
 
 /**
  * Compare two semantic version strings
@@ -473,7 +474,7 @@ export function About() {
             </div>
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">Platform</p>
-              <p className="text-base font-medium text-gray-900 dark:text-gray-100">Linux, Node.js 20+</p>
+              <p className="text-base font-medium text-gray-900 dark:text-gray-100">Linux, Node.js 22+</p>
             </div>
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">UrBackup Server</p>
@@ -485,6 +486,8 @@ export function About() {
             </div>
           </div>
         </div>
+
+        <SecurityQualityCard />
 
         {/* Update Section */}
         <div className={`card bg-linear-to-br ${

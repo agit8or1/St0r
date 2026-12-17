@@ -1,0 +1,115 @@
+name: Weekly review
+
+# The comprehensive weekly check of the whole repository, at the weekend (Saturday 04:37 UTC, an off-the-hour slot
+# so it does not start together with other scheduled work), and on demand. It runs the same jobs as every pull
+# request, over everything instead of only the change:
+#   - CI (ci.yml): build, type checks, lint, bundle budget, code quality baseline, every test, coverage floor and the
+#     browser performance test;
+#   - security (security.yml): CodeQL, Gitleaks over the full history, ShellCheck, actionlint;
+#   - dependencies (dependency-audit.yml): npm audit and OSV-Scanner for runtime, development and build
+#     dependencies, licences, lockfile integrity and CycloneDX SBOMs;
+#   - dependency health: deprecated, outdated and unmaintained dependencies and the Node.js support window;
+# then writes the audit report (.github/scripts/audit-report.mjs) to the job summary and the audit-report artifact,
+# with one state per check: PASS, FAIL, WARNING, NOT RUN, NOT APPLICABLE or UNAVAILABLE. A check that did not run is
+# never reported as passed. It also runs on pull requests that change this workflow or its report scripts, so they
+# are tested before they reach main.
+on:
+  schedule:
+    - cron: '37 4 * * 6'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/weekly.yml
+      - .github/scripts/audit-report.mjs
+      - .github/scripts/dependency-health.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    uses: ./.github/workflows/ci.yml
+
+  security:
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+
+  dependencies:
+    uses: ./.github/workflows/dependency-audit.yml
+
+  dependency-health:
+    name: Dependency health
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # Exit 1: a deprecated dependency or an unsupported Node.js. Exit 2: the registry or the Node.js release
+      # schedule could not be read. Warnings (outdated, no recent release) are reported without failing.
+      - name: Deprecated, outdated and unmaintained components
+        run: |
+          node .github/scripts/dependency-health.test.mjs
+          node .github/scripts/dependency-health.mjs --json dependency-health.json
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-health
+          path: dependency-health.json
+          if-no-files-found: ignore
+
+  report:
+    name: Audit report
+    needs: [build-and-test, security, dependencies, dependency-health]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read   # the conclusions of this run's jobs and steps
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Download this run's results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+
+      - name: Write the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          node .github/scripts/audit-report.test.mjs
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${RUN_ATTEMPT}/jobs?per_page=100" > jobs.json
+          node .github/scripts/audit-report.mjs --jobs jobs.json --artifacts artifacts --out audit-report
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audit-report
+          path: audit-report/
+          retention-days: 90
+          if-no-files-found: ignore
