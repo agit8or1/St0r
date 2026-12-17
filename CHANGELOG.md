@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Regenerating an endpoint's authentication key with a malformed endpoint ID now gets a clear 400 error instead of
+  being passed to UrBackup as an invalid ID. Disabling and enabling an endpoint no longer accept IDs such as `12abc`.
+
 ## [3.2.160] - 2026-12-17
 
 ### Added

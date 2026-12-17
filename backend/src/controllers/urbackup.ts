@@ -394,10 +394,16 @@ export async function removeClient(req: AuthRequest, res: Response): Promise<voi
   }
 }
 
+/**
+ * The :clientId route parameter as a positive integer, or null after answering 400.
+ * Strict: parseInt alone would read "12abc" as 12 and "abc" as NaN, which then
+ * reached UrBackup as t_clientid=NaN.
+ */
 function parseClientId(req: AuthRequest, res: Response): number | null {
-  const clientId = parseInt(String(req.params.clientId), 10);
-  if (!Number.isFinite(clientId) || clientId <= 0) {
-    res.status(400).json({ error: 'Client ID is required' });
+  const raw = String(req.params.clientId ?? '');
+  const clientId = /^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isSafeInteger(clientId)) {
+    res.status(400).json({ error: 'A valid client ID is required' });
     return null;
   }
   return clientId;
@@ -481,14 +487,9 @@ export async function updateClientName(req: AuthRequest, res: Response): Promise
 }
 
 export async function regenerateClientKey(req: AuthRequest, res: Response): Promise<void> {
+  const clientId = parseClientId(req, res);
+  if (clientId === null) return;
   try {
-    const { clientId } = req.params;
-
-    if (!clientId) {
-      res.status(400).json({ error: 'Client ID is required' });
-      return;
-    }
-
     const service = await getService();
 
     if (!service) {
@@ -497,7 +498,7 @@ export async function regenerateClientKey(req: AuthRequest, res: Response): Prom
     }
 
     const newAuthkey = await service.regenerateClientAuthkey(clientId);
-    res.json({ success: true, authkey: newAuthkey, clientId });
+    res.json({ success: true, authkey: newAuthkey, clientId: String(clientId) });
   } catch (error) {
     logger.error('Failed to regenerate client key:', error);
     res.status(500).json({ error: 'Failed to regenerate client authentication key' });
