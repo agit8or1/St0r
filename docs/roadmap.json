@@ -636,8 +636,9 @@
         },
         {
           "id": "SEC-18", "title": "Replace the unmaintained TOTP library (speakeasy, last release 2016)",
-          "implementation": "not_started", "release": "current", "requires": "test",
-          "notes": "Found by the weekly dependency health check (.github/scripts/dependency-health.mjs) on 2026-12-17. speakeasy 2.0.0, used for two-factor authentication, has had no release since 2016-01-27. No advisory is known against it (npm audit and OSV-Scanner are clean), but it gets no fixes. Replace it with a maintained RFC 6238 implementation, keeping existing secrets and codes valid, with the 2FA tests (backend auth-hardening, frontend components) as the regression check."
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/totp.test.mjs"}, {"kind": "test", "ref": "frontend/tests/e2e.test.mjs"}],
+          "notes": "Found by the weekly dependency health check (.github/scripts/dependency-health.mjs) on 2026-12-17: speakeasy 2.0.0 had no release since 2016-01-27 (no known advisory). Replaced by backend/src/utils/totp.ts, RFC 6238 on node:crypto with no third-party dependency; speakeasy and @types/speakeasy removed. Secrets enrolled with speakeasy keep working: the test checks the RFC 6238 reference codes and codes speakeasy computed for one of its secrets, and the same drift windows (one step either side at sign-in, two during 2FA setup and disable). Codes are compared in constant time and malformed input never verifies. New secrets are 160-bit random and the otpauth URI now carries the issuer. The end-to-end test enrolls 2FA in a real browser, rejects a wrong code and signs in with a right one."
         }
       ]
     },
