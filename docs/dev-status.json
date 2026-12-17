@@ -85,37 +85,37 @@
   "indicators": {
     "development": {
       "label": "Development completion",
-      "percent": 97.9,
-      "credit": 83.25,
+      "percent": 99.1,
+      "credit": 84.25,
       "of": 85
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 95.2,
-      "count": 81,
+      "percent": 96.4,
+      "count": 82,
       "of": 85
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 70.5,
-      "count": 60,
+      "percent": 71.7,
+      "count": 61,
       "of": 85
     }
   },
   "items_current": 85,
   "items_future": 20,
   "implementation": {
-    "complete": 83,
+    "complete": 84,
     "substantial": 0,
     "partial": 0,
     "early": 1,
-    "not_started": 1
+    "not_started": 0
   },
   "states": {
-    "validated": 60,
+    "validated": 61,
     "tested": 21,
     "untested": 2,
-    "in_development": 2,
+    "in_development": 1,
     "future": 20
   },
   "capabilities": [

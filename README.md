@@ -29,12 +29,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 97.9%, testing and validation 95.2%, production readiness 70.5%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 99.1%, testing and validation 96.4%, production readiness 71.7%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 97.9%** · **Testing & validation 95.2%** · **Production readiness 70.5%**. These measure different things and are never combined; they cover the 85 current-release items, and 20 future items are listed but not counted.
+**Development completion 99.1%** · **Testing & validation 96.4%** · **Production readiness 71.7%**. These measure different things and are never combined; they cover the 85 current-release items, and 20 future items are listed but not counted.
 
-Validated **60** · Implemented, tested **21** · Implemented, untested **2** · In development **2** · Future **20**.
+Validated **61** · Implemented, tested **21** · Implemented, untested **2** · In development **1** · Future **20**.
 
 | Capability | State |
 |---|---|
