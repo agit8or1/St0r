@@ -2,7 +2,7 @@
   "schema": "st0r-roadmap/2",
   "product": "St0r",
   "updated": "2026-12-16",
-  "version_reviewed": "3.2.158",
+  "version_reviewed": "3.2.159",
   "reference_installation": "The maintainer's production St0r installation: one UrBackup 2.5.x server on Ubuntu, St0r installed from signed releases, managing real endpoints over the internet.",
   "capabilities": [
     {
@@ -307,7 +307,7 @@
         {
           "id": "REP-3", "title": "Replication scheduling, post-backup triggers, run history and lag",
           "implementation": "complete", "release": "current", "requires": "production",
-          "evidence": [{"kind": "test", "ref": "backend/tests/replication.test.mjs"}],
+          "evidence": [{"kind": "test", "ref": "backend/tests/replication.test.mjs"}, {"kind": "test", "ref": "backend/tests/rsync-output.test.mjs"}],
           "notes": "Run history and lag are tested against a throwaway MariaDB; no recorded runs on a real installation."
         },
         {

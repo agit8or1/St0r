@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.159] - 2026-12-17
+
 ### Fixed
+- Replication: the run history could show far fewer bytes sent than were copied (for example 32 KB for a 3 MB file),
+  because rsync's progress output was read in arbitrary chunks. The figure now comes from rsync's own summary.
 - Installer: when nginx rejected a new site, the rollback could restore an older backup instead of the newest one.
 - Installer: a `*` in the `--behind-proxy` list of trusted proxies could expand into file names; it now reaches nginx
   as typed.
