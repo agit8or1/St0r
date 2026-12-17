@@ -1,7 +1,10 @@
 {
-  "version": "3.2.158",
-  "releaseDate": "2026-12-15",
+  "version": "3.2.159",
+  "releaseDate": "2026-12-17",
   "changelog": [
-    "On the smallest phones (320 px wide), eight pages no longer scroll sideways: their headers and filter buttons wrap, and the dashboard cards fit. The desktop layout is unchanged."
+    "Installer: when nginx rejected a new site, the rollback could restore an older backup instead of the newest one.",
+    "Installer: a * in the --behind-proxy list of trusted proxies could expand into file names; it now reaches nginx as typed.",
+    "Installer and updater: two checks (the libc type, and the service user's urbackup group) could fail at random.",
+    "Security: every shell script is now checked by ShellCheck, every dependency by OSV-Scanner as well as npm audit, and dependency licences against a policy; every security exception must name an owner, a reason and an expiry."
   ]
 }

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.159] - 2026-12-17
+
 ### Fixed
 - Installer: when nginx rejected a new site, the rollback could restore an older backup instead of the newest one.
 - Installer: a `*` in the `--behind-proxy` list of trusted proxies could expand into file names; it now reaches nginx
