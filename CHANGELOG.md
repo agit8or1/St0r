@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About page: the Node.js requirement now reads 22+ (it said 20+, but the installer has required Node.js 22 since
   3.2.151).
 
+### Security
+- Two-factor authentication no longer uses the speakeasy library, which has had no release since 2016. Codes are
+  now checked by St0r's own RFC 6238 implementation on Node.js's built-in crypto, compared in constant time. 2FA
+  already set up keeps working with the same authenticator app; nothing needs to be enrolled again.
+
 ## [3.2.159] - 2026-12-17
 
 ### Fixed

@@ -26,7 +26,7 @@ const missing = missingStackParts(chrome);
 if (missing.length && process.env.ST0R_REQUIRE_E2E === '1') throw new Error(`ST0R_REQUIRE_E2E=1 but missing: ${missing.join(', ')}`);
 const skip = missing.length ? `missing: ${missing.join(', ')}` : false;
 
-/** RFC 6238 TOTP (SHA-1, 30 s, 6 digits), what speakeasy and authenticator apps compute. */
+/** RFC 6238 TOTP (SHA-1, 30 s, 6 digits), what backend/src/utils/totp.ts and authenticator apps compute. */
 function totp(base32, at = Date.now()) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = '';

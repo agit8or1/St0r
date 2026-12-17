@@ -4,10 +4,7 @@ import { comparePassword, startSession } from '../utils/auth.js';
 import { logger } from '../utils/logger.js';
 import { auditAs } from '../utils/audit.js';
 import { pool } from '../config/database.js';
-import { createRequire } from 'module';
-
-const require = createRequire(import.meta.url);
-const speakeasy = require('speakeasy');
+import { verifyTotp } from '../utils/totp.js';
 
 export async function login(req: Request, res: Response): Promise<void> {
   try {
@@ -54,12 +51,7 @@ export async function login(req: Request, res: Response): Promise<void> {
       }
 
       // Verify the TOTP token
-      const verified = speakeasy.totp.verify({
-        secret: users[0].totp_secret,
-        encoding: 'base32',
-        token: totpToken,
-        window: 1
-      });
+      const verified = verifyTotp(users[0].totp_secret, totpToken, 1);
 
       if (!verified) {
         auditAs(req, user.username, user.id, 'auth.login-failed', { reason: 'wrong 2FA code' });
