@@ -307,7 +307,7 @@
         {
           "id": "REP-3", "title": "Replication scheduling, post-backup triggers, run history and lag",
           "implementation": "complete", "release": "current", "requires": "production",
-          "evidence": [{"kind": "test", "ref": "backend/tests/replication.test.mjs"}],
+          "evidence": [{"kind": "test", "ref": "backend/tests/replication.test.mjs"}, {"kind": "test", "ref": "backend/tests/rsync-output.test.mjs"}],
           "notes": "Run history and lag are tested against a throwaway MariaDB; no recorded runs on a real installation."
         },
         {

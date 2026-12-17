@@ -8,6 +8,7 @@ import { query } from '../config/database.js';
 import { decrypt } from './secrets.js';
 import { buildSshArgs, knownHostsLine, shQuote } from './sshTarget.js';
 import { logger } from '../utils/logger.js';
+import { RsyncOutput } from './rsyncOutput.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -697,7 +698,7 @@ class ReplicationEngine {
       ? this.sshExec(target, sshArgs, `mkdir -p ${shQuote(dst.slice(remotePrefix.length))}`, 10000)
       : Promise.resolve('');
     return mkdir.then(() => new Promise((resolve, reject) => {
-      const rsyncArgs = ['-aHAX', '--numeric-ids', '--delete', '--partial', '--info=progress2'];
+      const rsyncArgs = ['-aHAX', '--numeric-ids', '--delete', '--partial', '--info=progress2', '--stats'];
       if (checksum) rsyncArgs.push('-c');
       if (bwlimit > 0) rsyncArgs.push(`--bwlimit=${bwlimit * 1024}`); // KB/s
       rsyncArgs.push('-e', `ssh ${sshArgs.join(' ')}`);
@@ -705,7 +706,7 @@ class ReplicationEngine {
       rsyncArgs.push(src, dst);
 
       const proc = spawn('rsync', rsyncArgs);
-      let bytesSent = 0;
+      const output = new RsyncOutput();
       let stderr = '';
       let lastWrite = 0;
       let pendingPct: number | null = null;
@@ -720,17 +721,14 @@ class ReplicationEngine {
         writing = true; // never more than one progress UPDATE in flight
         query(
           'UPDATE replication_runs SET progress = ?, bytes_sent = ? WHERE id = ?',
-          [pct, bytesSent, runId]
+          [pct, output.progressBytes, runId]
         ).catch(() => {}).finally(() => { writing = false; });
       };
 
-      proc.stdout.on('data', (data: Buffer) => {
-        const text = data.toString();
-        // Parse progress: "1,234,567  45%  ..."
-        const match = text.match(/(\d[\d,]+)\s+(\d+)%/);
-        if (match) {
-          bytesSent = parseInt(match[1].replace(/,/g, ''), 10);
-          pendingPct = parseInt(match[2], 10);
+      proc.stdout.setEncoding('utf8'); // multi-byte characters split across chunks stay intact
+      proc.stdout.on('data', (text: string) => {
+        if (output.push(text)) {
+          pendingPct = output.percent;
           writeProgress(false);
         }
       });
@@ -740,9 +738,10 @@ class ReplicationEngine {
       });
 
       proc.on('close', (code) => {
+        output.end();
         writeProgress(true); // last reported figure
         if (code === 0 || code === 24) { // 24 = partial transfer (ok for our purposes)
-          resolve(bytesSent);
+          resolve(output.bytesSent);
         } else {
           reject(new Error(`rsync exited with code ${code}: ${stderr.slice(0, 500)}`));
         }
