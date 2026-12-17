@@ -72,3 +72,39 @@ test('polling counts setInterval calls in code, not in comments', () => {
   assert.equal(m.polling.backend, 1);
   assert.equal(m.sourceFiles, 4);
 });
+
+test('the command line: baseline written, regressions fail, an unmeasured run or a missing baseline is exit 2', async () => {
+  const { main, summary } = await import('./quality-gate.mjs');
+  const { mkdtempSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(join(tmpdir(), 'quality-'));
+  try {
+    const baselinePath = join(dir, 'baseline.json');
+    const out = []; const log = (l) => out.push(l);
+    const cur = (complex) => ({ limits: LIMITS, sourceFiles: 2, files: { 'a.ts': { lines: 10, complexFunctions: complex, longFunctions: 0 } }, duplication: { percent: 1 }, polling: { backend: 0 } });
+    assert.equal(main([], { measureFn: () => cur(1), baselinePath, log }), 2, 'no baseline');
+    writeFileSync(baselinePath, JSON.stringify({ coverage: { backend: { lines: 50 } } }));
+    assert.equal(main(['--write-baseline', '--json', join(dir, 'q.json')], { measureFn: () => cur(1), baselinePath, log }), 0);
+    const written = JSON.parse(readFileSync(baselinePath, 'utf8'));
+    assert.equal(written.files['a.ts'].complexFunctions, 1);
+    assert.deepEqual(written.coverage, { backend: { lines: 50 } }, 'the coverage floor is kept');
+    assert.equal(written.limits, undefined);
+    assert.equal(main([], { measureFn: () => cur(1), baselinePath, log, summaryFile: join(dir, 'step.md') }), 0);
+    assert.match(readFileSync(join(dir, 'step.md'), 'utf8'), /Status: \*\*PASS\*\*/);
+    assert.equal(main([], { measureFn: () => cur(2), baselinePath, log }), 1);
+    assert.match(out.join('\n'), /::error::a\.ts: 2 function\(s\) with a complexity/);
+    assert.equal(main([], { measureFn: () => { throw new Error('eslint crashed'); }, baselinePath, log }), 2);
+    assert.match(out.join('\n'), /Code quality was not measured: eslint crashed/);
+    assert.match(summary(cur(0), written, []), /1 recorded file\(s\) improved/);
+  } finally { rmSync(dir, { recursive: true }); }
+});
+
+test('ESLint really runs and reports complexity per file', async () => {
+  const { runEslint, parseEslint } = await import('./quality-gate.mjs');
+  const project = { name: 'scripts', cwd: '.', eslint: 'backend/node_modules/.bin/eslint', args: ['--config', 'backend/eslint.config.js'], src: ['.github/scripts'] };
+  const results = runEslint(project, ['.github/scripts/test-summary.mjs']);
+  assert.equal(results.length, 1);
+  assert.deepEqual(parseEslint(results), {}, 'test-summary.mjs has no complex or long functions');
+  assert.throws(() => runEslint({ ...project, eslint: 'no/such/eslint' }, ['x.mjs']), /ESLint did not run for scripts/);
+});

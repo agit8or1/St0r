@@ -102,3 +102,32 @@ test('performance figures alone are not a pass, and a passing job without its re
     assert.equal(by['Deprecated, outdated and unsupported components'], 'UNAVAILABLE', 'the job passed but left no results');
   } finally { rmSync(dir, { recursive: true }); }
 });
+
+test('the command line writes the JSON and Markdown report and exits 1 unless every applicable check completed', async () => {
+  const { main } = await import('./audit-report.mjs');
+  const { readFileSync } = await import('node:fs');
+  const dir = artifacts();
+  try {
+    const jobsFile = join(dir, 'jobs.json');
+    writeFileSync(jobsFile, JSON.stringify({ jobs: allJobs() }));
+    const out = join(dir, 'out');
+    const env = { GITHUB_EVENT_NAME: 'schedule', GITHUB_REPOSITORY: 'o/r', GITHUB_SHA: 'abc', GITHUB_STEP_SUMMARY: join(dir, 'step.md') };
+    const r = main(['--jobs', jobsFile, '--artifacts', dir, '--out', out], { env, log: () => {} });
+    assert.equal(r.report.overall, 'WARNING');
+    assert.equal(r.code, 0);
+    const json = JSON.parse(readFileSync(join(out, 'audit-report.json'), 'utf8'));
+    assert.equal(json.commit, 'abc');
+    assert.match(json.version, /^\d+\.\d+\.\d+$/);
+    assert.ok(json.tools.gitleaks && json.tools.node && json.tools.npm, 'tool versions recorded');
+    assert.match(readFileSync(join(out, 'audit-report.md'), 'utf8'), /# Weekly audit report: o\/r/);
+    assert.match(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /overall: \*\*WARNING\*\*/);
+    writeFileSync(jobsFile, JSON.stringify({ jobs: allJobs().filter((j) => !/actionlint/.test(j.name)) }));
+    assert.equal(main(['--jobs', jobsFile, '--artifacts', dir, '--out', out], { env: {}, log: () => {} }).code, 1, 'a missing job is UNAVAILABLE');
+  } finally { rmSync(dir, { recursive: true }); }
+});
+
+test('report cells escape backslashes and pipes', () => {
+  const r = { repository: 'o/r', version: '1', commit: 'c', date: 'd', event: 'e', overall: 'PASS', counts: Object.fromEntries(['PASS', 'FAIL', 'WARNING', 'NOT RUN', 'NOT APPLICABLE', 'UNAVAILABLE'].map((s) => [s, 0])),
+    checks: [{ area: 'A', check: 'c', state: 'PASS', detail: 'x|y \\| z' }], tools: {}, notRun: [], limitations: [] };
+  assert.match(markdown(r), /\| x\\\|y \\\\\\\| z \|/);
+});

@@ -190,7 +190,8 @@ export function buildReport(ctx) {
 }
 
 export function markdown(r) {
-  const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  // A Markdown table cell: backslashes first, then pipes, so neither can end the cell early.
+  const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
   return [`# Weekly audit report: ${r.repository} ${r.version}`, '',
     `Commit \`${r.commit}\` · ${r.date} · trigger: ${r.event} · overall: **${r.overall}**`, '',
     STATES.map((s) => `${s}: ${r.counts[s]}`).join(' · '), '',
@@ -202,24 +203,30 @@ export function markdown(r) {
     '## Limitations', '', ...r.limitations.map((l) => `- ${l}`), ''].join('\n');
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const arg = (k) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : undefined; };
+/**
+ * The command line: --jobs <jobs.json> --artifacts <dir> --out <dir>. Returns { report, code }: code 1 when the
+ * review found a failure or could not complete a check (FAIL, UNAVAILABLE or NOT RUN overall), otherwise 0.
+ */
+export function main(argv, { env = process.env, log = console.log } = {}) {
+  const arg = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
   const jobs = JSON.parse(readFileSync(arg('--jobs'), 'utf8')).jobs;
   const out = arg('--out');
+  const git = (...a) => execFileSync('git', a, { cwd: repo, encoding: 'utf8' });
   const wf = readdirSync(join(repo, '.github/workflows')).map((f) => readFileSync(join(repo, '.github/workflows', f), 'utf8'));
   const tools = { node: process.version.slice(1), npm: execFileSync('npm', ['--version'], { encoding: 'utf8' }).trim(), ...toolVersions(wf) };
   const report = buildReport({
-    jobs, artifacts: arg('--artifacts'), event: process.env.GITHUB_EVENT_NAME || 'manual',
-    repository: process.env.GITHUB_REPOSITORY || 'local', sha: process.env.GITHUB_SHA || execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim(),
+    jobs, artifacts: arg('--artifacts'), event: env.GITHUB_EVENT_NAME || 'manual',
+    repository: env.GITHUB_REPOSITORY || 'local', sha: env.GITHUB_SHA || git('rev-parse', 'HEAD').trim(),
     version: readFileSync(join(repo, 'VERSION'), 'utf8').trim(), date: new Date().toISOString(), tools,
-    tracked: execFileSync('git', ['ls-files'], { cwd: repo, encoding: 'utf8' }).split('\n').filter(Boolean),
+    tracked: git('ls-files').split('\n').filter(Boolean),
   });
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'audit-report.json'), JSON.stringify(report, null, 2) + '\n');
   const text = markdown(report);
   writeFileSync(join(out, 'audit-report.md'), text);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
-  console.log(text);
-  // The report job fails when the review found a failure or could not complete a check.
-  process.exit(['FAIL', 'UNAVAILABLE', 'NOT RUN'].includes(report.overall) ? 1 : 0);
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, text);
+  log(text);
+  return { report, code: ['FAIL', 'UNAVAILABLE', 'NOT RUN'].includes(report.overall) ? 1 : 0 };
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main(process.argv.slice(2)).code);

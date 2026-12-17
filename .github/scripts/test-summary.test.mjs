@@ -26,3 +26,19 @@ test('adds up per project; a file without totals is listed, not counted as passe
   assert.match(markdown(s), /\*\*No result\*\* \(crashed or killed before its totals\): agent\/c\.test\.mjs/);
   assert.match(markdown(s), /\| \*\*Total\*\* \| 3 \| 5 \| 3 \| 1 \| 0 \| 1 \| 0 \|/);
 });
+
+test('the command line reads a log directory and writes the totals as JSON', async () => {
+  const { main } = await import('./test-summary.mjs');
+  const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(join(tmpdir(), 'tests-'));
+  try {
+    writeFileSync(join(dir, 'backend--a.test.mjs.log'), spec);
+    writeFileSync(join(dir, 'notes.txt'), 'ignored');
+    const out = []; const s = main([dir, join(dir, 'summary.json')], { log: (l) => out.push(l), summaryFile: join(dir, 'step.md') });
+    assert.equal(s.total.pass, 2);
+    assert.equal(JSON.parse(readFileSync(join(dir, 'summary.json'), 'utf8')).files, 1);
+    assert.match(readFileSync(join(dir, 'step.md'), 'utf8'), /Every test file reported its totals/);
+  } finally { rmSync(dir, { recursive: true }); }
+});

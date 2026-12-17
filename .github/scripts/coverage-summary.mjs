@@ -89,10 +89,10 @@ export function checkFloor(name, cov, floor, tolerance = FLOOR_TOLERANCE) {
 
 const pct = (hit, all) => (all ? `${((100 * hit) / all).toFixed(1)}%` : '–');
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+/** The command line: merge, report, check the floor. Returns the exit code (1: below the floor). */
+export function main(argv, { log = console.log, summaryFile = process.env.GITHUB_STEP_SUMMARY } = {}) {
   const rows = [];
   const problems = [];
-  const argv = process.argv.slice(2);
   const floorAt = argv.indexOf('--floor');
   const floors = floorAt >= 0 ? JSON.parse(readFileSync(argv[floorAt + 1], 'utf8')).coverage || {} : {};
   const specs = floorAt >= 0 ? argv.filter((_, i) => i !== floorAt && i !== floorAt + 1) : argv;
@@ -122,8 +122,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const floorText = floorAt < 0 ? '' : problems.length
     ? ['### Coverage below the recorded floor: FAIL', '', ...problems.map((p) => `- ${p}`), ''].join('\n')
     : `Coverage is at or above the recorded floor (${Object.entries(floors).map(([n, f]) => `${n}: lines ${f.lines}%, functions ${f.functions}%, branches ${f.branches}%`).join('; ')}; tolerance ${FLOOR_TOLERANCE} points): PASS\n`;
-  console.log(summary + floorText);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + floorText);
-  for (const p of problems) console.log(`::error::${p}`);
-  process.exit(problems.length ? 1 : 0);
+  log(summary + floorText);
+  if (summaryFile) appendFileSync(summaryFile, summary + floorText);
+  for (const p of problems) log(`::error::${p}`);
+  return problems.length ? 1 : 0;
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main(process.argv.slice(2)));

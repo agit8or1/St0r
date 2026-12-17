@@ -44,12 +44,15 @@ export function markdown(s) {
     s.noResult.length ? `**No result** (crashed or killed before its totals): ${s.noResult.join(', ')}` : 'Every test file reported its totals.', ''].join('\n');
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [dir, out] = process.argv.slice(2);
+/** The command line: <log dir> [<out.json>]. */
+export function main([dir, out], { log = console.log, summaryFile = process.env.GITHUB_STEP_SUMMARY } = {}) {
   const logs = readdirSync(dir).filter((f) => f.endsWith('.log')).sort().map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }));
   const s = summarize(logs);
   if (out) writeFileSync(out, JSON.stringify(s, null, 2) + '\n');
   const text = markdown(s);
-  console.log(text);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+  log(text);
+  if (summaryFile) appendFileSync(summaryFile, text);
+  return s;
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2));

@@ -137,7 +137,7 @@ export function measure({ eslint = runEslint, read = (f) => readFileSync(join(re
   };
 }
 
-function runEslint(project, paths) {
+export function runEslint(project, paths) {
   const cwd = join(repo, project.cwd);
   const rel = paths.map((f) => relative(cwd, join(repo, f)));
   const args = [...project.args, '--format', 'json', '--no-warn-ignored',
@@ -206,33 +206,38 @@ export function summary(current, baseline, problems) {
 
 const sum = (b, k) => Object.values(b.files || {}).reduce((n, f) => n + (f[k] || 0), 0);
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
+/**
+ * The command line: [--json <file>] [--write-baseline]. Returns the exit code: 0 within the baseline, 1 new debt,
+ * 2 not measured or no baseline.
+ */
+export function main(args, { measureFn = measure, baselinePath = BASELINE, log = console.log, summaryFile = process.env.GITHUB_STEP_SUMMARY } = {}) {
   let current;
   try {
-    current = measure();
+    current = measureFn();
   } catch (err) {
-    console.log(`::error::Code quality was not measured: ${err.message}`);
-    process.exit(2);
+    log(`::error::Code quality was not measured: ${err.message}`);
+    return 2;
   }
   const jsonAt = args.indexOf('--json');
   if (jsonAt >= 0) writeFileSync(args[jsonAt + 1], JSON.stringify(current, null, 2) + '\n');
   if (args.includes('--write-baseline')) {
-    const old = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : {};
+    const old = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : {};
     const { limits: _limits, ...rest } = current;
-    writeFileSync(BASELINE, JSON.stringify({ updated: new Date().toISOString().slice(0, 10), ...rest, coverage: old.coverage }, null, 2) + '\n');
-    console.log(`Baseline written to ${relative(repo, BASELINE)}`);
-    process.exit(0);
+    writeFileSync(baselinePath, JSON.stringify({ updated: new Date().toISOString().slice(0, 10), ...rest, coverage: old.coverage }, null, 2) + '\n');
+    log(`Baseline written to ${relative(repo, baselinePath)}`);
+    return 0;
   }
-  if (!existsSync(BASELINE)) {
-    console.log('::error::.github/quality-baseline.json is missing');
-    process.exit(2);
+  if (!existsSync(baselinePath)) {
+    log(`::error::${relative(repo, baselinePath)} is missing`);
+    return 2;
   }
-  const baseline = JSON.parse(readFileSync(BASELINE, 'utf8'));
+  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
   const problems = compare(baseline, current);
   const text = summary(current, baseline, problems);
-  console.log(text);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
-  for (const p of problems) console.log(`::error::${p}`);
-  process.exit(problems.length ? 1 : 0);
+  log(text);
+  if (summaryFile) appendFileSync(summaryFile, text);
+  for (const p of problems) log(`::error::${p}`);
+  return problems.length ? 1 : 0;
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main(process.argv.slice(2)));

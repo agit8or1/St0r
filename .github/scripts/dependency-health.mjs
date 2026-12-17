@@ -61,45 +61,60 @@ export function status(findings) {
   return 'PASS';
 }
 
-function registry(name, version) {
-  const out = execFileSync('npm', ['view', `${name}@${version}`, 'deprecated', 'dist-tags.latest', 'time', '--json'],
+/** Registry data for one locked version: { deprecated, latest, latestTime }. */
+export function registry(name, version, exec = execFileSync) {
+  const out = exec('npm', ['view', `${name}@${version}`, 'deprecated', 'dist-tags.latest', 'time', '--json'],
     { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] });
   const v = out.trim() ? JSON.parse(out) : {};
   const latest = v['dist-tags.latest'];
   return { deprecated: v.deprecated, latest, latestTime: v.time?.[latest] };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
+// A Markdown table cell: backslashes first, then pipes, so neither can end the cell early.
+const cell = (s) => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+
+export function markdown(result) {
+  return ['## Dependency health', '', `Status: **${result.status}** (${result.checked} direct dependencies checked; ${result.node.what})`, '',
+    ...(result.findings.length ? ['| Level | Project | Package | Scope | Finding |', '|---|---|---|---|---|',
+      ...result.findings.map((f) => `| ${f.level} | ${f.project} | ${f.package} | ${f.scope} | ${cell(f.what)} |`)] : ['No deprecated, outdated or stale direct dependencies.']), ''].join('\n');
+}
+
+/** The command line: [--json <file>]. Returns { result, code }; code 0 PASS or WARNING, 1 FAIL, 2 UNAVAILABLE. */
+export async function main(args, {
+  projects = PROJECTS, read = (f) => readFileSync(join(repo, f), 'utf8'), lookup = registry, fetchFn = fetch,
+  log = console.log, summaryFile = process.env.GITHUB_STEP_SUMMARY,
+} = {}) {
   const findings = [];
   let checked = 0;
-  for (const project of PROJECTS) {
-    const read = (f) => JSON.parse(readFileSync(join(repo, project, f), 'utf8'));
-    for (const dep of directDependencies(read('package.json'), read('package-lock.json'))) {
+  for (const project of projects) {
+    const json = (f) => JSON.parse(read(join(project, f)));
+    for (const dep of directDependencies(json('package.json'), json('package-lock.json'))) {
+      const where = { project, package: `${dep.name}@${dep.version}`, scope: dep.scope };
       try {
-        for (const f of assess(dep, registry(dep.name, dep.version))) findings.push({ project, package: `${dep.name}@${dep.version}`, scope: dep.scope, ...f });
+        for (const f of assess(dep, lookup(dep.name, dep.version))) findings.push({ ...where, ...f });
         checked++;
       } catch (err) {
-        findings.push({ project, package: `${dep.name}@${dep.version}`, scope: dep.scope, level: 'UNAVAILABLE', what: `registry not readable: ${err.message.split('\n')[0]}` });
+        findings.push({ ...where, level: 'UNAVAILABLE', what: `registry not readable: ${err.message.split('\n')[0]}` });
       }
     }
   }
-  const nodeMajor = Number(/^\s*NODE_MAJOR=(\d+)/m.exec(readFileSync(join(repo, 'install.sh'), 'utf8'))?.[1]);
+  const nodeMajor = Number(/^\s*NODE_MAJOR=(\d+)/m.exec(read('install.sh'))?.[1]);
+  const runtime = { project: 'runtime', package: `node@${nodeMajor}`, scope: 'runtime' };
   try {
     if (!nodeMajor) throw new Error('NODE_MAJOR not found in install.sh');
-    const res = await fetch(SCHEDULE, { signal: AbortSignal.timeout(30000) });
+    const res = await fetchFn(SCHEDULE, { signal: AbortSignal.timeout(30000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    findings.push({ project: 'runtime', package: `node@${nodeMajor}`, scope: 'runtime', ...assessNode(nodeMajor, await res.json()) });
+    findings.push({ ...runtime, ...assessNode(nodeMajor, await res.json()) });
   } catch (err) {
-    findings.push({ project: 'runtime', package: `node@${nodeMajor}`, scope: 'runtime', level: 'UNAVAILABLE', what: `Node.js release schedule not readable: ${err.message}` });
+    findings.push({ ...runtime, level: 'UNAVAILABLE', what: `Node.js release schedule not readable: ${err.message}` });
   }
   const result = { status: status(findings), checked, findings: findings.filter((f) => f.level !== 'PASS'), node: findings.find((f) => f.project === 'runtime') };
   const jsonAt = args.indexOf('--json');
   if (jsonAt >= 0) writeFileSync(args[jsonAt + 1], JSON.stringify(result, null, 2) + '\n');
-  const text = ['## Dependency health', '', `Status: **${result.status}** (${checked} direct dependencies checked; ${result.node.what})`, '',
-    ...(result.findings.length ? ['| Level | Project | Package | Scope | Finding |', '|---|---|---|---|---|',
-      ...result.findings.map((f) => `| ${f.level} | ${f.project} | ${f.package} | ${f.scope} | ${f.what.replace(/\|/g, '\\|')} |`)] : ['No deprecated, outdated or stale direct dependencies.']), ''].join('\n');
-  console.log(text);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
-  process.exit(result.status === 'UNAVAILABLE' ? 2 : result.status === 'FAIL' ? 1 : 0);
+  const text = markdown(result);
+  log(text);
+  if (summaryFile) appendFileSync(summaryFile, text);
+  return { result, code: result.status === 'UNAVAILABLE' ? 2 : result.status === 'FAIL' ? 1 : 0 };
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit((await main(process.argv.slice(2))).code);

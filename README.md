@@ -11,6 +11,7 @@
 [![Build and tests](https://github.com/agit8or1/St0r/actions/workflows/ci.yml/badge.svg)](https://github.com/agit8or1/St0r/actions/workflows/ci.yml)
 [![Security checks (CodeQL, Gitleaks, ShellCheck)](https://github.com/agit8or1/St0r/actions/workflows/security.yml/badge.svg)](https://github.com/agit8or1/St0r/actions/workflows/security.yml)
 [![Dependency audit](https://github.com/agit8or1/St0r/actions/workflows/dependency-audit.yml/badge.svg)](https://github.com/agit8or1/St0r/actions/workflows/dependency-audit.yml)
+[![Weekly review](https://github.com/agit8or1/St0r/actions/workflows/weekly.yml/badge.svg?event=schedule)](https://github.com/agit8or1/St0r/actions/workflows/weekly.yml)
 [![Development status](https://github.com/agit8or1/St0r/actions/workflows/dev-status.yml/badge.svg)](ROADMAP.md)
 
 [Quick start](#quick-start) · [Walkthrough](#watch-the-walkthrough) · [Screenshots](docs/screenshots.md) · [Documentation](#documentation) · [Roadmap](ROADMAP.md) · [Security & code quality](#security--code-quality) · [Releases](https://github.com/agit8or1/St0r/releases) · [MSP Reboot](https://mspreboot.com)
