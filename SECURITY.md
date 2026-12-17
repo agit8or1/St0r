@@ -23,6 +23,29 @@ Include:
 
 You will receive a response within 5 business days. If confirmed, a fix will be released as soon as practical and you will be credited in the changelog unless you prefer to remain anonymous.
 
+## How reported issues are handled
+
+Reports are investigated and prioritized by severity, exposure, the versions affected and potential impact. A
+confirmed vulnerability is tracked in a private GitHub security advisory until it is fixed. The fix ships in a
+signed release, and the advisory is published with it. Public commits describe the change neutrally until then.
+
+## Security & Code Quality
+
+St0r is developed with several layers of automated checks, alongside routine security reviews and AI-assisted
+code review:
+- static code analysis;
+- secret scanning;
+- vulnerability and CVE monitoring of every dependency;
+- licence and lockfile integrity checks;
+- shell script and workflow validation;
+- code quality baselines;
+- regression, end-to-end and performance tests.
+
+The live results are in [GitHub Actions](https://github.com/agit8or1/St0r/actions). How we work is in the
+[engineering standards](docs/ENGINEERING_STANDARDS.md) and the [README](README.md#security--code-quality).
+
+No software can be guaranteed free of vulnerabilities, which is why reports like yours matter.
+
 ## Security Features
 
 ### Authentication

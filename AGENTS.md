@@ -92,35 +92,48 @@ must carry its regenerated files, what is on `main` is always the recalculated s
 `docs/badges/*.json` from `main` through shields.io, so they follow automatically, and so can any website that
 embeds them.
 
-## Engineering standards
+## Engineering standards (mandatory)
 
-[docs/engineering-standards.md](docs/engineering-standards.md) (the Agit0r engineering, security and code quality
-standards) is mandatory for every change, alongside the rules in this file. Where they overlap, follow both.
-In St0r they are applied as follows:
+[docs/ENGINEERING_STANDARDS.md](docs/ENGINEERING_STANDARDS.md) is St0r's single authoritative engineering,
+security and code quality standard. Every change follows it, alongside the rules in this file. This applies to
+every developer and every AI development agent, Claude Code and Codex included, without being asked. It is not
+repeated here, to keep the two from drifting apart. Read it before your first change in a session. In short:
 
-| Standard | How St0r meets it |
-|---|---|
-| Static analysis (§1, §5) | CodeQL `security-extended` for JavaScript/TypeScript and Actions (`security.yml`), ESLint and `tsc` in *Build and test* |
-| Secrets (§1, §5) | Gitleaks on every pushed and proposed commit, and over the full history weekly (`security.yml`); public files carry no hosts or credentials (below) |
-| Dependencies and CVEs (§2) | `npm audit` and OSV-Scanner gates per package, sharing expiring, scoped exceptions (`dependency-audit.yml`, `.github/audit-exceptions.json`); lockfile check; CycloneDX SBOM per package; Dependabot for npm and GitHub Actions; actions pinned to commit SHAs |
-| Licences (§2) | Every dependency's licence checked against `.github/license-policy.json` (`license-gate.mjs`) |
-| Shell scripts and workflows (§5) | ShellCheck on every shell script in the repository, every finding failing (`shellcheck-gate.mjs`); actionlint, with ShellCheck on every workflow `run:` script (`security.yml`) |
-| Release and update integrity (§5) | Signed releases (`scripts/sign-release.sh`); installs and updates refuse unsigned ones |
-| Performance (§4) | Frontend bundle budget and browser performance test (above) |
-| Tests (§7) | A test with every fix; CI runs all `node:test` files |
-| Exceptions (§9) | One finding or package version per entry, with a reason, an owner and an expiry, enforced by each gate (`code-scanning-exceptions.json`, `audit-exceptions.json`, `license-policy.json`, `.gitleaksignore`); no blanket exclusions |
-| Security fixes (§9) | Private advisories ([SECURITY.md](SECURITY.md)), neutral wording in public commits until published |
+- **Every change** meets the engineering requirements (its 2.1):
+  - server-side input validation and authorization, and customer isolation;
+  - secrets protected and verified TLS;
+  - efficient queries;
+  - error handling, resource cleanup, timeouts and retry limits;
+  - backward-compatible upgrades and migrations;
+  - a regression test;
+  - no new warnings.
+- **St0r-specific risks** (its 2.2): credentials and encryption, storage integrity, backup and recovery,
+  restoration, access permissions, replication and update integrity.
+- **Gates that fail on new problems.** Fix the code; never weaken a gate, raise a limit or add a broad exception
+  to pass:
+  - CodeQL, Gitleaks, ShellCheck, actionlint;
+  - npm audit, OSV-Scanner, licences, lockfile integrity, Dependency review;
+  - the code quality baseline (`quality-gate.mjs`), the coverage floor and the bundle budget;
+  - the tests.
 
-Not applicable to this stack: Bandit and Ruff (no Python), PHPStan and Composer (no PHP), govulncheck (no Go),
-cargo-audit (no Rust), Trivy image scanning (St0r ships no container images). Semgrep would overlap CodeQL's
-JavaScript/TypeScript coverage and is not used.
+  Each exception covers one finding, with a reason, an owner and an expiry.
+- **Release targets and vulnerability response times** (its 2.5 and 2.6), and
+  [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for every release. How to test:
+  [docs/TESTING.md](docs/TESTING.md).
+- **Public claims.** The *Security & Code Quality* statement in the README and on the About page claims only what
+  these checks back (its 2.9). No certifications, scores or "vulnerability-free". ExploitHound is mentioned only
+  once it is verified as configured.
+- **Report at the end of each meaningful task** (Part 1 §11):
+  - what changed;
+  - security implications;
+  - vulnerabilities found and fixed;
+  - dependencies changed;
+  - the tests and scans actually run, with their results;
+  - new warnings or debt;
+  - performance effects;
+  - remaining limitations.
 
-ExploitHound and the daily, weekly and monthly reviews (§6, §8) run outside this repository. Report their
-results only with evidence, and never call a scan done that did not run.
-
-At the end of each meaningful task, report what §11 lists: what changed, security implications, vulnerabilities
-found and fixed, dependencies changed, the tests and scans actually run with their results, new warnings or
-debt, performance effects and remaining limitations.
+  Never call a check done that did not run.
 
 ## Other repository rules
 
@@ -153,6 +166,8 @@ debt, performance effects and remaining limitations.
 | Build | `(cd backend && npm ci && npm run build)`, the same for `frontend` and `agent` |
 | Lint | `(cd backend && npm run lint)`, `(cd frontend && npm run lint)`; the agent and repository scripts use the backend's config: `(cd agent && ../backend/node_modules/.bin/eslint --config ../backend/eslint.config.js .)` |
 | Bundle size (after a frontend build) | `node frontend/scripts/bundle-size.mjs` |
+| Code quality against the baseline | `node .github/scripts/quality-gate.mjs` (`--write-baseline` after reducing debt) |
+| Deprecated and outdated dependencies | `node .github/scripts/dependency-health.mjs` |
 | Frontend performance (browser, throwaway stack) | `cd frontend && node tests/performance.test.mjs` (`ST0R_PERF_OUT=<file>` saves the figures, `ST0R_PERF_MBPS=10` emulates a slower link) |
 | Backend tests | `cd backend && node --experimental-test-module-mocks tests/<name>.test.mjs` |
 | Regenerate development status | `node scripts/dev-status.mjs` |

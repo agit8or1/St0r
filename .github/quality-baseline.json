@@ -1,0 +1,352 @@
+{
+  "updated": "2026-12-17",
+  "sourceFiles": 193,
+  "sourceLines": 43653,
+  "files": {
+    ".github/scripts/license-gate.mjs": {
+      "lines": 135,
+      "complexFunctions": 2,
+      "longFunctions": 0
+    },
+    ".github/scripts/sarif-gate.mjs": {
+      "lines": 152,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "backend/src/controllers/browse.ts": {
+      "lines": 670,
+      "complexFunctions": 2,
+      "longFunctions": 0
+    },
+    "backend/src/controllers/clientSettings.ts": {
+      "lines": 101,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "backend/src/controllers/recovery.ts": {
+      "lines": 467,
+      "complexFunctions": 3,
+      "longFunctions": 0
+    },
+    "backend/src/controllers/replication.ts": {
+      "lines": 499,
+      "complexFunctions": 3,
+      "longFunctions": 0
+    },
+    "backend/src/controllers/servers.ts": {
+      "lines": 958,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "backend/src/controllers/serverSettings.ts": {
+      "lines": 403,
+      "complexFunctions": 2,
+      "longFunctions": 0
+    },
+    "backend/src/controllers/settings.ts": {
+      "lines": 207,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "backend/src/services/alertRules.ts": {
+      "lines": 372,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "backend/src/services/drills/bootDrill.ts": {
+      "lines": 349,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "backend/src/services/drills/diskAssembler.ts": {
+      "lines": 125,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "backend/src/services/drills/fileDrill.ts": {
+      "lines": 125,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "backend/src/services/drills/hypervisor.ts": {
+      "lines": 250,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "backend/src/services/drills/mbrData.ts": {
+      "lines": 148,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "backend/src/services/drills/runner.ts": {
+      "lines": 260,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "backend/src/services/replicationEngine.ts": {
+      "lines": 772,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "backend/src/services/urbackup.ts": {
+      "lines": 1706,
+      "complexFunctions": 6,
+      "longFunctions": 0
+    },
+    "backend/src/services/urbackupDb.ts": {
+      "lines": 1070,
+      "complexFunctions": 0,
+      "longFunctions": 0
+    },
+    "backend/src/utils/transport.ts": {
+      "lines": 308,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "frontend/src/App.tsx": {
+      "lines": 274,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/components/BackupSchedule.tsx": {
+      "lines": 881,
+      "complexFunctions": 2,
+      "longFunctions": 1
+    },
+    "frontend/src/components/ClientFileBrowser.tsx": {
+      "lines": 362,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "frontend/src/components/ClientManagementModal.tsx": {
+      "lines": 492,
+      "complexFunctions": 0,
+      "longFunctions": 2
+    },
+    "frontend/src/components/DirectoryBrowser.tsx": {
+      "lines": 213,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/components/DiskGuardPanel.tsx": {
+      "lines": 320,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "frontend/src/components/HelpUsGrowModal.tsx": {
+      "lines": 519,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/components/Layout.tsx": {
+      "lines": 247,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/components/PasswordChangeModal.tsx": {
+      "lines": 178,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/components/ReplicationTargetModal.tsx": {
+      "lines": 337,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/components/UpdateNotification.tsx": {
+      "lines": 216,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/components/VolumeSelector.tsx": {
+      "lines": 240,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/About.tsx": {
+      "lines": 868,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Activities.tsx": {
+      "lines": 709,
+      "complexFunctions": 3,
+      "longFunctions": 2
+    },
+    "frontend/src/pages/Alerts.tsx": {
+      "lines": 478,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/BareMetalRestore.tsx": {
+      "lines": 439,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/ClientDetail.tsx": {
+      "lines": 916,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Clients.tsx": {
+      "lines": 621,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/ClientSettings.tsx": {
+      "lines": 1482,
+      "complexFunctions": 2,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Customers.tsx": {
+      "lines": 590,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Dashboard.tsx": {
+      "lines": 448,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Documentation.tsx": {
+      "lines": 867,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/FileBrowser.tsx": {
+      "lines": 520,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Login.tsx": {
+      "lines": 192,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Logs.tsx": {
+      "lines": 255,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Profile.tsx": {
+      "lines": 223,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/RecoveryVerification.tsx": {
+      "lines": 566,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "frontend/src/pages/Replication.tsx": {
+      "lines": 934,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/ReplicationTargetDetail.tsx": {
+      "lines": 258,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Reports.tsx": {
+      "lines": 555,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Servers.tsx": {
+      "lines": 1007,
+      "complexFunctions": 2,
+      "longFunctions": 2
+    },
+    "frontend/src/pages/ServerSettings.tsx": {
+      "lines": 1124,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Settings.tsx": {
+      "lines": 547,
+      "complexFunctions": 1,
+      "longFunctions": 1
+    },
+    "frontend/src/pages/Users.tsx": {
+      "lines": 432,
+      "complexFunctions": 0,
+      "longFunctions": 1
+    },
+    "frontend/src/services/api.ts": {
+      "lines": 735,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    },
+    "scripts/dev-status.mjs": {
+      "lines": 703,
+      "complexFunctions": 1,
+      "longFunctions": 0
+    }
+  },
+  "duplication": {
+    "percent": 1.7,
+    "lines": 27843,
+    "duplicated": 474,
+    "blocks": [
+      {
+        "files": "frontend/src/pages/ServerSettings.tsx",
+        "windows": 46
+      },
+      {
+        "files": "backend/src/controllers/logs.ts",
+        "windows": 20
+      },
+      {
+        "files": "backend/src/services/replicationEngine.ts \u00b7 frontend/src/types/index.ts",
+        "windows": 10
+      },
+      {
+        "files": "backend/src/services/alertRules.ts \u00b7 frontend/src/services/api.ts",
+        "windows": 7
+      },
+      {
+        "files": "backend/src/services/systemMonitor.ts \u00b7 frontend/src/types/index.ts",
+        "windows": 5
+      },
+      {
+        "files": "frontend/src/components/BackupSchedule.tsx",
+        "windows": 5
+      },
+      {
+        "files": "backend/src/services/drills/sources.ts \u00b7 frontend/src/types/recovery.ts",
+        "windows": 3
+      },
+      {
+        "files": "backend/src/controllers/twofa.ts",
+        "windows": 2
+      },
+      {
+        "files": "frontend/src/components/PasswordChangeModal.tsx \u00b7 frontend/src/pages/Profile.tsx",
+        "windows": 2
+      },
+      {
+        "files": "backend/src/services/urbackupDb.ts",
+        "windows": 1
+      }
+    ]
+  },
+  "polling": {
+    "backend": 11,
+    "frontend": 5,
+    "agent": 0,
+    "scripts": 0
+  },
+  "coverage": {
+    "backend": {
+      "lines": 56.0,
+      "functions": 64.2,
+      "branches": 66.8
+    },
+    "scripts": {
+      "lines": 85.0,
+      "functions": 92.2,
+      "branches": 87.9
+    }
+  }
+}

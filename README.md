@@ -8,10 +8,12 @@
 [![License](https://img.shields.io/github/license/agit8or1/St0r)](LICENSE)
 [![UrBackup](https://img.shields.io/badge/UrBackup-2.5.x-4c6ef5)](https://www.urbackup.org/)
 [![Platform](https://img.shields.io/badge/platform-Ubuntu%20%7C%20Debian-informational)](#requirements)
-[![CI](https://github.com/agit8or1/St0r/actions/workflows/ci.yml/badge.svg)](https://github.com/agit8or1/St0r/actions/workflows/ci.yml)
+[![Build and tests](https://github.com/agit8or1/St0r/actions/workflows/ci.yml/badge.svg)](https://github.com/agit8or1/St0r/actions/workflows/ci.yml)
+[![Security checks (CodeQL, Gitleaks, ShellCheck)](https://github.com/agit8or1/St0r/actions/workflows/security.yml/badge.svg)](https://github.com/agit8or1/St0r/actions/workflows/security.yml)
+[![Dependency audit](https://github.com/agit8or1/St0r/actions/workflows/dependency-audit.yml/badge.svg)](https://github.com/agit8or1/St0r/actions/workflows/dependency-audit.yml)
 [![Development status](https://github.com/agit8or1/St0r/actions/workflows/dev-status.yml/badge.svg)](ROADMAP.md)
 
-[Quick start](#quick-start) · [Walkthrough](#watch-the-walkthrough) · [Screenshots](docs/screenshots.md) · [Documentation](#documentation) · [Roadmap](ROADMAP.md) · [Releases](https://github.com/agit8or1/St0r/releases) · [MSP Reboot](https://mspreboot.com)
+[Quick start](#quick-start) · [Walkthrough](#watch-the-walkthrough) · [Screenshots](docs/screenshots.md) · [Documentation](#documentation) · [Roadmap](ROADMAP.md) · [Security & code quality](#security--code-quality) · [Releases](https://github.com/agit8or1/St0r/releases) · [MSP Reboot](https://mspreboot.com)
 
 </div>
 
@@ -26,12 +28,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 99%, testing and validation 96.2%, production readiness 70%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 96.7%, testing and validation 94.1%, production readiness 69.4%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 99%** · **Testing & validation 96.2%** · **Production readiness 70%**. These measure different things and are never combined; they cover the 80 current-release items, and 20 future items are listed but not counted.
+**Development completion 96.7%** · **Testing & validation 94.1%** · **Production readiness 69.4%**. These measure different things and are never combined; they cover the 85 current-release items, and 20 future items are listed but not counted.
 
-Validated **56** · Implemented, tested **21** · Implemented, untested **2** · In development **1** · Future **20**.
+Validated **59** · Implemented, tested **21** · Implemented, untested **2** · In development **3** · Future **20**.
 
 | Capability | State |
 |---|---|
@@ -55,15 +57,15 @@ Validated **56** · Implemented, tested **21** · Implemented, untested **2** ·
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 100% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 100% | 33.3% |
-| Security and access control | 16 | 0 | 100% | 100% | 81.2% |
+| Security and access control | 18 | 0 | 94.4% | 94.4% | 77.7% |
 | Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
-| Installation and upgrades | 3 | 2 | 100% | 100% | 100% |
+| Installation and upgrades | 4 | 2 | 75% | 75% | 75% |
 | User interface and experience | 6 | 1 | 100% | 100% | 100% |
-| Testing and production readiness | 5 | 1 | 100% | 100% | 100% |
+| Testing and production readiness | 7 | 1 | 100% | 100% | 100% |
 
 </details>
 
-[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-16
+[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-17
 <!-- dev-status:end -->
 
 ---
@@ -271,6 +273,10 @@ Manual, step-by-step installation is in [docs/installation.md](docs/installation
 | Regenerating the screenshots and video | [scripts/demo/README.md](scripts/demo/README.md) |
 | UrBackup API reference used by St0r | [docs/URBACKUP_API_COMPLETE_REFERENCE.md](docs/URBACKUP_API_COMPLETE_REFERENCE.md) |
 | Roadmap and development status | [ROADMAP.md](ROADMAP.md) · [docs/dev-status.json](docs/dev-status.json) |
+| Security policy and vulnerability reporting | [SECURITY.md](SECURITY.md) |
+| Engineering, security and code quality standards | [docs/ENGINEERING_STANDARDS.md](docs/ENGINEERING_STANDARDS.md) |
+| Testing, and the release checklist | [docs/TESTING.md](docs/TESTING.md) · [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) |
+| Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Contributor and agent rules | [CLAUDE.md](CLAUDE.md) · [AGENTS.md](AGENTS.md) |
 | Release history | [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/agit8or1/St0r/releases) |
 
@@ -296,11 +302,48 @@ Manual, step-by-step installation is in [docs/installation.md](docs/installation
 
 ---
 
-## Security
+## Security & Code Quality
 
-Please do not report security issues in public GitHub issues. Use a
-[private security advisory](https://github.com/agit8or1/St0r/security/advisories/new), or email the
-maintainer. Full policy: [SECURITY.md](SECURITY.md).
+Security, reliability and code quality are ongoing priorities throughout St0r's development. We use several
+layers of automated testing, code analysis and routine security review to find potential vulnerabilities,
+improve performance and keep the software reliable.
+
+Our development practices include:
+
+- **Routine security reviews.** Regular reviews of the application code and its security controls, to find
+  weaknesses and insecure coding practices.
+- **Vulnerability and CVE monitoring.** Published security advisories are monitored against every dependency
+  St0r uses, for known vulnerabilities and emerging risks.
+- **Automated code analysis.** Automated checks for coding errors, insecure patterns, poor code construction,
+  unnecessary complexity and duplication.
+- **Dependency and supply-chain security.** Third-party libraries are reviewed for security, maintenance,
+  licensing and compatibility. Locked dependencies are integrity-checked, and a software bill of materials is
+  produced.
+- **Credential and secret protection.** Automated checks help prevent the accidental exposure of passwords, API
+  keys, tokens and other sensitive information.
+- **Performance and efficiency.** Reviews of page load size, API request volume, startup time and resource use.
+- **Automated and regression testing.** Tests of the application's functions and its existing security
+  controls, so that development and updates are less likely to introduce problems.
+- **AI-assisted code review.** AI-assisted development and review tools are used alongside conventional
+  engineering and automated analysis, to help find defects and opportunities for improvement.
+- **Ongoing security audits.** Routine incremental reviews, and periodic comprehensive audits of the source code,
+  dependencies, application security and development practices.
+- **Responsible vulnerability management.** Reported security concerns are investigated and prioritized by
+  severity, exposure and potential impact. Fixes ship in signed releases, with published advisories.
+
+We believe in transparency, continuous improvement and responsible vulnerability disclosure. No software can be
+guaranteed free of vulnerabilities, but we are committed to continually improving the security, reliability and
+quality of St0r.
+<!-- ExploitHound: add the sentence from docs/ENGINEERING_STANDARDS.md section 2.9 here once repository scanning is
+     verified as configured. -->
+
+**If you discover a potential security concern, please report it privately as described in our
+[Security Policy](SECURITY.md).** Do not report it in a public GitHub issue: use a
+[private security advisory](https://github.com/agit8or1/St0r/security/advisories/new), or email the maintainer.
+
+The live results of the checks are in [GitHub Actions](https://github.com/agit8or1/St0r/actions). How we work is
+in the [engineering standards](docs/ENGINEERING_STANDARDS.md), the [testing guide](docs/TESTING.md) and the
+[contributing guide](CONTRIBUTING.md).
 
 Sign-ins, access to backup data and every change made through St0r are recorded in a searchable audit log
 (**Audit Log**, administrators only).
@@ -308,7 +351,8 @@ Sign-ins, access to backup data and every change made through St0r are recorded 
 ## Support and contributions
 
 Questions and bug reports: [GitHub Issues](https://github.com/agit8or1/St0r/issues).
-Pull requests are welcome — please open an issue first for anything substantial.
+Pull requests are welcome — please open an issue first for anything substantial, and see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

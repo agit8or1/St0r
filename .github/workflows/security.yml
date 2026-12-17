@@ -18,15 +18,15 @@ on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: '41 5 * * 1'
   workflow_dispatch:
+  # The weekly review (weekly.yml) runs these jobs over the whole history every weekend.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: security-${{ github.ref }}
+  group: security-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

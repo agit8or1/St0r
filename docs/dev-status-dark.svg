@@ -1,32 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="778" viewBox="0 0 880 778" role="img" aria-labelledby="title desc">
-<title id="title">St0r development status</title><desc id="desc">St0r, current release (80 items; 20 future items excluded): Development completion 99%, Testing &amp; validation 96.2%, Production readiness 70%. Validated 56, Implemented, tested 21, Implemented, untested 2, In development 1, Future 20. Successful backups: Verified in production. Successful offsite replication: Implemented, not yet verified on a real installation. Verified recovery: Implemented, not yet verified on a real installation. Immutable backups: Not available.</desc>
+<title id="title">St0r development status</title><desc id="desc">St0r, current release (85 items; 20 future items excluded): Development completion 96.7%, Testing &amp; validation 94.1%, Production readiness 69.4%. Validated 59, Implemented, tested 21, Implemented, untested 2, In development 3, Future 20. Successful backups: Verified in production. Successful offsite replication: Implemented, not yet verified on a real installation. Verified recovery: Implemented, not yet verified on a real installation. Immutable backups: Not available.</desc>
 <style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}</style>
 <rect x="0.5" y="0.5" width="879" height="777" rx="8" fill="#0d1117" stroke="#30363d"/>
 <text x="24" y="38" font-size="18" font-weight="600" fill="#e6edf3">St0r development status</text>
-<text x="856" y="38" font-size="13" text-anchor="end" fill="#9198a1">current release: 80 items · 20 future items not counted · 2026-12-16</text>
+<text x="856" y="38" font-size="13" text-anchor="end" fill="#9198a1">current release: 85 items · 20 future items not counted · 2026-12-17</text>
 <text x="24" y="70" font-size="13" font-weight="600" fill="#9198a1">Development completion</text>
-<text x="24" y="104" font-size="28" font-weight="700" fill="#e6edf3">99%</text>
+<text x="24" y="104" font-size="28" font-weight="700" fill="#e6edf3">96.7%</text>
 <rect x="24" y="116" width="256" height="10" rx="3" fill="#21262d"/>
-<rect x="24" y="116" width="253.4" height="10" rx="3" fill="#9085e9"><title>Development completion: 99%</title></rect>
-<text x="24" y="146" font-size="12" fill="#9198a1">79.25 of 80 items, weighted</text>
+<rect x="24" y="116" width="247.6" height="10" rx="3" fill="#9085e9"><title>Development completion: 96.7%</title></rect>
+<text x="24" y="146" font-size="12" fill="#9198a1">82.25 of 85 items, weighted</text>
 <text x="312" y="70" font-size="13" font-weight="600" fill="#9198a1">Testing &amp; validation</text>
-<text x="312" y="104" font-size="28" font-weight="700" fill="#e6edf3">96.2%</text>
+<text x="312" y="104" font-size="28" font-weight="700" fill="#e6edf3">94.1%</text>
 <rect x="312" y="116" width="256" height="10" rx="3" fill="#21262d"/>
-<rect x="312" y="116" width="246.3" height="10" rx="3" fill="#199e70"><title>Testing &amp; validation: 96.2%</title></rect>
-<text x="312" y="146" font-size="12" fill="#9198a1">77 of 80 items tested or checked</text>
+<rect x="312" y="116" width="240.9" height="10" rx="3" fill="#199e70"><title>Testing &amp; validation: 94.1%</title></rect>
+<text x="312" y="146" font-size="12" fill="#9198a1">80 of 85 items tested or checked</text>
 <text x="600" y="70" font-size="13" font-weight="600" fill="#9198a1">Production readiness</text>
-<text x="600" y="104" font-size="28" font-weight="700" fill="#e6edf3">70%</text>
+<text x="600" y="104" font-size="28" font-weight="700" fill="#e6edf3">69.4%</text>
 <rect x="600" y="116" width="256" height="10" rx="3" fill="#21262d"/>
-<rect x="600" y="116" width="179.2" height="10" rx="3" fill="#0ca30c"><title>Production readiness: 70%</title></rect>
-<text x="600" y="146" font-size="12" fill="#9198a1">56 of 80 items validated</text>
+<rect x="600" y="116" width="177.7" height="10" rx="3" fill="#0ca30c"><title>Production readiness: 69.4%</title></rect>
+<text x="600" y="146" font-size="12" fill="#9198a1">59 of 85 items validated</text>
 <rect x="24" y="172" width="10" height="10" rx="2" fill="#0ca30c"/>
-<text x="40" y="182" font-size="13" fill="#e6edf3">Validated <tspan font-weight="600">56</tspan></text>
+<text x="40" y="182" font-size="13" fill="#e6edf3">Validated <tspan font-weight="600">59</tspan></text>
 <rect x="155" y="172" width="10" height="10" rx="2" fill="#199e70"/>
 <text x="171" y="182" font-size="13" fill="#e6edf3">Implemented, tested <tspan font-weight="600">21</tspan></text>
 <rect x="360.1" y="172" width="10" height="10" rx="2" fill="#9085e9"/>
 <text x="376.1" y="182" font-size="13" fill="#e6edf3">Implemented, untested <tspan font-weight="600">2</tspan></text>
 <rect x="572.7" y="172" width="10" height="10" rx="2" fill="#c98500"/>
-<text x="588.7" y="182" font-size="13" fill="#e6edf3">In development <tspan font-weight="600">1</tspan></text>
+<text x="588.7" y="182" font-size="13" fill="#e6edf3">In development <tspan font-weight="600">3</tspan></text>
 <rect x="733.3" y="172" width="10" height="10" rx="2" fill="#6e7681"/>
 <text x="749.3" y="182" font-size="13" fill="#e6edf3">Future <tspan font-weight="600">20</tspan></text>
 <text x="24" y="222" font-size="14" font-weight="600" fill="#e6edf3">Backup capabilities, each verified on its own</text>
@@ -125,20 +125,22 @@
 <text x="856" y="631" font-size="12" text-anchor="end" fill="#e6edf3">33.3%</text>
 <text x="24" y="655" font-size="12" fill="#e6edf3">Security and access control</text>
 <rect x="372" y="646" width="258" height="10" rx="2" fill="#21262d"/>
-<rect x="372" y="646" width="209.6" height="10" fill="#0ca30c"><title>Validated: 13</title></rect>
-<rect x="581.6" y="646" width="48.4" height="10" fill="#199e70"><title>Implemented, tested: 3</title></rect>
-<text x="712" y="655" font-size="12" text-anchor="end" fill="#e6edf3" font-weight="600">100%</text>
-<text x="784" y="655" font-size="12" text-anchor="end" fill="#e6edf3">100%</text>
-<text x="856" y="655" font-size="12" text-anchor="end" fill="#e6edf3">81.2%</text>
+<rect x="372" y="646" width="200.7" height="10" fill="#0ca30c"><title>Validated: 14</title></rect>
+<rect x="572.7" y="646" width="43" height="10" fill="#199e70"><title>Implemented, tested: 3</title></rect>
+<rect x="615.7" y="646" width="14.3" height="10" fill="#c98500"><title>In development: 1</title></rect>
+<text x="712" y="655" font-size="12" text-anchor="end" fill="#e6edf3" font-weight="600">94.4%</text>
+<text x="784" y="655" font-size="12" text-anchor="end" fill="#e6edf3">94.4%</text>
+<text x="856" y="655" font-size="12" text-anchor="end" fill="#e6edf3">77.7%</text>
 <text x="24" y="679" font-size="12" fill="#e6edf3">Clientst0r and Rem0te integrations</text>
 <rect x="372" y="670" width="258" height="10" rx="2" fill="#21262d"/>
 <text x="640" y="679" font-size="12" fill="#9198a1">future only</text>
 <text x="24" y="703" font-size="12" fill="#e6edf3">Installation and upgrades</text>
 <rect x="372" y="694" width="258" height="10" rx="2" fill="#21262d"/>
-<rect x="372" y="694" width="258" height="10" fill="#0ca30c"><title>Validated: 3</title></rect>
-<text x="712" y="703" font-size="12" text-anchor="end" fill="#e6edf3" font-weight="600">100%</text>
-<text x="784" y="703" font-size="12" text-anchor="end" fill="#e6edf3">100%</text>
-<text x="856" y="703" font-size="12" text-anchor="end" fill="#e6edf3">100%</text>
+<rect x="372" y="694" width="193.5" height="10" fill="#0ca30c"><title>Validated: 3</title></rect>
+<rect x="565.5" y="694" width="64.5" height="10" fill="#c98500"><title>In development: 1</title></rect>
+<text x="712" y="703" font-size="12" text-anchor="end" fill="#e6edf3" font-weight="600">75%</text>
+<text x="784" y="703" font-size="12" text-anchor="end" fill="#e6edf3">75%</text>
+<text x="856" y="703" font-size="12" text-anchor="end" fill="#e6edf3">75%</text>
 <text x="24" y="727" font-size="12" fill="#e6edf3">User interface and experience</text>
 <rect x="372" y="718" width="258" height="10" rx="2" fill="#21262d"/>
 <rect x="372" y="718" width="258" height="10" fill="#0ca30c"><title>Validated: 6</title></rect>
@@ -147,7 +149,7 @@
 <text x="856" y="727" font-size="12" text-anchor="end" fill="#e6edf3">100%</text>
 <text x="24" y="751" font-size="12" fill="#e6edf3">Testing and production readiness</text>
 <rect x="372" y="742" width="258" height="10" rx="2" fill="#21262d"/>
-<rect x="372" y="742" width="258" height="10" fill="#0ca30c"><title>Validated: 5</title></rect>
+<rect x="372" y="742" width="258" height="10" fill="#0ca30c"><title>Validated: 7</title></rect>
 <text x="712" y="751" font-size="12" text-anchor="end" fill="#e6edf3" font-weight="600">100%</text>
 <text x="784" y="751" font-size="12" text-anchor="end" fill="#e6edf3">100%</text>
 <text x="856" y="751" font-size="12" text-anchor="end" fill="#e6edf3">100%</text>

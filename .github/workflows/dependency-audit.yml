@@ -11,12 +11,14 @@ on:
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
+  # Also run as part of the weekly review (weekly.yml).
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: dependency-audit-${{ github.ref }}
+  group: dependency-audit-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

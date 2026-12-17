@@ -1,7 +1,7 @@
 {
   "schema": "st0r-dev-status/2",
   "product": "St0r",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "source": "docs/roadmap.json",
   "method": {
     "scope": "Indicators cover current-release items only. Future items are listed but excluded. Percentages are rounded down.",
@@ -85,37 +85,37 @@
   "indicators": {
     "development": {
       "label": "Development completion",
-      "percent": 99,
-      "credit": 79.25,
-      "of": 80
+      "percent": 96.7,
+      "credit": 82.25,
+      "of": 85
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 96.2,
-      "count": 77,
-      "of": 80
+      "percent": 94.1,
+      "count": 80,
+      "of": 85
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 70,
-      "count": 56,
-      "of": 80
+      "percent": 69.4,
+      "count": 59,
+      "of": 85
     }
   },
-  "items_current": 80,
+  "items_current": 85,
   "items_future": 20,
   "implementation": {
-    "complete": 79,
+    "complete": 82,
     "substantial": 0,
     "partial": 0,
     "early": 1,
-    "not_started": 0
+    "not_started": 2
   },
   "states": {
-    "validated": 56,
+    "validated": 59,
     "tested": 21,
     "untested": 2,
-    "in_development": 1,
+    "in_development": 3,
     "future": 20
   },
   "capabilities": [
@@ -380,16 +380,16 @@
     {
       "id": "security",
       "title": "Security and access control",
-      "current": 16,
+      "current": 18,
       "future": 0,
-      "development": 100,
-      "testing": 100,
-      "readiness": 81.2,
+      "development": 94.4,
+      "testing": 94.4,
+      "readiness": 77.7,
       "states": {
-        "validated": 13,
+        "validated": 14,
         "tested": 3,
         "untested": 0,
-        "in_development": 0,
+        "in_development": 1,
         "future": 0
       }
     },
@@ -412,16 +412,16 @@
     {
       "id": "install",
       "title": "Installation and upgrades",
-      "current": 3,
+      "current": 4,
       "future": 2,
-      "development": 100,
-      "testing": 100,
-      "readiness": 100,
+      "development": 75,
+      "testing": 75,
+      "readiness": 75,
       "states": {
         "validated": 3,
         "tested": 0,
         "untested": 0,
-        "in_development": 0,
+        "in_development": 1,
         "future": 2
       }
     },
@@ -444,13 +444,13 @@
     {
       "id": "testing",
       "title": "Testing and production readiness",
-      "current": 5,
+      "current": 7,
       "future": 1,
       "development": 100,
       "testing": 100,
       "readiness": 100,
       "states": {
-        "validated": 5,
+        "validated": 7,
         "tested": 0,
         "untested": 0,
         "in_development": 0,
@@ -1396,6 +1396,30 @@
       "state": "validated"
     },
     {
+      "id": "SEC-17",
+      "category": "security",
+      "title": "Public Security & Code Quality statement (README, About page, SECURITY.md) backed by the checks it names",
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
+    },
+    {
+      "id": "SEC-18",
+      "category": "security",
+      "title": "Replace the unmaintained TOTP library (speakeasy, last release 2016)",
+      "release": "current",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
+    },
+    {
       "id": "INTG-1",
       "category": "integrations",
       "title": "Hashed, scoped and revocable integration tokens",
@@ -1502,6 +1526,18 @@
       "tested": false,
       "validated": false,
       "state": "future"
+    },
+    {
+      "id": "INS-6",
+      "category": "install",
+      "title": "Move the installer and CI to the next Node.js LTS before Node.js 22 reaches end of life (2027-04-30)",
+      "release": "current",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "in_development"
     },
     {
       "id": "UX-1",
@@ -1651,6 +1687,30 @@
       "id": "TST-6",
       "category": "testing",
       "title": "Automated security and supply-chain checks: CodeQL, Gitleaks, dependency review, lockfiles, SBOM, workflow lint, bundle size, coverage",
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
+    },
+    {
+      "id": "TST-7",
+      "category": "testing",
+      "title": "Code quality baseline and coverage floor: new debt fails the build",
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
+    },
+    {
+      "id": "TST-8",
+      "category": "testing",
+      "title": "Weekly review with a machine-readable audit report (PASS / FAIL / WARNING / NOT RUN / NOT APPLICABLE / UNAVAILABLE)",
       "release": "current",
       "implementation": "complete",
       "credit": 1,

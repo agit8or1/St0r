@@ -1,7 +1,7 @@
 {
   "schema": "st0r-roadmap/2",
   "product": "St0r",
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "version_reviewed": "3.2.159",
   "reference_installation": "The maintainer's production St0r installation: one UrBackup 2.5.x server on Ubuntu, St0r installed from signed releases, managing real endpoints over the internet.",
   "capabilities": [
@@ -608,7 +608,7 @@
           "id": "SEC-13", "title": "ShellCheck on the shell scripts St0r ships",
           "implementation": "complete", "release": "current", "requires": "test",
           "evidence": [{"kind": "test", "ref": ".github/scripts/shellcheck-gate.test.mjs"}, {"kind": "test", "ref": "backend/tests/production-transport.test.mjs"}],
-          "notes": "Required by the engineering standards (docs/engineering-standards.md, section 5). The ShellCheck job in security.yml runs a pinned, checksum-verified ShellCheck 0.12.0 on every shell script in the repository (tracked *.sh files and files with a shell shebang: installer, updater, helpers, agent installer, release signing) through .github/scripts/shellcheck-gate.mjs. Every finding fails, at every severity; a disable directive without a reason fails too. The 21 findings in the 11 scripts were fixed, among them three real defects in install.sh and the updater: the nginx rollback could restore an older backup (ls -t sorts by the old site's preserved timestamp), --behind-proxy expanded a * in the proxy list into file names, and two grep -q checks under pipefail could fail at random."
+          "notes": "Required by the engineering standards (docs/ENGINEERING_STANDARDS.md, section 5). The ShellCheck job in security.yml runs a pinned, checksum-verified ShellCheck 0.12.0 on every shell script in the repository (tracked *.sh files and files with a shell shebang: installer, updater, helpers, agent installer, release signing) through .github/scripts/shellcheck-gate.mjs. Every finding fails, at every severity; a disable directive without a reason fails too. The 21 findings in the 11 scripts were fixed, among them three real defects in install.sh and the updater: the nginx rollback could restore an older backup (ls -t sorts by the old site's preserved timestamp), --behind-proxy expanded a * in the proxy list into file names, and two grep -q checks under pipefail could fail at random."
         },
         {
           "id": "SEC-14", "title": "Second vulnerability source for dependencies (OSV-Scanner)",
@@ -627,6 +627,17 @@
           "implementation": "complete", "release": "current", "requires": "test",
           "evidence": [{"kind": "test", "ref": ".github/scripts/sarif-gate.test.mjs"}, {"kind": "test", "ref": ".github/scripts/audit-gate.test.mjs"}, {"kind": "test", "ref": ".github/scripts/gitleaks-ignore-check.test.mjs"}, {"kind": "test", "ref": ".github/scripts/license-gate.test.mjs"}],
           "notes": "Required by the engineering standards, section 9. Code-scanning, dependency-audit (npm audit and OSV) and licence exceptions must each give a reason, a scope of one finding or package version, an owner and an expiry; the gates fail otherwise. .gitleaksignore entries must sit under a comment block with a reason, owner: and expires:, enforced by .github/scripts/gitleaks-ignore-check.mjs in the Gitleaks job. The 9 code-scanning and 6 Gitleaks exceptions now name their owner."
+        },
+        {
+          "id": "SEC-17", "title": "Public Security & Code Quality statement (README, About page, SECURITY.md) backed by the checks it names",
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "frontend/tests/components.test.mjs"}],
+          "notes": "Required by the Security & Code Quality program (docs/ENGINEERING_STANDARDS.md, 2.9). The README section and badges, the About page card (frontend/src/components/SecurityQualityCard.tsx) and SECURITY.md describe only practices the repository's checks back. There are no scores, static pass marks, certifications or schedules. The component test fails if the card names ExploitHound (it is not configured), a certification, a score or a percentage. ExploitHound wording is prepared in the standard for when scanning is verified as configured."
+        },
+        {
+          "id": "SEC-18", "title": "Replace the unmaintained TOTP library (speakeasy, last release 2016)",
+          "implementation": "not_started", "release": "current", "requires": "test",
+          "notes": "Found by the weekly dependency health check (.github/scripts/dependency-health.mjs) on 2026-12-17. speakeasy 2.0.0, used for two-factor authentication, has had no release since 2016-01-27. No advisory is known against it (npm audit and OSV-Scanner are clean), but it gets no fixes. Replace it with a maintained RFC 6238 implementation, keeping existing secrets and codes valid, with the 2FA tests (backend auth-hardening, frontend components) as the regression check."
         }
       ]
     },
@@ -705,6 +716,11 @@
         {
           "id": "INS-5", "title": "Installer support for non-apt distributions",
           "implementation": "not_started", "release": "future", "requires": "production"
+        },
+        {
+          "id": "INS-6", "title": "Move the installer and CI to the next Node.js LTS before Node.js 22 reaches end of life (2027-04-30)",
+          "implementation": "not_started", "release": "current", "requires": "test",
+          "notes": "Found by the weekly dependency health check on 2026-12-17: Node.js 22, which install.sh installs (NODE_MAJOR=22) and CI uses, reaches end of life on 2027-04-30. Raise NODE_MAJOR, the workflows' node-version and every lockfile's engines together (backend/tests/node-version.test.mjs checks they agree), and test an upgrade of an existing installation."
         }
       ]
     },
@@ -815,6 +831,18 @@
             {"kind": "test", "ref": ".github/scripts/coverage-summary.test.mjs"}
           ],
           "notes": "Added in 3.2.154. security.yml: CodeQL for JavaScript/TypeScript (security-extended) and for the workflows, Gitleaks with redacted output on the pushed or proposed commits (all history weekly), dependency review on pull requests (high and critical advisories fail), actionlint with shellcheck. CodeQL and Gitleaks results go to the Security tab, and new high-confidence findings fail the job (.github/scripts/sarif-gate.mjs); pre-existing CodeQL findings were reviewed (SEC-12): fixed, or accepted one finding at a time with a reason and a review date, reviewed Gitleaks findings are listed one per line in .gitleaksignore. dependency-audit.yml keeps the four npm audits and adds lockfile verification (lock matches package.json; registry tarballs with sha512 integrity) and a CycloneDX SBOM per project. ci.yml adds the bundle-size check, lints the agent and the repository scripts, and reports line, function and branch coverage for the backend and the scripts (reporting only, no threshold). TypeScript: noImplicitAny is now on for the backend, noImplicitReturns for the frontend and agent. The new jobs are not yet required checks in the branch rules."
+        },
+        {
+          "id": "TST-7", "title": "Code quality baseline and coverage floor: new debt fails the build",
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [{"kind": "test", "ref": ".github/scripts/quality-gate.test.mjs"}, {"kind": "test", "ref": ".github/scripts/coverage-summary.test.mjs"}],
+          "notes": "Build and test now runs .github/scripts/quality-gate.mjs. It measures complex functions (above 20), long functions (over 150 lines), modules over 800 lines, duplicated code and setInterval polling timers in the production source, against .github/quality-baseline.json. A file that gains debt fails, as does duplication rising more than 0.25 points or new polling. The baseline on 2026-12-17: 53 complex and 38 long functions, 11 oversized modules, 1.7% duplication, 16 polling timers. coverage-summary.mjs --floor fails when backend or script coverage falls more than 0.5 points below the recorded floor (backend lines 56.0%, scripts 85.0%), or when coverage was not measured."
+        },
+        {
+          "id": "TST-8", "title": "Weekly review with a machine-readable audit report (PASS / FAIL / WARNING / NOT RUN / NOT APPLICABLE / UNAVAILABLE)",
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [{"kind": "test", "ref": ".github/scripts/audit-report.test.mjs"}, {"kind": "test", "ref": ".github/scripts/dependency-health.test.mjs"}, {"kind": "test", "ref": ".github/scripts/test-summary.test.mjs"}],
+          "notes": "weekly.yml runs at the weekend and on demand. It runs CI, every security job (Gitleaks over the full history), the dependency audit and a dependency health check (deprecated, outdated or unmaintained direct dependencies; the Node.js support window). audit-report.mjs then reads the conclusion of every job and step, and the run's artifacts, and writes audit-report.json and .md with the repository, version, commit, tools and versions, test totals, coverage, quality, dependency findings, performance figures, checks that did not run, and limitations. A check is PASS only if it ran and succeeded. CI also records test totals (test-summary.mjs) and the backend startup time in the performance results."
         }
       ]
     }

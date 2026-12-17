@@ -1,0 +1,105 @@
+// Deprecated, outdated and unmaintained components: node .github/scripts/dependency-health.mjs [--json <file>]
+//
+// For the weekly review. Vulnerabilities are the npm audit and OSV-Scanner gates' job (dependency-audit.yml); this
+// reports what they do not:
+//   - direct dependencies (runtime and development) of every package whose locked version is deprecated on npm,
+//     is a major version behind the latest release, or whose latest release is over STALE_DAYS old;
+//   - the Node.js major the installer installs (install.sh NODE_MAJOR) against the Node.js release schedule: past
+//     its end of life fails, within NODE_EOL_WARN_DAYS of it is a warning.
+// Status: FAIL (a deprecated dependency or an unsupported Node.js), WARNING (outdated or stale), PASS, or UNAVAILABLE
+// when the registry or the schedule could not be read (never PASS). Exit 0 except for UNAVAILABLE (2) and FAIL (1).
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const STALE_DAYS = 2 * 365;
+export const NODE_EOL_WARN_DAYS = 180;
+const PROJECTS = ['backend', 'frontend', 'agent', 'scripts/demo'];
+const SCHEDULE = 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json';
+const repo = resolve(import.meta.dirname, '..', '..');
+
+const major = (v) => Number(String(v).replace(/^[^\d]*/, '').split('.')[0]);
+
+/** Direct dependencies of a package with the versions its lockfile pins. */
+export function directDependencies(pkg, lock) {
+  const out = [];
+  for (const [scope, deps] of [['runtime', pkg.dependencies], ['development', pkg.devDependencies]]) {
+    for (const name of Object.keys(deps || {})) {
+      const version = lock.packages?.[`node_modules/${name}`]?.version;
+      if (version) out.push({ name, version, scope });
+    }
+  }
+  return out;
+}
+
+/** Findings for one dependency from its registry data ({ deprecated, latest, latestTime }). */
+export function assess(dep, info, now = Date.now()) {
+  const findings = [];
+  if (info.deprecated) findings.push({ level: 'FAIL', what: `deprecated: ${String(info.deprecated).slice(0, 160)}` });
+  if (info.latest && major(info.latest) > major(dep.version)) findings.push({ level: 'WARNING', what: `major update available: ${dep.version} → ${info.latest}` });
+  if (info.latestTime && now - Date.parse(info.latestTime) > STALE_DAYS * 86400e3) {
+    findings.push({ level: 'WARNING', what: `no release since ${info.latestTime.slice(0, 10)}` });
+  }
+  return findings;
+}
+
+/** The Node.js major against the release schedule ({ "v22": { end: "2027-04-30", ... } }). */
+export function assessNode(nodeMajor, schedule, now = Date.now()) {
+  const entry = schedule[`v${nodeMajor}`];
+  if (!entry) return { level: 'WARNING', what: `Node.js ${nodeMajor} is not in the release schedule` };
+  const days = Math.floor((Date.parse(entry.end) - now) / 86400e3);
+  if (days < 0) return { level: 'FAIL', what: `Node.js ${nodeMajor} reached end of life on ${entry.end}` };
+  if (days <= NODE_EOL_WARN_DAYS) return { level: 'WARNING', what: `Node.js ${nodeMajor} reaches end of life on ${entry.end} (${days} days)` };
+  return { level: 'PASS', what: `Node.js ${nodeMajor} is supported until ${entry.end}` };
+}
+
+export function status(findings) {
+  if (findings.some((f) => f.level === 'UNAVAILABLE')) return 'UNAVAILABLE';
+  if (findings.some((f) => f.level === 'FAIL')) return 'FAIL';
+  if (findings.some((f) => f.level === 'WARNING')) return 'WARNING';
+  return 'PASS';
+}
+
+function registry(name, version) {
+  const out = execFileSync('npm', ['view', `${name}@${version}`, 'deprecated', 'dist-tags.latest', 'time', '--json'],
+    { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] });
+  const v = out.trim() ? JSON.parse(out) : {};
+  const latest = v['dist-tags.latest'];
+  return { deprecated: v.deprecated, latest, latestTime: v.time?.[latest] };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const findings = [];
+  let checked = 0;
+  for (const project of PROJECTS) {
+    const read = (f) => JSON.parse(readFileSync(join(repo, project, f), 'utf8'));
+    for (const dep of directDependencies(read('package.json'), read('package-lock.json'))) {
+      try {
+        for (const f of assess(dep, registry(dep.name, dep.version))) findings.push({ project, package: `${dep.name}@${dep.version}`, scope: dep.scope, ...f });
+        checked++;
+      } catch (err) {
+        findings.push({ project, package: `${dep.name}@${dep.version}`, scope: dep.scope, level: 'UNAVAILABLE', what: `registry not readable: ${err.message.split('\n')[0]}` });
+      }
+    }
+  }
+  const nodeMajor = Number(/^\s*NODE_MAJOR=(\d+)/m.exec(readFileSync(join(repo, 'install.sh'), 'utf8'))?.[1]);
+  try {
+    if (!nodeMajor) throw new Error('NODE_MAJOR not found in install.sh');
+    const res = await fetch(SCHEDULE, { signal: AbortSignal.timeout(30000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    findings.push({ project: 'runtime', package: `node@${nodeMajor}`, scope: 'runtime', ...assessNode(nodeMajor, await res.json()) });
+  } catch (err) {
+    findings.push({ project: 'runtime', package: `node@${nodeMajor}`, scope: 'runtime', level: 'UNAVAILABLE', what: `Node.js release schedule not readable: ${err.message}` });
+  }
+  const result = { status: status(findings), checked, findings: findings.filter((f) => f.level !== 'PASS'), node: findings.find((f) => f.project === 'runtime') };
+  const jsonAt = args.indexOf('--json');
+  if (jsonAt >= 0) writeFileSync(args[jsonAt + 1], JSON.stringify(result, null, 2) + '\n');
+  const text = ['## Dependency health', '', `Status: **${result.status}** (${checked} direct dependencies checked; ${result.node.what})`, '',
+    ...(result.findings.length ? ['| Level | Project | Package | Scope | Finding |', '|---|---|---|---|---|',
+      ...result.findings.map((f) => `| ${f.level} | ${f.project} | ${f.package} | ${f.scope} | ${f.what.replace(/\|/g, '\\|')} |`)] : ['No deprecated, outdated or stale direct dependencies.']), ''].join('\n');
+  console.log(text);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+  process.exit(result.status === 'UNAVAILABLE' ? 2 : result.status === 'FAIL' ? 1 : 0);
+}

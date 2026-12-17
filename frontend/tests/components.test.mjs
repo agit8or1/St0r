@@ -18,6 +18,7 @@ const { Users } = await h.load('/src/pages/Users.tsx');
 const { AuditLog } = await h.load('/src/pages/AuditLog.tsx');
 const { Layout } = await h.load('/src/components/Layout.tsx');
 const { Reports } = await h.load('/src/pages/Reports.tsx');
+const { SecurityQualityCard } = await h.load('/src/components/SecurityQualityCard.tsx');
 
 /** A page as App renders it: providers, router, and a signed-in user. */
 function page(Component, { path = '/', user = { id: 1, username: 'admin', isAdmin: true } } = {}) {
@@ -198,4 +199,27 @@ test('report print view escapes endpoint names, addresses and ids', async () => 
   assert.ok(!written.includes('<script>'), 'no script from the endpoint id');
   assert.ok(!written.includes('<b>ip'), 'no markup from the address');
   assert.match(written, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
+});
+
+// ── About: Security & Code Quality (SEC-17): practices only, no scores, statuses or unverified claims ──
+
+test('About: the Security & Code Quality card lists the practices and links, and claims nothing it cannot back', async () => {
+  await h.render(el(SecurityQualityCard));
+  const section = document.querySelector('section[aria-labelledby="security-quality-heading"]');
+  assert.equal(section.querySelector('h3').textContent.trim(), 'Security & Code Quality');
+  assert.deepEqual([...section.querySelectorAll('li')].map((li) => li.textContent.trim()), [
+    'Automated Security Analysis', 'CVE & Dependency Monitoring', 'Code Quality Reviews', 'Credential Protection',
+    'Regression Testing', 'Performance Reviews', 'Routine Security Audits', 'AI-Assisted Code Review']);
+  const links = [...section.querySelectorAll('a')].map((a) => [a.textContent.trim(), a.getAttribute('href'), a.getAttribute('rel')]);
+  assert.deepEqual(links, [
+    ['Security Policy', 'https://github.com/agit8or1/St0r/blob/main/SECURITY.md', 'noopener noreferrer'],
+    ['Report a Vulnerability', 'https://github.com/agit8or1/St0r/security/advisories/new', 'noopener noreferrer'],
+    ['GitHub Repository', 'https://github.com/agit8or1/St0r', 'noopener noreferrer'],
+    ['View Automated Checks', 'https://github.com/agit8or1/St0r/actions', 'noopener noreferrer'],
+  ]);
+  const text = section.textContent;
+  // ExploitHound only once it is verified as configured; never a certification, a score or a pass mark.
+  assert.doesNotMatch(text, /ExploitHound/);
+  assert.doesNotMatch(text, /SOC ?2|ISO ?27001|certif|penetration|passing|score|vulnerability-free|\d+ ?%/i);
+  assert.match(text, /No software can be guaranteed free of vulnerabilities/);
 });

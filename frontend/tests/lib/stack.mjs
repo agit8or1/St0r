@@ -85,6 +85,7 @@ export async function startStack({ work, mustChangePassword = true }) {
     const port = await freePort();
     const backendCwd = join(work, 'cwd'); // no .env here: nothing from a developer's backend/.env leaks in
     mkdirSync(backendCwd);
+    const started = performance.now();
     const backend = start(process.execPath, [join(repo, 'backend/dist/server.js')], {
       cwd: backendCwd,
       env: {
@@ -104,7 +105,9 @@ export async function startStack({ work, mustChangePassword = true }) {
     } catch (err) {
       throw new Error(`${err.message}\n${backend.log.slice(-3000)}`, { cause: err });
     }
-    return { base, firstPassword, sql, backend, stop };
+    // From starting the process to /health answering: migrations against an empty database included.
+    const startupMs = Math.round(performance.now() - started);
+    return { base, firstPassword, sql, backend, stop, startupMs };
   } catch (err) {
     await stop();
     throw err;

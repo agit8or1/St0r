@@ -19,3 +19,16 @@ test('the merged report is valid lcov that parses back to the same totals', () =
   assert.match(toLcov(files), /^TN:\nSF:dist\/x\.js\n/);
   assert.match(toLcov(files), /LF:3\nLH:2\nend_of_record/);
 });
+
+test('coverage may not fall below the recorded floor; missing data with a floor fails', async () => {
+  const { checkFloor, coverageOf } = await import('./coverage-summary.mjs');
+  const floor = { lines: 56, functions: 64.2, branches: 66.8 };
+  assert.deepEqual(checkFloor('backend', { lines: 55.6, functions: 64.2, branches: 70 }, floor), [], 'within 0.5 points');
+  const low = checkFloor('backend', { lines: 55.4, functions: 64.2, branches: null }, floor);
+  assert.equal(low.length, 2);
+  assert.match(low[0], /lines coverage 55\.4%, below the recorded 56%/);
+  assert.match(low[1], /branches coverage not measured/);
+  assert.deepEqual(checkFloor('backend', null, floor), ['backend: no coverage data, but a floor is recorded']);
+  assert.deepEqual(checkFloor('agent', null, undefined), [], 'no floor recorded');
+  assert.deepEqual(coverageOf({ lines: 3, linesHit: 1, fns: 0, fnsHit: 0, branches: 8, branchesHit: 8 }), { lines: 33.3, functions: null, branches: 100 });
+});
