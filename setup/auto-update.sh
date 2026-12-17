@@ -232,6 +232,14 @@ if [ "v${INNER_VERSION}" != "${VERSION}" ] && [ "${INNER_VERSION}" != "${VERSION
 fi
 echo "$(timestamp) Signature OK, version ${INNER_VERSION}"
 
+# ── 1c. Node.js ───────────────────────────────────────────────────────────
+# Moves a NodeSource install to the Node.js major this release installs (setup/node-runtime.sh);
+# any other Node.js is left alone with a warning. Refuses only a Node.js too old to run the release.
+# shellcheck source=node-runtime.sh
+. "$TEMP_DIR/src/setup/node-runtime.sh"
+st0r_node_upgrade "$NODE_BIN" | sed "s/^/$(timestamp) /" \
+  || refuse "Node.js $(st0r_node_major "$NODE_BIN") at ${NODE_BIN} is older than ${ST0R_NODE_MIN}, the oldest this release runs on — upgrade it, or re-run install.sh"
+
 # ── 2. Backup current installation ────────────────────────────────────────
 # Updates by older versions of this script ran as root and left root-owned
 # directories in the install tree. Hand directories (only) back to the service

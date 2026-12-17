@@ -125,6 +125,51 @@ test('unknown levels, old-format statuses, duplicate ids and malformed refs are 
     && /A-1: duplicate id/.test(e.message) && /ref "issue 5"/.test(e.message));
 });
 
+test('every structural rule is enforced: document, categories, items, evidence, history and capabilities', () => {
+  const d = tiny();
+  d.schema = 'st0r-roadmap/1';
+  d.updated = '30 Nov 2026';
+  d.categories[1].id = 'a';
+  delete d.categories[1].title;
+  const [a1, a2, a3, a4] = d.categories[0].items;
+  a1.id = 'a1';
+  delete a1.title;
+  a2.release = 'later';
+  a2.requires = 'manual';
+  a2.evidence = { kind: 'test' };
+  a3.evidence = [{ kind: 'screenshot' }, { kind: 'production', date: '2026-12-31', note: 'seen' }];
+  a3.history = [{ date: '2026-11-01', field: 'implementation', from: 'complete', to: 'complete', reason: 'x' }];
+  a4.history = [{ date: '2026-11-01', field: 'mood', from: 'a', to: 'b', reason: 'x' }];
+  d.categories.push({ id: 'c', title: 'Empty', items: [] });
+  d.capabilities = [
+    { id: 'x', title: 'X', state: 'mostly', summary: 's', items: ['Z-9'] },
+    { id: 'y', title: 'Y', state: 'not_available', summary: 's', items: ['A-3'] },
+    { id: 'z', title: 'Z', state: 'not_verified', summary: 's', items: ['B-1'] },
+  ];
+  let message = '';
+  assert.throws(() => validate(d), (e) => { message = e.message; return e instanceof RoadmapError; });
+  for (const expected of [
+    /schema must be "st0r-roadmap\/2"/, /updated must be a YYYY-MM-DD date/, /category id missing or duplicated: a/,
+    /category a: title missing/, /category c: needs at least one item/, /a1: id must look like ABC-1/, /a1: title missing/,
+    /A-2: release must be "current" or "future", not "later"/, /A-2: requires must be "production" or "test"/,
+    /A-2: evidence must be an array/, /A-3: evidence kind must be "test" or "production", not "screenshot"/,
+    /A-3: history entries need/, /A-4: history entries need/,
+    /capability x: unknown state "mostly"/, /capability x: unknown item Z-9/,
+    /capability y: "not_available" but an item is implemented/,
+  ]) assert.match(message, expected);
+
+  // A capability whose items are all implemented and validated must say so.
+  const ready = tiny();
+  ready.capabilities[0].state = 'not_verified';
+  assert.throws(() => validate(ready), /every listed item is implemented and validated; state should be "verified"/);
+  // Evidence cannot be observed after the roadmap was last updated.
+  const late = tiny();
+  late.categories[0].items[2].evidence = [{ kind: 'production', date: '2026-12-31', note: 'seen' }];
+  assert.throws(() => validate(late), /A-3: production evidence dated after the roadmap's updated date/);
+  // No categories at all.
+  assert.throws(() => validate({ ...tiny(), categories: [] }), /categories must be a non-empty array/);
+});
+
 test('infrastructure details and credentials are refused in public data', () => {
   for (const bad of ['host 10.1.2.3', 'mail me@example.com', 'token: abc']) {
     const d = tiny();

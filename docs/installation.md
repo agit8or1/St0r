@@ -72,7 +72,7 @@ installer never serves plain HTTP: a missing domain or certificate means the sel
 
 The installer will:
 
-1. Install Node.js 22, MariaDB, Nginx, `rsync`, `sqlite3`, `openssh-client` — and UrBackup Server if absent.
+1. Install Node.js 24, MariaDB, Nginx, `rsync`, `sqlite3`, `openssh-client` — and UrBackup Server if absent.
 2. Create the `urbackup_gui` database and apply the schema and migrations.
 3. Create the `st0r` system account (no login shell, home `/var/lib/st0r`), which St0r runs as. An
    existing install that ran as the user who installed it is moved to this account.
@@ -406,6 +406,15 @@ stays on the old account and the update log says why. Re-running `install.sh` ma
 Features that need root (UrBackup and OS updates, reboot, deleting backups, cleanup, image export,
 the log page) go through `/usr/local/lib/st0r/st0r-helper`; until an update has installed it, they
 report that the update should be run once more.
+
+**Node.js.** New installs get Node.js 24. St0r still runs on Node.js 22, which reaches end of life on
+2027-04-30. Updates move an install on Node.js 22 up to 24 when the Node.js is the NodeSource package
+`install.sh` set up: the updater points the NodeSource apt source at Node.js 24 and installs it with apt,
+which checks it against the NodeSource key apt already trusts. If that fails, the apt source is put back
+and the update carries on with Node.js 22. Any other Node.js (nvm, a distribution package, a tarball) is
+not touched: the update log says so, and you upgrade it yourself, or re-run `install.sh`. An update
+refuses to install on a Node.js older than 22. The updater that does this ships in the release after
+the one that first carries it, because each update runs the updater installed by the previous release.
 
 ### From a checkout
 

@@ -10,6 +10,7 @@ const ok = (name, steps = []) => ({ name, conclusion: 'success', steps: steps.ma
 const auditSteps = ['Audit', 'OSV-Scanner', 'Licences', 'Verify lockfile', 'Software bill of materials'];
 const allJobs = () => [
   ok('build-and-test / Build and test', ['Lint', 'Bundle size', 'Code quality', 'Test', 'Coverage report']),
+  ok('build-and-test / Build and test (Node.js 22)', ['Lint', 'Bundle size', 'Code quality', 'Test']),
   ok('security / CodeQL (javascript-typescript)'), ok('security / CodeQL (actions)'), ok('security / Gitleaks (redacted)'),
   ok('security / ShellCheck'), ok('security / actionlint'), { name: 'security / Dependency review', conclusion: 'skipped', steps: [] },
   ...['backend', 'agent', 'frontend', 'scripts/demo'].map((p) => ok(`dependencies / npm audit (${p})`, auditSteps)),
@@ -58,6 +59,9 @@ test('a complete weekly run: dependency warnings make it WARNING; ExploitHound i
     assert.equal(by['Software bill of materials (CycloneDX)'].state, 'PASS');
     assert.equal(by['Container images (Trivy image scan, Hadolint)'].state, 'NOT APPLICABLE');
     assert.equal(by['ExploitHound repository scan'].state, 'NOT RUN');
+    assert.equal(by['Build and tests on the oldest supported Node.js'].state, 'PASS');
+    // The primary job alone feeds the build, coverage and quality rows; the Node.js 22 one has its own.
+    assert.match(by['Build, type checks (tsc) and lint'].detail, /^build-and-test \/ Build and test: PASS$/);
     assert.equal(r.overall, 'WARNING');
     assert.match(markdown(r), /\| Dependencies \| Deprecated, outdated and unsupported components \| \*\*WARNING\*\* \|/);
     assert.equal(r.counts.PASS + r.counts.WARNING + r.counts['NOT RUN'] + r.counts['NOT APPLICABLE'] + r.counts.UNAVAILABLE + r.counts.FAIL, r.checks.length);
@@ -69,11 +73,13 @@ test('missing results are never PASS: no test totals, too few SBOMs, a cancelled
   try {
     const jobs = allJobs();
     jobs.find((j) => /Gitleaks/.test(j.name)).conclusion = 'cancelled';
+    jobs.find((j) => /Node\.js 22/.test(j.name)).conclusion = 'cancelled';
     const r = buildReport({ ...ctx({ jobs }), artifacts: dir });
     const by = Object.fromEntries(r.checks.map((c) => [c.check, c.state]));
     assert.equal(by['Regression, security and end-to-end tests'], 'UNAVAILABLE');
     assert.equal(by['Software bill of materials (CycloneDX)'], 'UNAVAILABLE');
     assert.equal(by['Secret scanning (Gitleaks, full history)'], 'NOT RUN');
+    assert.equal(by['Build and tests on the oldest supported Node.js'], 'NOT RUN');
     assert.equal(r.overall, 'UNAVAILABLE');
     assert.ok(r.notRun.some((n) => n.startsWith('Secret scanning')));
   } finally { rmSync(dir, { recursive: true }); }

@@ -85,37 +85,37 @@
   "indicators": {
     "development": {
       "label": "Development completion",
-      "percent": 97.9,
-      "credit": 83.25,
+      "percent": 99.1,
+      "credit": 84.25,
       "of": 85
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 95.2,
-      "count": 81,
+      "percent": 96.4,
+      "count": 82,
       "of": 85
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 70.5,
-      "count": 60,
+      "percent": 71.7,
+      "count": 61,
       "of": 85
     }
   },
   "items_current": 85,
   "items_future": 20,
   "implementation": {
-    "complete": 83,
+    "complete": 84,
     "substantial": 0,
     "partial": 0,
     "early": 1,
-    "not_started": 1
+    "not_started": 0
   },
   "states": {
-    "validated": 60,
+    "validated": 61,
     "tested": 21,
     "untested": 2,
-    "in_development": 2,
+    "in_development": 1,
     "future": 20
   },
   "capabilities": [
@@ -414,14 +414,14 @@
       "title": "Installation and upgrades",
       "current": 4,
       "future": 2,
-      "development": 75,
-      "testing": 75,
-      "readiness": 75,
+      "development": 100,
+      "testing": 100,
+      "readiness": 100,
       "states": {
-        "validated": 3,
+        "validated": 4,
         "tested": 0,
         "untested": 0,
-        "in_development": 1,
+        "in_development": 0,
         "future": 2
       }
     },
@@ -1532,12 +1532,12 @@
       "category": "install",
       "title": "Move the installer and CI to the next Node.js LTS before Node.js 22 reaches end of life (2027-04-30)",
       "release": "current",
-      "implementation": "not_started",
-      "credit": 0,
+      "implementation": "complete",
+      "credit": 1,
       "requires": "test",
-      "tested": false,
-      "validated": false,
-      "state": "in_development"
+      "tested": true,
+      "validated": true,
+      "state": "validated"
     },
     {
       "id": "UX-1",

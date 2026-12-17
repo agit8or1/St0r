@@ -1,7 +1,10 @@
 // node .github/scripts/audit-gate.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, ScannerError } from './audit-gate.mjs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { evaluate, main, ScannerError } from './audit-gate.mjs';
 
 const lock = { packages: { '': {}, 'node_modules/express': {}, 'node_modules/body-parser': {},
                            'node_modules/minimatch': { dev: true } } };
@@ -62,4 +65,54 @@ test('every exception names an owner (SEC-16)', () => {
   const { problems } = evaluate(report(minimatch), lock, [rule({ owner: undefined })], 'backend', '2026-11-06');
   assert.deepEqual(problems.map(p => p.replace(/\{.*\}/, '{}')), ['exception {} is missing "owner"']);
   assert.match(evaluate(report(), lock, [rule({ owner: '  ' })], 'backend', '2026-11-06').problems[0], /missing "owner"/);
+});
+
+// The command line, in-process: a throwaway root with the project's lockfile and the exceptions file,
+// and a stand-in for npm audit that returns the given output (or throws like a failed npm).
+function cli(audit, { exceptions = [], lockfile = lock } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'audit-cli-'));
+  try {
+    mkdirSync(join(root, '.github'));
+    mkdirSync(join(root, 'backend'));
+    writeFileSync(join(root, '.github/audit-exceptions.json'), JSON.stringify({ exceptions }));
+    if (lockfile) writeFileSync(join(root, 'backend/package-lock.json'), JSON.stringify(lockfile));
+    const lines = [];
+    const summaryFile = join(root, 'summary.md');
+    const code = main('backend', { root, audit: () => audit(), log: (l) => lines.push(l), summaryFile });
+    let summary = null;
+    try { summary = readFileSync(summaryFile, 'utf8'); } catch { /* not written */ }
+    return { code, out: lines.join('\n'), summary };
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+test('cli: a clean audit passes and writes the job summary', () => {
+  const r = cli(() => JSON.stringify(report()));
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.summary, /### npm audit: `backend` \(3 dependencies scanned\)/);
+  assert.match(r.summary, /No known advisories\./);
+});
+
+test('cli: a blocking advisory fails; an accepted one passes; a stale exception warns', () => {
+  const bad = cli(() => JSON.stringify(report(bodyParser)));
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /::error::backend: high body-parser GHSA-27r3-jxmh-p828 \(production\): body-parser issue/);
+  assert.match(bad.summary, /\| blocking \| high \| body-parser <9 \| GHSA-27r3-jxmh-p828 \| production \|/);
+  const ok = cli(() => JSON.stringify(report(minimatch)), { exceptions: [rule({ expires: '2099-01-01', reason: 'lint | only' })] });
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.summary, /\| accepted \| moderate \| minimatch <9 \| GHSA-g3hv-75wg-m249 \| dev\/build only \| lint \\\| only \|/);
+  const stale = cli(() => JSON.stringify(report()), { exceptions: [rule({ expires: '2099-01-01' })] });
+  assert.equal(stale.code, 0);
+  assert.match(stale.out, /::warning::backend: stale audit exception minimatch GHSA-g3hv-75wg-m249/);
+  const invalid = cli(() => JSON.stringify(report()), { exceptions: [rule({ owner: '' })] });
+  assert.equal(invalid.code, 1);
+  assert.match(invalid.out, /::error::backend: exception .* is missing "owner"/);
+});
+
+test('cli: an audit that cannot run is exit code 2, never clean', () => {
+  const notJson = cli(() => 'npm ERR! something');
+  assert.equal(notJson.code, 2);
+  assert.match(notJson.out, /::error::backend: npm audit output is not JSON: npm ERR!/);
+  assert.equal(cli(() => { throw new ScannerError('npm audit did not run: ENOENT'); }).code, 2);
+  assert.match(cli(() => '{}', { lockfile: null }).out, /no package-lock\.json to audit/);
+  assert.equal(cli(() => JSON.stringify({ error: { summary: 'registry unreachable' } })).code, 2);
 });

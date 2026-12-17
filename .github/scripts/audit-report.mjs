@@ -151,6 +151,7 @@ export function buildReport(ctx) {
   const build = fromJobs(jobs, /Build and test$/);
   add('Build', 'Build, type checks (tsc) and lint', fromJobs(jobs, /Build and test$/, 'Lint'));
   add('Build', 'Frontend bundle budget', fromJobs(jobs, /Build and test$/, 'Bundle size'));
+  add('Build', 'Build and tests on the oldest supported Node.js', fromJobs(jobs, /Build and test \(Node\.js \d+\)$/));
   add('Tests', 'Regression, security and end-to-end tests', testsCheck(a.tests, jobs, build));
   add('Tests', 'Code coverage (against the recorded floor)', coverageCheck(a.coverage, jobs, build));
   add('Code quality', 'Complexity, module size, duplication and polling (against the recorded baseline)', qualityCheck(a.quality, jobs, build));
