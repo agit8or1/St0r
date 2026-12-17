@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   St0r meets it.
 - About page: the Node.js requirement now reads 22+ (it said 20+, but the installer has required Node.js 22 since
   3.2.151).
+- New installs get Node.js 24, the current long-term support release, instead of Node.js 22, which reaches end of
+  life on 2027-04-30. St0r still runs on Node.js 22, and CI tests both. Updates move a Node.js 22 install that came
+  from NodeSource (as `install.sh` sets up) to Node.js 24 through apt; any other Node.js is left alone with a note in
+  the update log. See docs/installation.md, *Updating*.
+- Remote agent installers install Node.js 24 instead of Node.js 20, which reached end of life on 2026-04-30.
 
 ## [3.2.159] - 2026-12-17
 

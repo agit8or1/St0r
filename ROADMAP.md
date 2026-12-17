@@ -7,12 +7,12 @@ badges and the block in the README are all generated from [`docs/roadmap.json`](
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 96.7%, testing and validation 94.1%, production readiness 69.4%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 97.9%, testing and validation 95.2%, production readiness 70.5%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 96.7%** · **Testing & validation 94.1%** · **Production readiness 69.4%**. These measure different things and are never combined; they cover the 85 current-release items, and 20 future items are listed but not counted.
+**Development completion 97.9%** · **Testing & validation 95.2%** · **Production readiness 70.5%**. These measure different things and are never combined; they cover the 85 current-release items, and 20 future items are listed but not counted.
 
-Validated **59** · Implemented, tested **21** · Implemented, untested **2** · In development **3** · Future **20**.
+Validated **60** · Implemented, tested **21** · Implemented, untested **2** · In development **2** · Future **20**.
 
 ## What St0r can and cannot do today
 
@@ -94,7 +94,7 @@ do not lower an item's level; they show up in the other two indicators.
 | [Customer reporting](#reporting) | 3 | 1 | 100% | 100% | 33.3% |
 | [Security and access control](#security) | 18 | 0 | 94.4% | 94.4% | 77.7% |
 | [Clientst0r and Rem0te integrations](#integrations) | 0 | 4 | – | – | – |
-| [Installation and upgrades](#install) | 4 | 2 | 75% | 75% | 75% |
+| [Installation and upgrades](#install) | 4 | 2 | 100% | 100% | 100% |
 | [User interface and experience](#ui) | 6 | 1 | 100% | 100% | 100% |
 | [Testing and production readiness](#testing) | 7 | 1 | 100% | 100% | 100% |
 
@@ -303,7 +303,7 @@ All 4 items are future work.
 
 ## Installation and upgrades
 
-Current release: 4 items, development 75%, testing & validation 75%, production readiness 75%. 2 future items.
+Current release: 4 items, development 100%, testing & validation 100%, production readiness 100%. 2 future items.
 
 | ID | Item | Implementation | State | Evidence and notes |
 |---|---|---|---|---|
@@ -312,7 +312,7 @@ Current release: 4 items, development 75%, testing & validation 75%, production 
 | INS-3 | In-panel update with backup, database migrations and automatic rollback | Implemented | Validated | Reference installation, 2026-11-26: Update to v3.2.148 applied migration 011 and completed. · [v3.2.106](https://github.com/agit8or1/St0r/releases/tag/v3.2.106), [v3.2.119](https://github.com/agit8or1/St0r/releases/tag/v3.2.119) |
 | INS-4 | Offline or air-gapped installation (container image or standalone build) | Not started | Future | A community Docker packaging exists outside this repository. · [#23](https://github.com/agit8or1/St0r/issues/23) |
 | INS-5 | Installer support for non-apt distributions | Not started | Future |  |
-| INS-6 | Move the installer and CI to the next Node.js LTS before Node.js 22 reaches end of life (2027-04-30) | Not started | In development | Found by the weekly dependency health check on 2026-12-17: Node.js 22, which install.sh installs (NODE_MAJOR=22) and CI uses, reaches end of life on 2027-04-30. Raise NODE_MAJOR, the workflows' node-version and every lockfile's engines together (backend/tests/node-version.test.mjs checks they agree), and test an upgrade of an existing installation. |
+| INS-6 | Move the installer and CI to the next Node.js LTS before Node.js 22 reaches end of life (2027-04-30) | Implemented | Validated | Test: [`backend/tests/node-version.test.mjs`](backend/tests/node-version.test.mjs) · Test: [`.github/scripts/audit-report.test.mjs`](.github/scripts/audit-report.test.mjs) · Found by the weekly dependency health check on 2026-12-17. install.sh now installs Node.js 24 (LTS, end of life 2028-04-30; 26 was not chosen because its binary needs libatomic, which Ubuntu 24.04 does not install by default). Node.js 22 stays supported until its end of life: CI builds and runs every test on both (the Node.js 24 job keeps the required check's name; the weekly audit report has a row for the other). Updates move existing installs through setup/node-runtime.sh: only a NodeSource Node.js at /usr/bin/node is upgraded, by pointing its apt source at the new major so apt verifies it with the key it already trusts, with the source put back if apt fails; nvm, distribution and tarball installs are left alone with a warning, and a Node.js below 22 is refused. The remote agent installers (agent/install.sh and the script servers.ts generates) installed Node.js 20, past end of life since 2026-04-30; they now install 24 when Node.js is missing or older than 22. node-version.test.mjs checks that the versions agree and runs the upgrade against stand-in node and apt-get commands; no real host has been upgraded yet, and the updater that carries this reaches installs one release after it ships, since each update runs the previous release's updater. |
 
 <a id="ui"></a>
 

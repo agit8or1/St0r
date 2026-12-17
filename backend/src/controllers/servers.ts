@@ -808,11 +808,11 @@ if [ "\$(id -u)" != "0" ]; then
   exit 1
 fi
 
-# Install Node.js 20 if needed
-if ! command -v node &>/dev/null || [[ "\$(node --version 2>/dev/null | cut -d. -f1 | tr -d 'v')" -lt 20 ]]; then
-  echo "--- Installing Node.js 20 ---"
+# Install Node.js 24 if Node.js is missing or older than 22 (the oldest supported release)
+if ! command -v node &>/dev/null || [[ "\$(node --version 2>/dev/null | cut -d. -f1 | tr -d 'v')" -lt 22 ]]; then
+  echo "--- Installing Node.js 24 ---"
   apt-get update -qq
-  curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+  curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
   apt-get install -y nodejs
 fi
 echo "Node.js: \$(node --version)"

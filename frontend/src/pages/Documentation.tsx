@@ -165,7 +165,7 @@ export function Documentation() {
               <ul className="space-y-2">
                 <li className="flex items-start gap-2">
                   <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400 mt-0.5 shrink-0" />
-                  <span className="text-gray-600 dark:text-gray-400">Node.js 20.x (if not already installed)</span>
+                  <span className="text-gray-600 dark:text-gray-400">Node.js 24 (if Node.js is missing or older than 22)</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400 mt-0.5 shrink-0" />

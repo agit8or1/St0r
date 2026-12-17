@@ -18,9 +18,19 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Build and test
+    # The Node.js install.sh installs, and the oldest one St0r still runs on (setup/node-runtime.sh,
+    # ST0R_NODE_MIN). The first keeps the required check's name; coverage and results come from it.
+    name: ${{ matrix.primary && 'Build and test' || format('Build and test (Node.js {0})', matrix.node) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - node: 24
+            primary: true
+          - node: 22
+            primary: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,7 +38,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
 
       - name: Build backend
         working-directory: backend
@@ -151,14 +161,14 @@ jobs:
       # Line, function and branch coverage per project in the job summary, merged lcov files as an artifact.
       # Fails when coverage falls below the floor recorded in .github/quality-baseline.json.
       - name: Coverage report
-        if: always()
+        if: always() && matrix.primary
         run: |
           node .github/scripts/coverage-summary.mjs --floor .github/quality-baseline.json \
             backend=coverage/backend,backend,backend/dist \
             scripts=coverage/scripts,.
 
       - name: Upload coverage
-        if: always()
+        if: always() && matrix.primary
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
@@ -169,7 +179,7 @@ jobs:
 
       # Totals and measurements only (no test logs): the weekly audit report reads them.
       - name: Upload test results
-        if: always()
+        if: always() && matrix.primary
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results

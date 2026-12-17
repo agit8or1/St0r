@@ -719,8 +719,9 @@
         },
         {
           "id": "INS-6", "title": "Move the installer and CI to the next Node.js LTS before Node.js 22 reaches end of life (2027-04-30)",
-          "implementation": "not_started", "release": "current", "requires": "test",
-          "notes": "Found by the weekly dependency health check on 2026-12-17: Node.js 22, which install.sh installs (NODE_MAJOR=22) and CI uses, reaches end of life on 2027-04-30. Raise NODE_MAJOR, the workflows' node-version and every lockfile's engines together (backend/tests/node-version.test.mjs checks they agree), and test an upgrade of an existing installation."
+          "implementation": "complete", "release": "current", "requires": "test",
+          "evidence": [{"kind": "test", "ref": "backend/tests/node-version.test.mjs"}, {"kind": "test", "ref": ".github/scripts/audit-report.test.mjs"}],
+          "notes": "Found by the weekly dependency health check on 2026-12-17. install.sh now installs Node.js 24 (LTS, end of life 2028-04-30; 26 was not chosen because its binary needs libatomic, which Ubuntu 24.04 does not install by default). Node.js 22 stays supported until its end of life: CI builds and runs every test on both (the Node.js 24 job keeps the required check's name; the weekly audit report has a row for the other). Updates move existing installs through setup/node-runtime.sh: only a NodeSource Node.js at /usr/bin/node is upgraded, by pointing its apt source at the new major so apt verifies it with the key it already trusts, with the source put back if apt fails; nvm, distribution and tarball installs are left alone with a warning, and a Node.js below 22 is refused. The remote agent installers (agent/install.sh and the script servers.ts generates) installed Node.js 20, past end of life since 2026-04-30; they now install 24 when Node.js is missing or older than 22. node-version.test.mjs checks that the versions agree and runs the upgrade against stand-in node and apt-get commands; no real host has been upgraded yet, and the updater that carries this reaches installs one release after it ships, since each update runs the previous release's updater."
         }
       ]
     },
