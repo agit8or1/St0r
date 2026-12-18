@@ -1,12 +1,8 @@
 {
-  "version": "3.2.160",
-  "releaseDate": "2026-12-17",
+  "version": "3.2.161",
+  "releaseDate": "2026-12-18",
   "changelog": [
-    "Security: two-factor authentication no longer uses the unmaintained speakeasy library; codes are checked by St0r's own RFC 6238 implementation on Node.js's built-in crypto. Existing 2FA keeps working; nothing needs to be enrolled again.",
-    "New installs get Node.js 24, the current long-term support release. St0r still runs on Node.js 22 (end of life 2027-04-30), and CI tests both.",
-    "Updates move a Node.js install that came from NodeSource (as install.sh sets up) to Node.js 24 through apt; any other Node.js is left alone with a note in the update log. This step runs from the update after this one.",
-    "Remote agent installers install Node.js 24 instead of Node.js 20, which reached end of life on 2026-04-30.",
-    "About page: a Security & Code Quality section listing how St0r is built and tested, with links to the security policy and the live automated checks.",
-    "About page: the Node.js requirement now reads 22+ (it said 20+)."
+    "Endpoints: regenerating an endpoint's authentication key with a malformed endpoint ID now gets a clear error instead of being passed to UrBackup as an invalid ID.",
+    "Endpoints: disabling and enabling an endpoint no longer accept malformed IDs such as 12abc."
   ]
 }
