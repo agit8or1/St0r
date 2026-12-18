@@ -208,7 +208,7 @@ Backend settings live in `/opt/urbackup-gui/backend/.env`. The full annotated li
 | `JWT_SECRET` | Session signing key. Required; no default is accepted |
 | `APP_SECRET_KEY` | Encrypts replication SSH credentials at rest |
 | `URBACKUP_DB_PATH` | Path to `backup_server.db` (default `/var/urbackup/backup_server.db`) |
-| `URBACKUP_API_URL` | UrBackup HTTP API (default `http://localhost:55414/x`) |
+| `URBACKUP_API_URL` | UrBackup HTTP API (default `http://localhost:55414/x`). Keep it on `localhost`: the API is plain HTTP, and St0r sends UrBackup's admin login and downloads endpoint installers through it, so anyone between St0r and a remote UrBackup could read the login or swap the installer. St0r also reads UrBackup's database files directly, so the two must run on the same machine anyway |
 | `URBACKUP_PASSWORD` | Leave empty if the UrBackup admin account has no password |
 | `ST0R_DISK_*` | Disk guard thresholds — see `.env.example` |
 | `ST0R_TRANSPORT` | `https` (nginx on this host terminates TLS, default) or `proxy` — see [HTTPS and transport security](#https-and-transport-security) |
