@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.162] - 2026-12-18
+
 ### Fixed
 - Endpoint installer downloads: St0r now refuses an installer from UrBackup larger than 256 MiB instead of reading
   it all into memory. UrBackup's own installers are well under this (about 61 MB for Windows).
+
+### Documentation
+- Configuration reference and `.env.example`: keep `URBACKUP_API_URL` on `localhost`. The UrBackup API is plain HTTP
+  and carries UrBackup's admin login and the endpoint installers.
 
 ## [3.2.161] - 2026-12-18
 

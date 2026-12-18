@@ -1,8 +1,8 @@
 {
-  "version": "3.2.161",
+  "version": "3.2.162",
   "releaseDate": "2026-12-18",
   "changelog": [
-    "Endpoints: regenerating an endpoint's authentication key with a malformed endpoint ID now gets a clear error instead of being passed to UrBackup as an invalid ID.",
-    "Endpoints: disabling and enabling an endpoint no longer accept malformed IDs such as 12abc."
+    "Endpoint installer downloads: St0r now refuses an installer from UrBackup larger than 256 MiB instead of reading it all into memory. UrBackup's own installers are well under this (about 61 MB for Windows).",
+    "Docs: keep URBACKUP_API_URL on localhost; the UrBackup API is plain HTTP and carries UrBackup's admin login and the endpoint installers."
   ]
 }
