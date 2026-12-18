@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { linuxWrapperHeader, windowsWrapperScript, nsisString, buildWindowsWrapper, readInstaller } from '../dist/services/installerWrapper.js';
+import { linuxWrapperHeader, windowsWrapperScript, nsisString, buildWindowsWrapper, readInstaller, MAX_INSTALLER_BYTES } from '../dist/services/installerWrapper.js';
 
 test('the Linux header removes the old client settings and runs the installer that follows it', () => {
   const dir = mkdtempSync(join(tmpdir(), 'st0r-wrap-'));
@@ -86,4 +86,26 @@ test('a short installer download is an error, not a broken installer', async () 
   assert.equal((await readInstaller(ok)).length, 1000);
   const short = new Response(body.subarray(0, 900), { headers: { 'content-length': '1000' } });
   await assert.rejects(readInstaller(short), /900 of 1000 bytes/);
+});
+
+test('an installer over the size limit is refused, announced or not, without reading the rest', async () => {
+  assert.equal(MAX_INSTALLER_BYTES, 256 * 1024 * 1024);
+  // Exactly at the limit is fine.
+  assert.equal((await readInstaller(new Response(Buffer.alloc(1000, 1)), 1000)).length, 1000);
+
+  // Announced too large: refused before any of the body is read.
+  let pulled = 0;
+  const announced = new Response(new ReadableStream({ pull(c) { pulled++; c.enqueue(new Uint8Array(10)); } }),
+    { headers: { 'content-length': String(MAX_INSTALLER_BYTES + 1) } });
+  await assert.rejects(readInstaller(announced), /larger than the 256 MiB limit/);
+  assert.ok(pulled <= 1, `read ${pulled} chunks of a body it should not read`);
+
+  // No Content-Length, but an endless body: stops and cancels as soon as the limit is passed.
+  let cancelled = false;
+  const endless = new Response(new ReadableStream({
+    pull(c) { c.enqueue(new Uint8Array(400)); },
+    cancel() { cancelled = true; },
+  }));
+  await assert.rejects(readInstaller(endless, 1000), /larger than the/);
+  assert.ok(cancelled, 'the download was not cancelled');
 });

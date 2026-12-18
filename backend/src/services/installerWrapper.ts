@@ -120,22 +120,39 @@ export async function hasMakensis(): Promise<boolean> {
 }
 
 /**
+ * The largest installer St0r accepts from UrBackup. UrBackup 2.5's installers are
+ * about 61 MB (Windows) and 27 MB (Linux); this leaves room for later versions
+ * while keeping a misbehaving server from filling St0r's memory.
+ */
+export const MAX_INSTALLER_BYTES = 256 * 1024 * 1024;
+
+/**
  * Reads a whole response body and checks it against Content-Length. UrBackup
  * closes the connection as it finishes sending, and a reader that falls behind
- * can lose the last part of the file, so anything short is an error.
+ * can lose the last part of the file, so anything short is an error. Anything
+ * over `maxBytes`, announced or actually sent, is refused without reading the rest.
  */
-export async function readInstaller(response: Response): Promise<Buffer> {
+export async function readInstaller(response: Response, maxBytes = MAX_INSTALLER_BYTES): Promise<Buffer> {
   if (!response.body) throw new Error('UrBackup sent no installer');
+  const tooLarge = () => new Error(`UrBackup sent an installer larger than the ${Math.round(maxBytes / 1048576)} MiB limit`);
+  const expected = Number(response.headers.get('content-length'));
+  if (expected > maxBytes) {
+    await response.body.cancel().catch(() => undefined);
+    throw tooLarge();
+  }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    chunks.push(value);
     size += value.length;
+    if (size > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw tooLarge();
+    }
+    chunks.push(value);
   }
-  const expected = Number(response.headers.get('content-length'));
   if (expected && size !== expected) throw new Error(`UrBackup sent ${size} of ${expected} bytes of the installer`);
   return Buffer.concat(chunks, size);
 }
