@@ -484,16 +484,18 @@ A release ships only with:
 - no unexplained drop in test coverage.
 
 **Coverage.** *Build and test* fails when coverage falls more than 0.5 points below the floor in
-`.github/quality-baseline.json`. The floor was measured on `main` on 2026-12-17:
+`.github/quality-baseline.json`. The floor was measured on `main`, the backend on 2026-12-17 and the repository
+scripts on 2026-12-18:
 
 | Project | Lines | Functions | Branches |
 |---|---:|---:|---:|
 | backend | 56.0% | 64.2% | 66.8% |
-| repository scripts | 85.0% | 92.2% | 87.9% |
+| repository scripts | 89.4% | 94.5% | 88.6% |
 
 Test files are not counted as covered code. Until 2026-12-17 the scripts figure under Node.js 22 included the
 test files in `.github/scripts`, which inflated it. Measured on source files only, the scripts were at 86.3% of
-branches, under the floor; tests were added to bring them back above it rather than lowering the floor.
+branches, under the floor; tests were added to bring them back above it rather than lowering the floor. On
+2026-12-18 the scripts floor was raised to those new figures (it was 85.0% / 92.2% / 87.9%).
 
 The frontend and the agent are not measured: their tests run through Vite, a browser or a separate process,
 which Node's coverage does not see.
