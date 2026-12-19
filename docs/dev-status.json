@@ -1,7 +1,7 @@
 {
   "schema": "st0r-dev-status/2",
   "product": "St0r",
-  "updated": "2026-12-17",
+  "updated": "2026-12-19",
   "source": "docs/roadmap.json",
   "method": {
     "scope": "Indicators cover current-release items only. Future items are listed but excluded. Percentages are rounded down.",
@@ -103,7 +103,7 @@
     }
   },
   "items_current": 85,
-  "items_future": 20,
+  "items_future": 21,
   "implementation": {
     "complete": 84,
     "substantial": 0,
@@ -116,7 +116,7 @@
     "tested": 21,
     "untested": 2,
     "in_development": 1,
-    "future": 20
+    "future": 21
   },
   "capabilities": [
     {
@@ -253,7 +253,7 @@
       "id": "endpoints",
       "title": "Endpoint management",
       "current": 9,
-      "future": 0,
+      "future": 1,
       "development": 100,
       "testing": 88.8,
       "readiness": 66.6,
@@ -262,7 +262,7 @@
         "tested": 2,
         "untested": 1,
         "in_development": 0,
-        "future": 0
+        "future": 1
       }
     },
     {
@@ -782,6 +782,18 @@
       "tested": false,
       "validated": false,
       "state": "untested"
+    },
+    {
+      "id": "EP-10",
+      "category": "endpoints",
+      "title": "Native St0r desktop UI for the Windows UrBackup client",
+      "release": "future",
+      "implementation": "early",
+      "credit": 0.25,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
     },
     {
       "id": "RES-1",

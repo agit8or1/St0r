@@ -1,0 +1,216 @@
+// St0r Desktop UI, independent companion for the installed Windows client.
+// SPDX-License-Identifier: MIT. Contributed by Dezperados under the MIT License (see desktop/README.md); St0r's
+// LICENSE in the repository root applies.
+#include "St0rLogo.h"
+using H=void*; using U=unsigned; using I=long long; using W=const wchar_t*;
+struct R{int x,y,r,b;};
+struct WC{U style; I(*proc)(H,U,I,I);int a,b;H inst,icon,cursor,brush; W menu,name;};
+struct Time{unsigned short y,m,dow,d,h,min,s,ms;};
+static_assert(sizeof(WC)==72 && sizeof(wchar_t)==2);
+extern "C" {
+// KERNEL32
+U GetPrivateProfileIntW(W,W,int,W);int WritePrivateProfileStringW(W,W,W,W);
+U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToLocalFileTime(I*,I*);int FileTimeToSystemTime(I*,Time*);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);
+
+// USER32
+int ShowWindow(H,int);int SetForegroundWindow(H);H CreatePopupMenu();int AppendMenuW(H,U,I,W);int TrackPopupMenu(H,U,int,int,int,H,H);int DestroyMenu(H);int GetCursorPos(int*);U RegisterWindowMessageW(W);int PostMessageW(H,U,I,I);H FindWindowW(W,W);int IsWindowVisible(H);
+
+// ADVAPI32
+int QueryServiceStatusEx(H,U,H,U,U*);
+
+// SHELL32
+int Shell_NotifyIconW(U,H);int SHFileOperationW(H);I ShellExecuteW(H,W,W,W,W,int);
+
+// WS2_32
+int WSAStartup(unsigned short,H);I socket(int,int,int);int connect(I,H,int);int getsockname(I,H,int*);int setsockopt(I,int,int,H,int);int send(I,const char*,int,int);int recv(I,char*,int,int);int closesocket(I);
+
+// IPHLPAPI
+U GetExtendedTcpTable(H,U*,int,U,U,U);
+
+// KERNEL32
+H GetModuleHandleW(W); void ExitProcess(U); int GetComputerNameW(wchar_t*,U*); U GetFileAttributesW(W); U GetLastError(); void GetLocalTime(Time*);
+int CreateProcessW(W,wchar_t*,H,H,int,U,H,W,H,H); int CloseHandle(H);
+
+// USER32
+int SetProcessDPIAware(); int GetSystemMetrics(int); H LoadCursorW(H,W); H CreateIconFromResourceEx(const unsigned char*,U,int,U,int,int,U);
+unsigned short RegisterClassW(WC*); H CreateWindowExW(U,W,W,U,int,int,int,int,H,H,H,H);
+int GetMessageW(H,H,U,U); int TranslateMessage(H); I DispatchMessageW(H); I DefWindowProcW(H,U,I,I);
+void PostQuitMessage(int); int InvalidateRect(H,R*,int); H BeginPaint(H,H); int EndPaint(H,H); int GetClientRect(H,R*); int DrawTextW(H,W,int,R*,U);
+int MessageBoxW(H,W,W,U); I SetTimer(H,I,U,H); H SetCursor(H); int DestroyWindow(H); int DrawIconEx(H,int,int,H,int,int,U,H,U);
+int AdjustWindowRect(R*,U,int); int SystemParametersInfoW(U,U,H,U);
+
+// GDI32
+H CreateSolidBrush(U); H CreatePen(int,int,U); H SelectObject(H,H); int DeleteObject(H); int RoundRect(H,int,int,int,int,int,int);
+int SetBkMode(H,int); U SetTextColor(H,U); H CreateFontW(int,int,int,int,int,U,U,U,U,U,U,U,U,W);
+H CreateCompatibleDC(H); H CreateCompatibleBitmap(H,int,int); int BitBlt(H,int,int,int,int,H,int,int,U); int DeleteDC(H);
+int MoveToEx(H,int,int,H); int LineTo(H,int,int);
+
+// ADVAPI32
+H OpenSCManagerW(W,W,U); H OpenServiceW(H,W,U); int QueryServiceStatus(H,U*); int CloseServiceHandle(H);
+
+// SHELL32
+int SHGetFolderPathW(H,int,H,U,wchar_t*);
+
+}
+static H win,logo,arrow,hand,dc;
+static int page,scale,dx,dy,focus=-1,hover=-1,state;
+static bool dark,found;
+static wchar_t device[256],folder[320],exe[360],stamp[]=L"00:00:00";
+static U bg,panel,ink,muted,line,blue,tint;
+struct Target {R rect;int action;};
+static Target targets[32];static int count;
+int min2(int a,int b){return a<b?a:b;}
+int len(W s){int i=0;while(s[i])++i;return i;}
+void append(wchar_t*d,W s){d+=len(d);while(*s)*d++=*s++;*d=0;}
+void two(int i,int n){stamp[i]=48+n/10;stamp[i+1]=48+n%10;}
+void check(){
+ Time t;GetLocalTime(&t);two(0,t.h);two(3,t.min);two(6,t.s);
+ state=-1; H mgr=OpenSCManagerW(nullptr,nullptr,1);
+ if(mgr){H svc=OpenServiceW(mgr,L"UrBackupClientBackend",4);
+ if(svc){U status[7];if(QueryServiceStatus(svc,status))state=status[1];CloseServiceHandle(svc);}
+ else if(GetLastError()==1060)state=0;
+ CloseServiceHandle(mgr);}
+ found=false;
+ for(int k=0;k<2&&!found;k++){
+  if(SHGetFolderPathW(nullptr,k?42:38,nullptr,0,folder)!=0)continue;
+  append(folder,L"\\UrBackup");exe[0]=0;append(exe,folder);append(exe,L"\\UrBackupClient.exe");
+  U f=GetFileAttributesW(exe);found=f!=0xffffffff&&!(f&16);
+ }
+}
+void launch(W verb){
+ check();if(!found){MessageBoxW(win,L"UrBackupClient.exe was not found in either standard Program Files folder.",L"St0r",48);return;}
+ wchar_t cmd[440]=L"\"";append(cmd,exe);append(cmd,L"\" ");append(cmd,verb);
+ alignas(8) U si[26]={104};H pi[3]={};
+ if(CreateProcessW(exe,cmd,nullptr,nullptr,0,0,nullptr,folder,si,pi)){CloseHandle(pi[0]);CloseHandle(pi[1]);}
+ else MessageBoxW(win,L"Windows could not open the UrBackup dialog. Check the original client.",L"St0r",48);
+}
+int sc(int a){return (a*scale+500)/1000;}
+int X(int a){return dx+sc(a);}int Y(int a){return dy+sc(a);}
+U rgb(U c){return (c>>16)|(c&0xff00)|((c&255)<<16);}
+void box(int x,int y,int w,int h,int radius,U c,U edge=0){
+ H b=CreateSolidBrush(rgb(c)),p=CreatePen(0,1,rgb(edge?edge:c)),ob=SelectObject(dc,b),op=SelectObject(dc,p);
+ RoundRect(dc,X(x),Y(y),X(x+w),Y(y+h),sc(2*radius),sc(2*radius));SelectObject(dc,ob);SelectObject(dc,op);DeleteObject(b);DeleteObject(p);
+}
+void label(int x,int y,int w,int size,W text,U color,int weight=400,bool center=false){
+ H f=CreateFontW(-sc(size),0,0,0,weight,0,0,0,1,0,0,5,0,L"Segoe UI"),old=SelectObject(dc,f);
+ R r{X(x),Y(y),X(x+w),Y(y+size+10)};SetTextColor(dc,rgb(color));DrawTextW(dc,text,-1,&r,0x8824|(center?1:0));SelectObject(dc,old);DeleteObject(f);
+}
+bool target(int x,int y,int w,int h,int id){
+ targets[count++]={{X(x),Y(y),X(x+w),Y(y+h)},id};return id==hover||id==focus;
+}
+void button(int x,int y,int w,W name,int id,bool primary=false){
+ bool on=target(x,y,w,38,id);box(x,y,w,38,8,primary?(on?0x1d4ed8:0x2563eb):tint,on?blue:0);
+ label(x,y+7,w,14,name,primary?0xffffff:blue,600,true);
+}
+void glyph(int x,int y,W sym,U color){
+ H f=CreateFontW(-sc(18),0,0,0,400,0,0,0,1,0,0,5,0,L"Segoe MDL2 Assets"),old=SelectObject(dc,f);
+ R r{X(x),Y(y),X(x+24),Y(y+24)};SetTextColor(dc,rgb(color));DrawTextW(dc,sym,-1,&r,37);SelectObject(dc,old);DeleteObject(f);
+}
+void row(int y,W title,W desc,int id,W icon){
+ box(248,y,704,100,12,panel,line);box(268,y+29,42,42,10,tint);glyph(277,y+38,icon,blue);
+ label(326,y+19,438,17,title,ink,600);label(326,y+48,466,14,desc,muted);
+ if(found)button(812,y+31,118,L"Open",id);else label(795,y+38,145,13,L"Client not found",muted,600,true);
+}
+W statusText(){return state==4?L"Service running":state==0?L"Service not installed":state==1?L"Service stopped":state==7?L"Service paused":state==-1?L"Status unavailable":L"Service changing state";}
+W name(int i){return i==0?L"Overview":i==1?L"Backups":i==2?L"Restore":i==3?L"Logs":L"Settings";}
+static bool hiddenPref=true;
+static wchar_t prefs[320];
+void loadPrefs(){
+ if(SHGetFolderPathW(nullptr,28,nullptr,0,prefs)!=0){prefs[0]=0;return;}
+ append(prefs,L"\\St0r-Desktop.ini");
+ dark=GetPrivateProfileIntW(L"Desktop",L"Dark",0,prefs)==1;
+ hiddenPref=GetPrivateProfileIntW(L"Desktop",L"CloseToTray",1,prefs)==1;
+}
+bool remember(W key,bool value){return *prefs&&WritePrivateProfileStringW(L"Desktop",key,value?L"1":L"0",prefs);}
+
+#include "local.h"
+#include "shell.h"
+#include "pages.h"
+void draw(int w,int h){
+ count=0;scale=min2(w*1000/980,h*1000/640);if(scale<=0)return;dx=dy=0;
+ bg=dark?0x111827:0xf6f8fc;panel=dark?0x1f2937:0xffffff;ink=dark?0xf1f5f9:0x111827;muted=dark?0xb5c1d1:0x53657b;
+ blue=dark?0x89b6ff:0x225ad6;tint=dark?0x253d62:0xeaf2ff;line=dark?0x37465b:0xdfe6ef;
+ SetBkMode(dc,1);box(0,0,w*1000/scale+4,h*1000/scale+4,0,bg);
+ dx=(w-sc(980))/2;dy=(h-sc(640))/2;
+ box(0,0,218,640,0,panel,line);if(logo)DrawIconEx(dc,X(18),Y(21),logo,sc(52),sc(52),0,nullptr,3);
+ label(78,17,125,29,L"St0r",ink,700);label(79,53,132,11,L"DESKTOP UI",muted,600);
+ label(24,111,160,11,L"WORKSPACE",muted,600);
+ for(int i=0;i<5;i++){int y=146+i*48;bool hot=target(12,y,194,41,i);U c=i==page?blue:ink;
+ if(hot||i==page)box(12,y,194,41,9,i==page?tint:bg,focus==i?blue:0);
+ glyph(24,y+8,i==0?L"\uE80F":i==1?L"\uEDA2":i==2?L"\uE777":i==3?L"\uE9D5":L"\uE713",c);label(61,y+8,137,15,name(i),c,600);}
+ button(18,420,181,dark?L"Light appearance":L"Dark appearance",5);
+ label(24,553,174,14,device,ink,600);label(24,577,180,13,L"Powered by UrBackup",muted);
+ label(249,25,400,12,L"ST0R   /   LOCAL CLIENT",muted,600);label(823,25,130,12,L"PREVIEW   0.4",muted,600,true);
+ label(248,66,535,32,name(page),ink,700);button(835,70,117,L"Refresh",6);
+ content();
+}
+int hit(I l){int x=short(l),y=short(l>>16);for(int i=0;i<count;i++){R r=targets[i].rect;if(x>=r.x&&x<r.r&&y>=r.y&&y<r.b)return targets[i].action;}return -1;}
+void click(int id){
+ if(id<0)return;
+ note=nullptr;
+ if(id==35)id=1;
+ if(id==36)id=3;
+ if(id==37)id=4;
+ if(id<5){page=id;offset=selectedLog=0;focus=-1;refresh();}
+ else if(id==5){dark=!dark;if(!remember(L"Dark",dark))note=L"Appearance changed for this session only."; }
+ else if(id==6)refresh();
+ else if(id>=12&&id<=17&&live->ok&&permitted(live->caps,id)){
+ if(id==17){if(live->caps&4096)launch(L"access \"\"");}
+ else launch(id==12?L"paths":id==13?L"selectWindowsComponents":id==14?L"restoreWindowsComponents":id==15?L"settings":L"info");
+ }
+ else if(id>=20&&id<=25&&live->ok&&permitted(live->caps,id)){
+ if(job)note=L"Please wait for the current check.";
+ else if(MessageBoxW(win,id<24?L"Send this backup request to UrBackup now?":id==24?L"Pause the current operation?":L"Resume the current operation?",title(id),0x124)==6)refresh(id);}
+ else if(id==30)install();
+ else if(id==31){selectedLog=offset=0;refresh();}
+ else if(id==32||id==33){int step=page==3?8:4;if(id==32&&offset>=step)offset-=step;else if(id==33&&offset+step<live->rows)offset+=step;}
+ else if(id==34){hiddenPref=!hiddenPref;if(!remember(L"CloseToTray",hiddenPref))note=L"Tray preference changed for this session only."; }
+ else if(id>=40&&id<48&&live->kind==page&&live->logid==selectedLog&&offset+id-40<live->rows){
+ int index=offset+id-40;
+ if(page==3&&!selectedLog){selectedLog=live->ids[index];offset=0;refresh();}
+ else MessageBoxW(win,live->lines[index],page==3?L"St0r | Log":L"St0r | Backup path",64);}
+ repaint();
+}
+I proc(H hwnd,U msg,I key,I arg){
+ if(restart&&msg==restart){tray=false;notify();return 0;}
+ switch(msg){
+ case 0x8002:reveal();return 0;
+ case 0x8001:if(arg==0x202)reveal();else if(arg==0x205)popup();return 0;
+ case 16:if(tray&&hiddenPref){hidden=true;ShowWindow(hwnd,0);}else DestroyWindow(hwnd);return 0;
+ case 2:if(tray)Shell_NotifyIconW(2,&ni);PostQuitMessage(0);return 0;
+ case 20:return 1;
+ case 5:InvalidateRect(hwnd,nullptr,0);return 0;
+ case 15:{
+ alignas(8) char ps[96];H out=BeginPaint(hwnd,ps);R r;GetClientRect(hwnd,&r);
+ if(r.r>0&&r.b>0){dc=CreateCompatibleDC(out);H bitmap=CreateCompatibleBitmap(out,r.r,r.b),org=SelectObject(dc,bitmap);
+ draw(r.r,r.b);BitBlt(out,0,0,r.r,r.b,dc,0,0,0xcc0020);SelectObject(dc,org);DeleteObject(bitmap);DeleteDC(dc);}
+ EndPaint(hwnd,ps);return 0;}
+ case 0x113:if(key==1)refresh();else complete();return 0;
+ case 0x200:{int id=hit(arg);if(hover!=id){hover=id;InvalidateRect(hwnd,nullptr,0);}SetCursor(id>=0?hand:arrow);return 0;}
+ case 0x202:focus=-1;click(hit(arg));return 0;
+ case 0x100:
+ if(key==27)PostMessageW(hwnd,16,0,0);
+ else if(key==116)click(6);
+ else if(key==9&&count){int i=0;while(i<count&&targets[i].action!=focus)++i;focus=targets[i==count?0:(i+1)%count].action;InvalidateRect(hwnd,nullptr,0);}
+ else if(key==13||key==32){for(int i=0;i<count;++i)if(targets[i].action==focus){click(focus);break;}}
+ return 0;
+ }
+ return DefWindowProcW(hwnd,msg,key,arg);
+}
+extern "C" void start(){
+ SetProcessDPIAware();loadPrefs();H inst=GetModuleHandleW(nullptr);U n=256;if(!GetComputerNameW(device,&n))append(device,L"Local device");
+ arrow=LoadCursorW(nullptr,(W)32512);hand=LoadCursorW(nullptr,(W)32649);
+ logo=CreateIconFromResourceEx(stor_logo_png,sizeof stor_logo_png,1,0x30000,64,64,0);
+ WC wc{3,proc,0,0,inst,logo,arrow,nullptr,nullptr,L"St0rDesktopPreview04"};
+ H old=FindWindowW(wc.name,nullptr);if(old){PostMessageW(old,0x8002,0,0);ExitProcess(0);}
+ if(!RegisterClassW(&wc))ExitProcess(1);
+ R area{0,0,GetSystemMetrics(0),GetSystemMetrics(1)};SystemParametersInfoW(48,0,&area,0);
+ int w=area.r-area.x,h=area.b-area.y;int z=min2(1150,min2((w-40)*1000/980,(h-70)*1000/640));R rect{0,0,980*z/1000,640*z/1000};
+ U style=0xca0000;AdjustWindowRect(&rect,style,0);int width=rect.r-rect.x,height=rect.b-rect.y;check();
+ win=CreateWindowExW(0,wc.name,L"St0r Desktop UI   |   Preview",style|0x10000000,area.x+(w-width)/2,area.y+(h-height)/2,width,height,nullptr,nullptr,inst,nullptr);
+ if(!win)ExitProcess(2);
+ alignas(8) static unsigned char wsa[512];network=WSAStartup(514,wsa)==0;
+ restart=RegisterWindowMessageW(L"TaskbarCreated");notify();refresh();
+ SetTimer(win,1,15000,nullptr);SetTimer(win,2,160,nullptr);
+ alignas(8) char message[64];while(GetMessageW(message,nullptr,0,0)>0){TranslateMessage(message);DispatchMessageW(message);}ExitProcess(0);
+}
