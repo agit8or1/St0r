@@ -55,7 +55,15 @@ jobs:
           for dll in KERNEL32 USER32 GDI32 ADVAPI32 SHELL32 WS2_32 IPHLPAPI; do
             grep -q "DLL Name: $dll.dll" imports.txt || { echo "::error::missing import of $dll.dll"; exit 1; }
           done
-          # Stack protection is compiled in: __stack_chk_fail is the only code that raises __fastfail (int 0x29).
+          # Stack protection is compiled in: the handler raises __fastfail (int 0x29), and functions actually call it.
+          # The call count comes from the same compile as make.sh's, as assembly (the program itself is stripped).
           objdump -d "$exe" > disasm.txt
           grep -qE 'int +[$]0x29' disasm.txt || { echo "::error::stack protection missing (no __fastfail)"; exit 1; }
+          flags=$(sed -n 's/^g++ \(.*\) -c desktop.cpp .*/\1/p' desktop/src/make.sh)
+          [ -n "$flags" ] || { echo "::error::compiler flags not found in make.sh"; exit 1; }
+          # shellcheck disable=SC2086 # the flags are meant to split into words
+          (cd desktop/src && g++ $flags -S -o - desktop.cpp) > app.s
+          checks=$(grep -cE 'call[a-z]*[[:space:]]+__stack_chk_fail' app.s || true)
+          echo "Functions checking the stack guard: $checks" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$checks" -ge 5 ] || { echo "::error::stack protection is not applied (only $checks checks)"; exit 1; }
           echo "Built $(stat -c %s "$exe") bytes, sha256 $(sha256sum "$exe" | cut -d' ' -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
