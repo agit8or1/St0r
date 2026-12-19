@@ -16,7 +16,7 @@ U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,
 int ShowWindow(H,int);int SetForegroundWindow(H);H CreatePopupMenu();int AppendMenuW(H,U,I,W);int TrackPopupMenu(H,U,int,int,int,H,H);int DestroyMenu(H);int GetCursorPos(int*);U RegisterWindowMessageW(W);int PostMessageW(H,U,I,I);H FindWindowW(W,W);int IsWindowVisible(H);
 
 // ADVAPI32
-int QueryServiceStatusEx(H,U,H,U,U*);
+int QueryServiceStatusEx(H,U,H,U,U*);unsigned char SystemFunction036(H,U);
 
 // SHELL32
 int Shell_NotifyIconW(U,H);int SHFileOperationW(H);I ShellExecuteW(H,W,W,W,W,int);
@@ -51,6 +51,15 @@ H OpenSCManagerW(W,W,U); H OpenServiceW(H,W,U); int QueryServiceStatus(H,U*); in
 // SHELL32
 int SHGetFolderPathW(H,int,H,U,wchar_t*);
 
+}
+// Stack protection without a C runtime: make.sh builds with -fstack-protector-strong
+// -mstack-protector-guard=global, so the compiler checks this guard on return from functions with
+// arrays. start() gives it a random value (RtlGenRandom) before anything else runs. A mismatch means
+// the stack was overwritten: end the process at once with __fastfail(FAST_FAIL_STACK_COOKIE_CHECK_FAILURE),
+// as MSVC's /GS does, instead of returning into corrupted memory.
+extern "C" {
+unsigned long long __stack_chk_guard=0x2b992ddfa23249d6ULL;
+[[noreturn]] void __stack_chk_fail(){for(;;)__asm__ volatile("int $0x29"::"c"(2));}
 }
 static H win,logo,arrow,hand,dc;
 static int page,scale,dx,dy,focus=-1,hover=-1,state;
@@ -161,7 +170,7 @@ void click(int id){
  else if(id>=20&&id<=25&&live->ok&&permitted(live->caps,id)){
  if(job)note=L"Please wait for the current check.";
  else if(MessageBoxW(win,id<24?L"Send this backup request to UrBackup now?":id==24?L"Pause the current operation?":L"Resume the current operation?",title(id),0x124)==6)refresh(id);}
- else if(id==30)install();
+ // id 30 ("Install here") is not offered until the program is signed; see desktop/README.md.
  else if(id==31){selectedLog=offset=0;refresh();}
  else if(id==32||id==33){int step=page==3?8:4;if(id==32&&offset>=step)offset-=step;else if(id==33&&offset+step<live->rows)offset+=step;}
  else if(id==34){hiddenPref=!hiddenPref;if(!remember(L"CloseToTray",hiddenPref))note=L"Tray preference changed for this session only."; }
@@ -197,7 +206,10 @@ I proc(H hwnd,U msg,I key,I arg){
  }
  return DefWindowProcW(hwnd,msg,key,arg);
 }
-extern "C" void start(){
+// Not protected itself: it changes the guard, so its own frame would no longer match.
+extern "C" __attribute__((no_stack_protector)) void start(){
+ {unsigned long long g=0;if(!SystemFunction036(&g,sizeof g)||!g)g=__builtin_ia32_rdtsc()^(unsigned long long)&g^0x9e3779b97f4a7c15ULL;
+ g&=~0xffULL;__stack_chk_guard=g;} // low byte 0 so a string copy cannot reproduce the guard
  SetProcessDPIAware();loadPrefs();H inst=GetModuleHandleW(nullptr);U n=256;if(!GetComputerNameW(device,&n))append(device,L"Local device");
  arrow=LoadCursorW(nullptr,(W)32512);hand=LoadCursorW(nullptr,(W)32649);
  logo=CreateIconFromResourceEx(stor_logo_png,sizeof stor_logo_png,1,0x30000,64,64,0);

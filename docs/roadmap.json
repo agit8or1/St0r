@@ -241,7 +241,7 @@
         {
           "id": "EP-10", "title": "Native St0r desktop UI for the Windows UrBackup client",
           "implementation": "early", "release": "future", "requires": "production",
-          "notes": "Preview 0.4 source in desktop/, contributed under MIT in #112 (generated with ChatGPT; provenance checked against UrBackup's client source, see desktop/README.md). Shows status, starts and pauses backups, lists paths and logs, opens UrBackup's own dialogs, and respects the server's capability bits. Contributor confirmed no third-party source on 2026-12-19. Compiled on every change by the Desktop UI build workflow (not run, not signed, not published). Missing before it can ship: a full code review, tests on Windows, stack protection, code signing, delivery to endpoints. Not in releases.",
+          "notes": "Preview 0.4 source in desktop/, contributed under MIT in #112 (generated with ChatGPT; provenance checked against UrBackup's client source, see desktop/README.md). Shows status, starts and pauses backups, lists paths and logs, opens UrBackup's own dialogs, and respects the server's capability bits. Contributor confirmed no third-party source on 2026-12-19. Compiled on every change by the Desktop UI build workflow (not run, not signed, not published). Stack protection on (own guard and __fastfail handler, checked in CI, not yet run on Windows); \"Install here\" hidden until signed. Missing before it can ship: a full code review, tests on Windows, code signing, delivery to endpoints. Not in releases.",
           "refs": ["#112"]
         }
       ]

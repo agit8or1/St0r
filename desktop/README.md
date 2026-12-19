@@ -65,11 +65,13 @@ expected imports. It does not run it, sign it or publish it.
   client's `pw.txt` parameter, bounds every reply, confirms each action, and its permission masks match UrBackup's
   capability bits. Fixed since: text too long for its buffer is cut at a character boundary instead of vanishing,
   and the Restore page says "View backups" when the server has turned file restore off.
-- "Install here" copies the unsigned program into the UrBackup folder in Program Files; that should wait for
-  signing.
+- "Install here", which copies the program into the UrBackup folder in Program Files, is hidden until the program is
+  signed (the Settings page says "Install: needs a signed build"). The copy code is kept in `shell.h` for then.
 - Tests that run it on Windows (CI only compiles it).
-- Stack protection: the build uses `-fno-stack-protector`, because there is no C runtime to provide the stack
-  guard. Enabling it means supplying the guard and its failure handler, and testing that on Windows.
+- Stack protection is on (`-fstack-protector-strong -mstack-protector-guard=global`). With no C runtime,
+  `desktop.cpp` supplies the guard, which `start()` fills from `RtlGenRandom` before anything else runs, and the
+  failure handler, which ends the process with `__fastfail` as MSVC's `/GS` does. CI checks it is compiled in; it has
+  not yet been run on Windows. Building needs GCC 11 or later (for `no_stack_protector` on `start()`).
 - Code signing: Windows warns before running unsigned programs, and St0r's release signature does not cover Windows
   executables.
 - A way to deliver it to endpoints, for example through St0r's installer wrapper.
