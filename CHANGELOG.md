@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `desktop/`: the source of a preview St0r desktop UI for the Windows UrBackup client, contributed in #112 under the
+  MIT License. It is not built, shipped or installed yet; see `desktop/README.md`.
+
 ## [3.2.162] - 2026-12-18
 
 ### Fixed
