@@ -40,7 +40,7 @@ jobs:
       - name: Build with make.sh
         run: |
           g++ --version | head -1
-          ld -V | grep -q i386pep || { echo "::error::ld here has no PE (i386pep) support"; exit 1; }
+          grep -q i386pep <<< "$(ld -V)" || { echo "::error::ld here has no PE (i386pep) support"; exit 1; }
           bash desktop/src/make.sh 2>&1 | tee build.log
           if grep -E 'warning:' build.log; then echo "::error::the build has compiler warnings"; exit 1; fi
 
@@ -48,8 +48,9 @@ jobs:
         run: |
           exe=desktop/src/St0r-Desktop.exe
           file "$exe" | tee file.txt
-          grep -q 'PE32+ executable' file.txt && grep -q 'x86-64' file.txt && grep -qi 'GUI' file.txt \
-            || { echo "::error::not a 64-bit Windows GUI program"; exit 1; }
+          if ! { grep -q 'PE32+ executable' file.txt && grep -q 'x86-64' file.txt && grep -qi 'GUI' file.txt; }; then
+            echo "::error::not a 64-bit Windows GUI program"; exit 1
+          fi
           objdump -p "$exe" | grep -E 'DLL Name|DllCharacteristics' | tee imports.txt
           for dll in KERNEL32 USER32 GDI32 ADVAPI32 SHELL32 WS2_32 IPHLPAPI; do
             grep -q "DLL Name: $dll.dll" imports.txt || { echo "::error::missing import of $dll.dll"; exit 1; }
