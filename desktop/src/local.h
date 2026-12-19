@@ -17,7 +17,14 @@ void clear(H ptr,U n){volatile unsigned char* p=(volatile unsigned char*)ptr;whi
 bool equal(const char*s,const char*t){while(*s&&*s==*t){s++;t++;}return *s==*t;}
 void add(char*d,const char*s){while(*d)d++;while(*s)*d++=*s++;*d=0;}
 void number(wchar_t*d,I n){if(n>=10)number(d,n/10);int i=len(d);d[i]=48+n%10;d[i+1]=0;}
-void utf(wchar_t*d,int size,const char*s,int n){if(n>size-1)n=size-1;int k=n>0?MultiByteToWideChar(65001,0,s,n,d,size-1):0;d[k]=0;}
+// UTF-8 to UTF-16, cut at a character boundary when it does not fit (the conversion fails as a whole otherwise,
+// which left the text empty). At most 3 bytes per UTF-16 unit can fill the buffer, so n is capped first.
+void utf(wchar_t*d,int size,const char*s,int n){
+ if(n>(size-1)*3){n=(size-1)*3;while(n>0&&(s[n]&0xC0)==0x80)--n;}
+ int k=0;
+ while(n>0&&!(k=MultiByteToWideChar(65001,0,s,n,d,size-1))){--n;while(n>0&&(s[n]&0xC0)==0x80)--n;}
+ d[k]=0;
+}
 bool peer(I sock,Addr remote){
  Addr local{};int sz=16;if(getsockname(sock,&local,&sz))return false;
  H mgr=OpenSCManagerW(nullptr,nullptr,1);if(!mgr)return false;

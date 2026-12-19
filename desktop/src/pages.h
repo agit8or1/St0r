@@ -42,9 +42,12 @@ void content(){
  button(248,542,178,L"Backup paths",37);small(449,542,239,L"UrBackup components",13,d.ok&&permitted(d.caps,13));
  }else if(page==2){
  box(248,140,704,192,12,panel,line);label(270,161,640,19,L"Files and folders",ink,600);
- label(270,201,640,15,L"Browse authorized backups through UrBackup in your browser.",muted);
- label(270,232,640,14,L"Restore test files to a separate folder to protect your originals.",muted);
- small(270,272,216,L"Browse backups",17,d.ok&&(d.caps&4096));
+ // The server can allow access to backups but not file restore (DONT_ALLOW_FILE_RESTORE, 1<<13); UrBackup's own
+ // tray then says "Access backups". The server enforces it; this only keeps the wording honest.
+ bool restore=!(d.caps&8192);
+ label(270,201,640,15,restore?L"Browse authorized backups through UrBackup in your browser.":L"View authorized backups through UrBackup in your browser.",muted);
+ label(270,232,640,14,restore?L"Restore test files to a separate folder to protect your originals.":L"File restore is turned off by the server.",muted);
+ small(270,272,216,restore?L"Browse backups":L"View backups",17,d.ok&&(d.caps&4096));
  box(248,354,704,154,12,panel,line);label(270,373,648,19,L"Windows components",ink,600);
  label(270,410,633,14,L"Use the official recovery wizard to review and confirm changes.",muted);
  small(270,452,216,L"UrBackup wizard",14,d.ok&&permitted(d.caps,14));

@@ -1,0 +1,57 @@
+name: Desktop UI build
+
+# Builds the St0r Desktop UI preview (desktop/, roadmap EP-10) from source with desktop/src/make.sh, so every
+# change to it is at least compiled. The runner's own g++ and binutils are enough: the program is freestanding
+# (no C runtime, no outside libraries) and make.sh writes the Windows import stubs itself.
+#
+# This only proves it compiles and links into a 64-bit Windows program. It does not run it (there is no Windows
+# test yet), it is not signed, and nothing is uploaded or released: the preview is not distributed.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Desktop UI build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # -Wall output is checked too: a new compiler warning fails the build.
+      - name: Build with make.sh
+        run: |
+          g++ --version | head -1
+          ld -V | grep -q i386pep || { echo "::error::ld here has no PE (i386pep) support"; exit 1; }
+          bash desktop/src/make.sh 2>&1 | tee build.log
+          if grep -E 'warning:' build.log; then echo "::error::the build has compiler warnings"; exit 1; fi
+
+      - name: Check the result is a 64-bit Windows GUI program
+        run: |
+          exe=desktop/src/St0r-Desktop.exe
+          file "$exe" | tee file.txt
+          grep -q 'PE32+ executable' file.txt && grep -q 'x86-64' file.txt && grep -qi 'GUI' file.txt \
+            || { echo "::error::not a 64-bit Windows GUI program"; exit 1; }
+          objdump -p "$exe" | grep -E 'DLL Name|DllCharacteristics' | tee imports.txt
+          for dll in KERNEL32 USER32 GDI32 ADVAPI32 SHELL32 WS2_32 IPHLPAPI; do
+            grep -q "DLL Name: $dll.dll" imports.txt || { echo "::error::missing import of $dll.dll"; exit 1; }
+          done
+          echo "Built $(stat -c %s "$exe") bytes, sha256 $(sha256sum "$exe" | cut -d' ' -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
