@@ -32,9 +32,9 @@
   <img alt="Development status: development completion 99.1%, testing and validation 96.4%, production readiness 71.7%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 99.1%** · **Testing & validation 96.4%** · **Production readiness 71.7%**. These measure different things and are never combined; they cover the 85 current-release items, and 20 future items are listed but not counted.
+**Development completion 99.1%** · **Testing & validation 96.4%** · **Production readiness 71.7%**. These measure different things and are never combined; they cover the 85 current-release items, and 21 future items are listed but not counted.
 
-Validated **61** · Implemented, tested **21** · Implemented, untested **2** · In development **1** · Future **20**.
+Validated **61** · Implemented, tested **21** · Implemented, untested **2** · In development **1** · Future **21**.
 
 | Capability | State |
 |---|---|
@@ -50,7 +50,7 @@ Validated **61** · Implemented, tested **21** · Implemented, untested **2** ·
 | UrBackup integration | 7 | 1 | 100% | 85.7% | 57.1% |
 | Backup management and scheduling | 4 | 1 | 100% | 100% | 100% |
 | File and image backup management | 5 | 0 | 100% | 100% | 60% |
-| Endpoint management | 9 | 0 | 100% | 88.8% | 66.6% |
+| Endpoint management | 9 | 1 | 100% | 88.8% | 66.6% |
 | Backup restoration and recovery | 4 | 1 | 81.2% | 75% | 50% |
 | Offsite replication | 4 | 1 | 100% | 100% | 0% |
 | Recovery verification and automated restore testing | 5 | 2 | 100% | 100% | 60% |
@@ -66,7 +66,7 @@ Validated **61** · Implemented, tested **21** · Implemented, untested **2** ·
 
 </details>
 
-[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-17
+[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-19
 <!-- dev-status:end -->
 
 ---
