@@ -54,7 +54,7 @@ void content(){
  }else if(page==3)list(true);
  else {
  box(248,136,704,139,12,panel,line);label(267,149,660,16,L"Desktop UI",ink,600);label(267,181,650,14,found?folder:L"Default UrBackup folder not found",muted);
- small(268,218,180,L"Install here",30,found);small(466,218,198,L"UrBackup settings",15,d.ok&&permitted(d.caps,15));button(683,218,244,hiddenPref?L"Close to tray: on":L"Close to tray: off",34);
+ label(268,225,180,13,L"Install: needs a signed build",muted,500,true);small(466,218,198,L"UrBackup settings",15,d.ok&&permitted(d.caps,15));button(683,218,244,hiddenPref?L"Close to tray: on":L"Close to tray: off",34);
  label(248,304,340,19,L"Backup paths",ink,600);small(748,297,204,L"Edit in UrBackup",12,d.ok&&permitted(d.caps,12));list(false);
  }
  label(248,600,700,13,note?note:job?L"Refreshing...":L"",blue,500);
