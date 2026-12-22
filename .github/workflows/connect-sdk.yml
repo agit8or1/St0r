@@ -7,6 +7,8 @@ name: Agit8or Connect kit
 #   - regenerates the St0r kit with upstream's tools/host_kit.py and requires the vendored tree to be identical;
 #   - runs upstream's TypeScript SDK tests (vectors, hardening, Quick Connect, host, catalog) against that source.
 # CodeQL, Gitleaks and the other security checks scan the vendored tree like any other code.
+# There is no manual (workflow_dispatch) trigger: it would run the upstream checkout in the default branch's
+# context, which CodeQL rightly flags (actions/untrusted-checkout, actions/cache-poisoning).
 
 on:
   push:
@@ -20,7 +22,6 @@ on:
       - 'backend/src/vendor/**'
       - 'backend/src/connect/kit.ts'
       - '.github/workflows/connect-sdk.yml'
-  workflow_dispatch:
 
 permissions:
   contents: read
