@@ -3,7 +3,7 @@ name: Security checks
 # Code scanning and supply-chain checks. Each job fails on new high-confidence findings
 # (.github/scripts/sarif-gate.mjs) and reports them in the job summary; CodeQL and Gitleaks results
 # are also uploaded to the repository's Security tab.
-#   - CodeQL: JavaScript/TypeScript (security-extended queries) and the workflows themselves.
+#   - CodeQL: JavaScript/TypeScript, Python (security-extended queries) and the workflows themselves.
 #     Findings that predate the gate are listed one by one in .github/code-scanning-baseline.json
 #     (roadmap SEC-12); anything new fails.
 #   - Gitleaks: the commits being pushed or proposed (all history on the weekly run), with secrets
@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript-typescript, actions]
+        language: [javascript-typescript, python, actions]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
