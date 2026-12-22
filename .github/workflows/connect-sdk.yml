@@ -40,17 +40,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Read the pinned upstream commit
-        id: pin
-        run: |
-          commit=$(sed -n "s/^export const KIT_SOURCE_COMMIT = '\([0-9a-f]\{40\}\)';$/\1/p" backend/src/connect/kit.ts)
-          [ -n "$commit" ] || { echo "::error::KIT_SOURCE_COMMIT not found in backend/src/connect/kit.ts"; exit 1; }
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: agit8or1/agit8or-connect
-          ref: ${{ steps.pin.outputs.commit }}
+          ref: 34da9982e3990275e0b738a4558086252b5474b1 # KIT_SOURCE_COMMIT (backend/src/connect/kit.ts); the regeneration step checks they are equal
           path: upstream
           persist-credentials: false
 
@@ -60,10 +53,11 @@ jobs:
 
       - name: Regenerate the St0r kit and compare it with the vendored copy
         run: |
-          [ "$(git -C upstream rev-parse HEAD)" = "${{ steps.pin.outputs.commit }}" ]
+          commit=$(sed -n "s/^export const KIT_SOURCE_COMMIT = '\\([0-9a-f]\\{40\\}\\)';$/\\1/p" backend/src/connect/kit.ts)
+          [ -n "$commit" ] && [ "$(git -C upstream rev-parse HEAD)" = "$commit" ]
           python3 upstream/tools/host_kit.py --app st0r --output "$RUNNER_TEMP/st0r-kit"
           diff -r "$RUNNER_TEMP/st0r-kit" backend/src/vendor/agit8or-connect
-          echo "Vendored kit is identical to upstream ${{ steps.pin.outputs.commit }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Vendored kit is identical to upstream $commit" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upstream TypeScript SDK tests
         working-directory: upstream/typescript
