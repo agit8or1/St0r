@@ -3,9 +3,9 @@
  * Capture the documentation screenshot gallery from the demo environment.
  *
  * Requires a running demo instance — see scripts/demo/README.md:
- *   node scripts/demo/build-demo-data.mjs --out /tmp/st0r-demo
+ *   node scripts/demo/build-demo-data.mjs            (prints the directory it made: $DEMO)
  *   node scripts/demo/mock-urbackup-api.mjs &
- *   (cd backend && set -a && . /tmp/st0r-demo/demo.env && set +a && PORT=3099 node dist/server.js &)
+ *   (cd backend && set -a && . "$DEMO/demo.env" && set +a && PORT=3099 node dist/server.js &)
  *
  *   node scripts/demo/capture-screenshots.mjs --out docs/images/github
  *
