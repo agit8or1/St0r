@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.164] - 2026-12-22
+
+### Changed
+- Dependency updates. **ssh2 1.17 → 2.0**, used for the SSH connection that installs the St0r agent on a server
+  (Servers page). St0r's connection and host-key checks are unchanged. ssh2 2.0 offers the post-quantum
+  `mlkem768x25519-sha256` key exchange first where Node.js supports it, no longer offers zlib compression by default,
+  drops a workaround for Cisco SSH 1.25 servers and needs Node.js 16 or later (St0r needs 22). Also nodemailer 10.6.7,
+  and in the web interface Vite 8.4.4, React Router 7.18.8, lucide-react 1.94 and typescript-eslint 8.76 (#128–#131,
+  via #138).
+
+### Fixed
+- Demo tooling (maintainers only; an install never runs it): `scripts/demo/build-demo-data.mjs` and
+  `capture-video.mjs` no longer write to the fixed paths `/tmp/st0r-demo` and `/tmp/st0r-media`. They use a new
+  private directory unless `--out` is given, and refuse an `--out` that is a symbolic link or belongs to another user
+  (#134, #136).
+
 ## [3.2.163] - 2026-12-22
 
 ### Added
