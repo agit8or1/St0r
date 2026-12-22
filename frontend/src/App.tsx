@@ -8,6 +8,7 @@ import {
   Dashboard, Clients, ClientDetail, FileBrowser, BareMetalRestore, ClientSettings, Activities, Logs, AuditLog,
   Settings, Customers, Groups, Alerts, Reports, Users, About, Documentation, Profile, ServerSettings,
   Replication, ReplicationTargetDetail, Servers, RecoveryVerification, RecoveryReport,
+  ConnectedApplications,
 } from './routes/pages';
 import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import { Loading } from './components/Loading';
@@ -188,6 +189,14 @@ function App() {
             element={
               <AdminRoute>
                 <Settings />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/settings/integrations"
+            element={
+              <AdminRoute>
+                <ConnectedApplications />
               </AdminRoute>
             }
           />

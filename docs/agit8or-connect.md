@@ -5,8 +5,8 @@ the protocol the Agit8or applications use to talk to each other. ClientSt0r is t
 authoritative for backup data. St0r connects only to ClientSt0r, never directly to other applications.
 
 **Status:** the connection layer, the customer directory and backup status work and are tested against
-upstream's independent reference peer. There is no page for them yet (they are driven through the admin API
-below), and ClientSt0r does not implement Connect yet. The protocol is a draft that has not been independently reviewed.
+upstream's independent reference peer. They are managed under **Settings → Integrations** (Connected
+Applications). ClientSt0r does not implement Connect yet. The protocol is a draft that has not been independently reviewed.
 Roadmap items: INTG-5, INTG-6, INTG-7, INTG-4.
 
 ## Turning it on
@@ -129,6 +129,40 @@ connection keeps its queue. Above 10,000 waiting events on one connection, healt
 
 Not available yet, because the catalog has no contract for them: backup inventory, sizes, storage, recovery
 points, restore results and links into ClientSt0r.
+
+## The Connected Applications page
+
+**Settings → Integrations** (administrators only; `/settings/integrations`). When Connect is off the page says
+so, with the reason if it failed to start. When it is on:
+
+- **This installation**: SDK and catalog versions, the features St0r offers, the kill switch and a check of the
+  audit log's hash chain.
+- **Add a connection**: *Invite* creates a one-time code to enter in ClientSt0r; *Quick Connect* starts pairing
+  with a code from ClientSt0r. Quick Connect first resolves the address and lists what it resolved to; St0r only
+  ever contacts the addresses you tick, and never ones that are always refused (loopback, link-local and the like).
+- **Connections**: each with its state. Selecting one shows what each side may do, the features both sides
+  support, the last success and error, and the actions **Test**, **Sync now**, **Pause**, **Resume**, **Rotate
+  keys**, **Disconnect** and **Revoke** (the last two ask on the page first).
+- **Approve this connection**: the security code (compare it with ClientSt0r's; *Approve* stays disabled until
+  you confirm it matches), what the other side may do, what St0r asks for, and the customer mapping.
+- **Customer mapping**, **Customer directory** (preview, a decision per company, the customers ClientSt0r may
+  read, automatic renames) and **Backup status** (event types, queue, failed events with **Retry failed**,
+  incidents with their ticket status).
+
+Approvals, mapping and directory decisions, event types and releasing the kill switch ask for your password (and
+2FA code) when you have not confirmed it in the last 5 minutes.
+
+## Kill switch from the shell
+
+For when the web interface is unavailable or not trusted, run as the service user on the server:
+
+```sh
+cd /opt/urbackup-gui/backend
+sudo -u st0r node dist/connect/cli.js kill-switch status   # or: on | off
+```
+
+`on` pauses every active connection at once; `off` resumes nothing (resume each connection on the page). Both
+are recorded in the Connect audit log as done by `cli`.
 
 ## Admin API
 

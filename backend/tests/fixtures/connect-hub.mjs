@@ -4,8 +4,8 @@
 // protocol, so passing against it shows interoperability; it is not ClientSt0r itself.
 //
 // Everything listens on 127.0.0.1 only. Names under example.test resolve, for both sides, to documentation
-// addresses (203.0.113.x) that the dialers map to local ports; certificates come from a throwaway test CA made
-// by upstream's TestPKI. Synthetic data only.
+// addresses (203.0.113.x) that the dialers map to local ports; certificates come from a throwaway test CA
+// (makePki). Synthetic data only.
 //
 // AGIT8OR_CONNECT_UPSTREAM points at the checkout (AGIT8OR_CONNECT_PYTHON at its Python). Without it (or without
 // python3 + cryptography + PyJWT) the tests skip; with ST0R_REQUIRE_CONNECT_HUB=1 (CI) importing this throws instead.
@@ -31,19 +31,47 @@ const pyPrefix = () => `import sys; sys.path.insert(0, ${JSON.stringify(join(ups
 const py = (code, args = []) => execFileSync(python, ['-I', '-c', pyPrefix() + code, ...args], { encoding: 'utf8' });
 
 /**
- * A test CA and one leaf certificate per name, made by upstream's own TestPKI (python/agit8or_connect/tests/
- * tls_support.py) so they have exactly the profile its TLS stack verifies (cryptography's strict RFC 5280 checks).
+ * A throwaway test CA and one leaf certificate per name, made with the same Python cryptography package the hub
+ * uses, in a profile that passes strict RFC 5280 verification (openssl verify -x509_strict).
  */
 export function makePki(dir, names) {
   mkdirSync(dir, { recursive: true });
-  py(`import json, sys
-from cryptography.hazmat.primitives import serialization
-from agit8or_connect.tests.tls_support import TestPKI
+  // Test certificates that pass strict X.509 verification (Python 3.13 turns VERIFY_X509_STRICT on by default).
+  // Upstream's TestPKI issues a CA without a Subject Key Identifier and leaves without an Authority Key
+  // Identifier, which strict verification refuses, so the CA and the leaves are made here, carrying both.
+  py(`import json, sys, datetime
+from cryptography import x509
+from cryptography.x509.oid import NameOID, ExtendedKeyUsageOID
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 out, names = sys.argv[1], json.loads(sys.argv[2])
-pki = TestPKI('St0r Connect TEST-ONLY CA')
-open(out + '/ca.pem', 'w').write(pki.ca_pem)
+now = datetime.datetime.now(datetime.timezone.utc)
+name = lambda cn: x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
+ca_key = ec.generate_private_key(ec.SECP256R1())
+ca = (x509.CertificateBuilder().subject_name(name('St0r Connect TEST-ONLY CA')).issuer_name(name('St0r Connect TEST-ONLY CA'))
+      .public_key(ca_key.public_key()).serial_number(x509.random_serial_number())
+      .not_valid_before(now - datetime.timedelta(days=1)).not_valid_after(now + datetime.timedelta(days=3))
+      .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+      .add_extension(x509.KeyUsage(digital_signature=True, key_cert_sign=True, crl_sign=True, content_commitment=False,
+                                   key_encipherment=False, data_encipherment=False, key_agreement=False,
+                                   encipher_only=False, decipher_only=False), critical=True)
+      .add_extension(x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()), critical=False)
+      .sign(ca_key, hashes.SHA256()))
+open(out + '/ca.pem', 'w').write(ca.public_bytes(serialization.Encoding.PEM).decode())
+def leaf(n):
+    key = ec.generate_private_key(ec.SECP256R1())
+    cert = (x509.CertificateBuilder().subject_name(name(n)).issuer_name(ca.subject)
+            .public_key(key.public_key()).serial_number(x509.random_serial_number())
+            .not_valid_before(now - datetime.timedelta(days=1)).not_valid_after(now + datetime.timedelta(days=2))
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName(n)]), critical=False)
+            .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+            .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+            .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
+            .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False)
+            .sign(ca_key, hashes.SHA256()))
+    return cert, key
 for n in names:
-    cert, key = pki.leaf(names=(n,), days=2)
+    cert, key = leaf(n)
     open(out + '/' + n + '.pem', 'wb').write(cert.public_bytes(serialization.Encoding.PEM))
     open(out + '/' + n + '.key', 'wb').write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))`,
   [dir, JSON.stringify(names)]);
@@ -106,6 +134,14 @@ def _logged_tls_error(e, host):
     print('TLS error for', host, repr(e), getattr(e, 'verify_code', None), getattr(e, 'verify_message', None), file=sys.stderr, flush=True)
     return _tls_error(e, host)
 T._tls_error = _logged_tls_error
+# Strict X.509 verification on every Python, as 3.13 does by default, so a local run catches what CI would.
+import ssl
+_tls_context = T._tls_context
+def _strict_context(ca_pem):
+    ctx = _tls_context(ca_pem)
+    ctx.verify_flags |= ssl.VERIFY_X509_STRICT
+    return ctx
+T._tls_context = _strict_context
 P.main(sys.argv[1:])`, cfgFile], { stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = '';
   proc.stderr.on('data', (d) => { stderr = (stderr + d).slice(-4000); });

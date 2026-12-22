@@ -99,12 +99,23 @@ test('admin API: re-authentication gates approvals; nothing secret is returned',
   const killed = await call('POST', '/kill-switch', admin, { engaged: true });
   assert.equal(killed.status, 200);
   assert.equal((await call('POST', '/kill-switch', admin, { engaged: false })).status, 403, 'release needs re-authentication');
+  // The shell command (for operators without the web interface): status, release, engage, all audited as "cli".
+  const { runCli } = await import('../dist/connect/cli.js');
+  const said = [];
+  assert.equal(await runCli(['kill-switch', 'status'], pool, (s) => said.push(s)), 0);
+  assert.match(said.at(-1), /ENGAGED/);
+  assert.equal(await runCli(['kill-switch', 'off'], pool, (s) => said.push(s)), 0);
+  assert.match(said.at(-1), /released/);
+  assert.equal(await runCli(['kill-switch', 'on'], pool, (s) => said.push(s)), 0);
+  assert.match(said.at(-1), /ENGAGED; active connections: 0/);
+  assert.equal(await runCli(['kill-switch', 'maybe'], pool, (s) => said.push(s)), 2);
 
   const list = await (await call('GET', '/connections', admin)).json();
   const audit = await (await call('GET', '/audit', admin)).json();
   const text = JSON.stringify([list, audit]);
   assert.doesNotMatch(text, /private_key|a8ck1\.|code_hash|request_jws|eyJ/);
   assert.ok(audit.entries.some((e) => e.record.op === 'admin.reauth' && e.record.result === 'denied'));
+  assert.ok(audit.entries.some((e) => e.record.op === 'kill_switch.release' && e.record.actor === 'cli'));
   const verify = await (await call('GET', '/audit/verify', admin)).json();
   assert.equal(verify.firstBad, null);
 });

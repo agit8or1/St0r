@@ -134,8 +134,11 @@ class HttpClient {
   patch<T = any>(path: string, data?: unknown, config?: RequestConfig) { return this.request<T>('PATCH', path, data, config); }
 }
 
+/** The same client, for API modules kept outside ApiService (services/connect.ts). */
+export const http = new HttpClient();
+
 class ApiService {
-  private api = new HttpClient();
+  private api = http;
 
   // Auth
   async login(username: string, password: string): Promise<AuthResponse> {

@@ -26,6 +26,7 @@ export const Profile = page(() => import('../pages/Profile').then((m) => m.Profi
 export const ServerSettings = page(() => import('../pages/ServerSettings').then((m) => m.default));
 export const Replication = page(() => import('../pages/Replication').then((m) => m.Replication));
 export const ReplicationTargetDetail = page(() => import('../pages/ReplicationTargetDetail').then((m) => m.ReplicationTargetDetail));
+export const ConnectedApplications = page(() => import('../pages/ConnectedApplications').then((m) => m.ConnectedApplications));
 export const Servers = page(() => import('../pages/Servers').then((m) => m.Servers));
 export const RecoveryVerification = page(() => import('../pages/RecoveryVerification').then((m) => m.RecoveryVerification));
 export const RecoveryReport = page(() => import('../pages/RecoveryReport').then((m) => m.RecoveryReport));

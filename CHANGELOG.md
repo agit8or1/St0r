@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shown on the incident; a closed ticket never marks a backup healthy. Events go through a queue with retries,
   backoff and a failed list that can be retried. Only identifiers and states are sent: no names, paths, sizes or
   credentials. Migration `015_connect_backup_status.sql`.
+- Settings → Integrations → Connected Applications: invite or Quick Connect, approve with the security code,
+  customer mapping, the customer directory review, backup status, and Test / Sync now / Pause / Resume / Rotate
+  keys / Disconnect / Revoke / Retry failed. Sensitive changes ask for your password (and 2FA code) again.
+- `node dist/connect/cli.js kill-switch status|on|off` on the server, for when the web interface is unavailable.
 
 ## [3.2.162] - 2026-12-18
 

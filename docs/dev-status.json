@@ -86,26 +86,26 @@
     "development": {
       "label": "Development completion",
       "percent": 99.1,
-      "credit": 84.25,
-      "of": 85
+      "credit": 85.25,
+      "of": 86
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 96.4,
-      "count": 82,
-      "of": 85
+      "percent": 96.5,
+      "count": 83,
+      "of": 86
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 71.7,
+      "percent": 70.9,
       "count": 61,
-      "of": 85
+      "of": 86
     }
   },
-  "items_current": 85,
-  "items_future": 24,
+  "items_current": 86,
+  "items_future": 23,
   "implementation": {
-    "complete": 84,
+    "complete": 85,
     "substantial": 0,
     "partial": 0,
     "early": 1,
@@ -113,10 +113,10 @@
   },
   "states": {
     "validated": 61,
-    "tested": 21,
+    "tested": 22,
     "untested": 2,
     "in_development": 1,
-    "future": 24
+    "future": 23
   },
   "capabilities": [
     {
@@ -396,17 +396,17 @@
     {
       "id": "integrations",
       "title": "Clientst0r and Rem0te integrations",
-      "current": 0,
-      "future": 7,
-      "development": 0,
-      "testing": 0,
+      "current": 1,
+      "future": 6,
+      "development": 100,
+      "testing": 100,
       "readiness": 0,
       "states": {
         "validated": 0,
-        "tested": 0,
+        "tested": 1,
         "untested": 0,
         "in_development": 0,
-        "future": 7
+        "future": 6
       }
     },
     {
@@ -1495,13 +1495,13 @@
       "id": "INTG-6",
       "category": "integrations",
       "title": "Customer directory sync with ClientSt0r (customer-directory/1)",
-      "release": "future",
-      "implementation": "substantial",
-      "credit": 0.75,
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
       "requires": "production",
       "tested": true,
       "validated": false,
-      "state": "future"
+      "state": "tested"
     },
     {
       "id": "INTG-7",
