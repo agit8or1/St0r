@@ -170,7 +170,6 @@ async function collectConnection(host: ConnectHost, q: Query, connId: string, ma
   const routes = await approvedRoutes(q, conn.id, 'out');
   if (!routes.size) return null;
   const grants = new Set((await q('SELECT customer_id FROM connect_tenant_grant WHERE connection_id = ? AND active = 1', [conn.id])).map((g) => Number(g.customer_id)));
-  const now = host.now();
   let assets = 0;
   let queued = 0;
   for (const m of mapped) {
@@ -183,26 +182,33 @@ async function collectConnection(host: ConnectHost, q: Query, connId: string, ma
     if (!cls) continue;
     assets++;
     const asset = assetIdOf(LOCAL_SERVER_ID, Number(client.id));
-    const [row] = await q('SELECT * FROM connect_asset WHERE connection_id = ? AND asset_id = ? FOR UPDATE', [conn.id, asset]);
-    if (!row) {
-      await q('INSERT INTO connect_asset (connection_id, asset_id, server_id, client_id, customer_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-        [conn.id, asset, LOCAL_SERVER_ID, Number(client.id), customerId, now]);
-    } else if (Number(row.customer_id) !== customerId) {
-      await q('UPDATE connect_asset SET customer_id = ? WHERE connection_id = ? AND asset_id = ?', [customerId, conn.id, asset]);
-    }
-    // Health: a new revision only when the state changes; the daily reconciliation re-sends the same revision.
-    let revision = Number(row?.health_revision ?? 0);
-    let changedAt = Number(row?.health_changed_at ?? now);
-    const changed = row?.health_state !== cls.health;
-    if (changed) {
-      revision++;
-      changedAt = now;
-      await q('UPDATE connect_asset SET health_state = ?, health_revision = ?, health_changed_at = ? WHERE connection_id = ? AND asset_id = ?', [cls.health, revision, now, conn.id, asset]);
-    }
-    if ((changed || reconcile) && routes.has('st0r.backup.health') && await enqueueHealth(host, q, conn, customerId, asset, revision, cls.health, changedAt)) queued++;
+    queued += await updateAsset(host, q, conn, routes, asset, Number(client.id), customerId, cls.health, reconcile);
     queued += await incidents(host, q, conn, routes, asset, customerId, cls.conditions, reconcile);
   }
   return { assets, queued };
+}
+
+/** Records one asset's health; a new revision only when the state changes (the daily reconciliation re-sends it). */
+async function updateAsset(host: ConnectHost, q: Query, conn: Connection, routes: Set<string>, asset: string, clientId: number,
+  customerId: number, health: Health, reconcile: boolean): Promise<number> {
+  const now = host.now();
+  const [row] = await q('SELECT * FROM connect_asset WHERE connection_id = ? AND asset_id = ? FOR UPDATE', [conn.id, asset]);
+  if (!row) {
+    await q('INSERT INTO connect_asset (connection_id, asset_id, server_id, client_id, customer_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [conn.id, asset, LOCAL_SERVER_ID, clientId, customerId, now]);
+  } else if (Number(row.customer_id) !== customerId) {
+    await q('UPDATE connect_asset SET customer_id = ? WHERE connection_id = ? AND asset_id = ?', [customerId, conn.id, asset]);
+  }
+  let revision = Number(row?.health_revision ?? 0);
+  let changedAt = Number(row?.health_changed_at ?? now);
+  const changed = row?.health_state !== health;
+  if (changed) {
+    revision++;
+    changedAt = now;
+    await q('UPDATE connect_asset SET health_state = ?, health_revision = ?, health_changed_at = ? WHERE connection_id = ? AND asset_id = ?', [health, revision, now, conn.id, asset]);
+  }
+  if (!(changed || reconcile) || !routes.has('st0r.backup.health')) return 0;
+  return await enqueueHealth(host, q, conn, customerId, asset, revision, health, changedAt) ? 1 : 0;
 }
 
 async function incidents(host: ConnectHost, q: Query, conn: Connection, routes: Set<string>, asset: string, customerId: number,
@@ -265,34 +271,44 @@ export async function deliver(host: ConnectHost): Promise<DeliverResult> {
     const env = JSON.parse(row.envelope) as Envelope;
     const why = await stillApproved(host, conn, env);
     if (why) { await finish(host, row.id, 'dead', why); out.dead++; continue; }
-    let status = 0;
-    let detail: string;
-    try {
-      const r = await sendEvent(host, conn, env);
-      status = r.status;
-      detail = String(r.body?.error?.code ?? r.body?.status ?? '');
-    } catch (e) {
-      detail = e instanceof Error ? e.message : String(e);
-    }
-    if (status >= 200 && status < 300) {
-      await finish(host, row.id, 'sent', null);
-      await host.updateConnection(host.q(), conn.id, { last_success_at: host.now() });
-      out.sent++;
-    } else if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
-      await finish(host, row.id, 'dead', `refused by the peer: HTTP ${status} ${detail}`.trim());
-      out.dead++;
-    } else {
-      stopped.add(conn.id);
-      const attempts = Number(row.attempts) + 1;
-      const reason = status ? `HTTP ${status} ${detail}`.trim() : detail;
-      if (attempts >= MAX_ATTEMPTS) { await finish(host, row.id, 'dead', `gave up after ${attempts} attempts: ${reason}`); out.dead++; } else {
-        await host.q()('UPDATE connect_outbox SET attempts = ?, next_attempt_at = ?, last_error = ? WHERE id = ?', [attempts, host.now() + backoff(attempts), reason.slice(0, 500), row.id]);
-        out.retried++;
-      }
-      await host.recordFailure(conn.id, reason).catch(() => undefined);
-    }
+    const { outcome, stop } = await attempt(host, conn, env, Number(row.id), Number(row.attempts));
+    out[outcome]++;
+    if (stop) stopped.add(conn.id);
   }
   return out;
+}
+
+const retryableStatus = (status: number) => !(status >= 200 && status < 300) && !(status >= 400 && status < 500 && status !== 408 && status !== 429);
+
+/** One send. A transport error, 408, 429 or 5xx is retried later and holds the connection's later events. */
+async function attempt(host: ConnectHost, conn: Connection, env: Envelope, id: number, attempts: number): Promise<{ outcome: 'sent' | 'retried' | 'dead'; stop: boolean }> {
+  let status = 0;
+  let detail: string;
+  try {
+    const r = await sendEvent(host, conn, env);
+    status = r.status;
+    detail = String(r.body?.error?.code ?? r.body?.status ?? '');
+  } catch (e) {
+    detail = e instanceof Error ? e.message : String(e);
+  }
+  if (status >= 200 && status < 300) {
+    await finish(host, id, 'sent', null);
+    await host.updateConnection(host.q(), conn.id, { last_success_at: host.now() });
+    return { outcome: 'sent', stop: false };
+  }
+  if (!retryableStatus(status)) {
+    await finish(host, id, 'dead', `refused by the peer: HTTP ${status} ${detail}`.trim());
+    return { outcome: 'dead', stop: false };
+  }
+  const n = attempts + 1;
+  const reason = status ? `HTTP ${status} ${detail}`.trim() : detail;
+  await host.recordFailure(conn.id, reason).catch(() => undefined);
+  if (n >= MAX_ATTEMPTS) {
+    await finish(host, id, 'dead', `gave up after ${n} attempts: ${reason}`);
+    return { outcome: 'dead', stop: true };
+  }
+  await host.q()('UPDATE connect_outbox SET attempts = ?, next_attempt_at = ?, last_error = ? WHERE id = ?', [n, host.now() + backoff(n), reason.slice(0, 500), id]);
+  return { outcome: 'retried', stop: true };
 }
 
 async function stillApproved(host: ConnectHost, conn: Connection, env: Envelope): Promise<string | null> {

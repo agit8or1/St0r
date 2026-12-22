@@ -53,9 +53,10 @@ test('admin API: re-authentication gates approvals; nothing secret is returned',
   assert.equal((await noReauth.json()).error, 'reauthentication_required');
 
   const wrong = await call('POST', '/reauth', admin, { password: 'wrong' });
-  assert.equal(wrong.status, 401);
+  assert.equal(wrong.status, 403, 'never 401: the web client would sign the administrator out');
+  assert.equal((await wrong.json()).error, 'reauthentication_failed');
   // A viewer's correct password does not count: re-authentication is for administrators.
-  assert.equal((await call('POST', '/reauth', { ...viewer, isAdmin: true }, { password: 'viewer password 123' })).status, 401);
+  assert.equal((await call('POST', '/reauth', { ...viewer, isAdmin: true }, { password: 'viewer password 123' })).status, 403);
   assert.equal((await call('POST', '/reauth', admin, { password: 'correct horse battery' })).status, 200);
 
   const inv = await call('POST', '/invitations', admin, { name: 'Hub one' });

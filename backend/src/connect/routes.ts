@@ -53,7 +53,11 @@ function fail(res: Response, e: unknown) {
     res.status(500).json({ error: 'internal_error', message: 'Internal error' });
     return;
   }
-  res.status(err.status >= 400 && err.status < 600 ? err.status : 400).json({ error: err.code, message: errorText(err) });
+  // Never 401 here: the web client signs the user out on any 401. A failed re-authentication is 403; a 401 from
+  // the protocol layer means the peer refused us, which is a gateway error from this API's point of view.
+  let status = err.status >= 400 && err.status < 600 ? err.status : 400;
+  if (status === 401) status = err.code === 'reauthentication_failed' ? 403 : 502;
+  res.status(status).json({ error: err.code, message: errorText(err) });
 }
 
 async function reauthAt(host: ConnectHost, userId: number): Promise<number | null> {
