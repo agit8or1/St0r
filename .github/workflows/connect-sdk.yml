@@ -6,7 +6,9 @@ name: Agit8or Connect kit
 # named in backend/src/connect/kit.ts, then:
 #   - regenerates the St0r kit with upstream's tools/host_kit.py and requires the vendored tree to be identical;
 #   - runs upstream's TypeScript SDK tests (vectors, hardening, Quick Connect, host, catalog) against that source;
-#   - runs upstream's conformance suite (requirements/ci.txt, hash-pinned, in a virtual environment).
+#   - runs upstream's conformance suite (requirements/ci.txt, hash-pinned, in a virtual environment);
+#   - runs St0r's Connect tests on MariaDB with upstream's Python reference peer playing the ClientSt0r hub
+#     (backend/tests/connect-interop.test.mjs). In the Build and test workflow that test skips: it needs this checkout.
 # CodeQL, Gitleaks and the other security checks scan the vendored tree like any other code.
 # There is no manual (workflow_dispatch) trigger: it would run the upstream checkout in the default branch's
 # context, which CodeQL rightly flags (actions/untrusted-checkout, actions/cache-poisoning).
@@ -16,12 +18,24 @@ on:
     branches: ['**']
     paths:
       - 'backend/src/vendor/**'
-      - 'backend/src/connect/kit.ts'
+      - 'backend/src/connect/**'
+      - 'backend/src/server.ts'
+      - 'backend/package-lock.json'
+      - 'backend/tests/connect-*'
+      - 'backend/tests/fixtures/connect-hub.mjs'
+      - 'backend/tests/fixtures/throwaway-mariadb.mjs'
+      - 'database/**'
       - '.github/workflows/connect-sdk.yml'
   pull_request:
     paths:
       - 'backend/src/vendor/**'
-      - 'backend/src/connect/kit.ts'
+      - 'backend/src/connect/**'
+      - 'backend/src/server.ts'
+      - 'backend/package-lock.json'
+      - 'backend/tests/connect-*'
+      - 'backend/tests/fixtures/connect-hub.mjs'
+      - 'backend/tests/fixtures/throwaway-mariadb.mjs'
+      - 'database/**'
       - '.github/workflows/connect-sdk.yml'
 
 permissions:
@@ -35,7 +49,7 @@ jobs:
   kit:
     name: Agit8or Connect kit
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,3 +92,31 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes -r upstream/requirements/ci.txt
           cd upstream/conformance
           CONFORMANCE_REQUIRE_NODE=1 "$RUNNER_TEMP/venv/bin/python" -m unittest discover -v
+
+      - name: Install MariaDB
+        run: |
+          sudo apt-get update -q
+          sudo systemctl stop mysql 2>/dev/null || true
+          sudo apt-get purge -y -q 'mysql-server*' 'mysql-client*' mysql-common
+          sudo rm -rf /etc/mysql /var/lib/mysql
+          sudo apt-get install -y --no-install-recommends mariadb-server mariadb-client
+          sudo systemctl stop mariadb
+
+      - name: Build the backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+
+      # ST0R_REQUIRE_*: fail instead of skipping when MariaDB or the hub is missing.
+      - name: St0r Connect tests against the reference hub
+        working-directory: backend
+        env:
+          ST0R_REQUIRE_MARIADB: '1'
+          ST0R_REQUIRE_CONNECT_HUB: '1'
+          AGIT8OR_CONNECT_UPSTREAM: ${{ github.workspace }}/upstream
+        run: |
+          export AGIT8OR_CONNECT_PYTHON="$RUNNER_TEMP/venv/bin/python"
+          for t in tests/connect-*.test.mjs; do
+            node --experimental-test-module-mocks --test "$t"
+          done

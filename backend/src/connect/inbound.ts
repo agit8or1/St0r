@@ -12,7 +12,7 @@ import { API, WELL_KNOWN, errorText, type Connection, type ConnectHost } from '.
 import { activeKey, createKey, loadKeys, publishedKeys, verifyingKeys } from './keys.js';
 import { RecordingReplay, appendAudit } from './stores.js';
 import { withTransaction, type Query } from './db.js';
-import { refreshRemoteKeys } from './outbound.js';
+import { MAX_URL_LENGTH, refreshRemoteKeys } from './outbound.js';
 
 export interface InboundRequest { method: string; url: string; path: string; headers: Record<string, string>; body: Buffer; source: string }
 export interface InboundResponse { status: number; headers: Record<string, string>; body: unknown }
@@ -107,6 +107,9 @@ async function createResponderConnection(host: ConnectHost, q: Query, requestJws
   const id = randomUUID();
   const requestId = randomUUID();
   const app = claims.app as Record<string, string>;
+  const discovery = String(claims.discovery_url ?? '');
+  // Refused, not cut short: a truncated URL would name a different address (rolls the transaction back).
+  if (discovery.length > MAX_URL_LENGTH) throw new ConnectError('invalid_request', 'discovery_url is too long', 400);
   const now = host.now();
   const tenants = Array.isArray(claims.proposed_tenants) ? (claims.proposed_tenants as any[]).slice(0, 500)
     .filter((t) => t && typeof t.id === 'string').map((t) => ({ id: String(t.id).slice(0, 128), label: String(t.label ?? '').slice(0, 200) })) : [];
@@ -116,7 +119,7 @@ async function createResponderConnection(host: ConnectHost, q: Query, requestJws
       proposed_tenants, request_id, request_jti, request_jws, remote_keys_expire_at, created_at, updated_at)
       VALUES (?, ?, 'responder', 'awaiting_local_approval', ?, ?, ?, ?, ?, ?, '{}', '{}', '[]', '[]', '[]', ?, ?, ?, ?, ?, ?, ?, ?)`,
     [id, name, claims.iss, String(app.type).slice(0, 64), String(app.display_name ?? '').slice(0, 200), String(app.version ?? '').slice(0, 64),
-      String(claims.connection_id).slice(0, 128), String(claims.discovery_url ?? '').slice(0, 1024),
+      String(claims.connection_id).slice(0, 128), discovery,
       JSON.stringify(Array.isArray(claims.requested_scopes) ? claims.requested_scopes : []), JSON.stringify(tenants),
       requestId, claims.jti, requestJws, now + 3600, now, now]);
   } catch (e: any) {

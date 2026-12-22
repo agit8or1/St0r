@@ -33,9 +33,21 @@ function remoteError(r: TransportResponse, fallback: string): ConnectError {
   return new ConnectError(code.slice(0, 64), message.slice(0, 200), r.status);
 }
 
+/** The longest peer URL St0r accepts (the discovery_url column). It also keeps the SDK's trailing-slash regex in
+ * discoveryUrl(), quadratic on long input, cheap (.github/code-scanning-exceptions.json). */
+export const MAX_URL_LENGTH = 1024;
+
+/** discoveryUrl() for input from an administrator or a peer: refuses anything that is not a short string first. */
+export function checkedDiscoveryUrl(base: unknown): string {
+  if (typeof base !== 'string' || !base.trim() || base.length > MAX_URL_LENGTH) {
+    throw new ConnectError('invalid_request', `the address must be an HTTPS URL of at most ${MAX_URL_LENGTH} characters`, 400);
+  }
+  return discoveryUrl(base);
+}
+
 /** Reads the peer's discovery document through the approved destination and checks its identity and role. */
 export async function discoverPeer(host: ConnectHost, connectionId: string, base: string) {
-  const url = discoveryUrl(base);
+  const url = checkedDiscoveryUrl(base);
   const r = await transportFor(host, connectionId).request('GET', url, { Accept: 'application/json' });
   if (r.status !== 200 || r.body.length > 256 * 1024) throw new ConnectError('discovery_failed', `discovery answered ${r.status}`, 502);
   let doc: unknown;

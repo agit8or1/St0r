@@ -66,6 +66,13 @@ test('admin API: re-authentication gates approvals; nothing secret is returned',
   // Stored only as an HMAC.
   assert.doesNotMatch(db.sql('SELECT code_hash FROM connect_invitation'), new RegExp(code.replace('-', '')));
 
+  // An over-long hub address is refused before anything parses it (the SDK's trailing-slash regex is quadratic).
+  const started = Date.now();
+  const long = await call('POST', '/connections', admin, { name: 'Hub', base: 'https://hub.example.test' + '/'.repeat(50_000), code: 'AAAAA-AAAAA' });
+  assert.equal(long.status, 400);
+  assert.equal((await long.json()).error, 'invalid_request');
+  assert.ok(Date.now() - started < 2000);
+
   // An expired re-authentication is refused again.
   db.sql('UPDATE connect_admin_reauth SET reauth_at = reauth_at - 301');
   assert.equal((await call('POST', '/invitations', admin, { name: 'Hub two' })).status, 403);

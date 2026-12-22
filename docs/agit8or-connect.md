@@ -110,9 +110,9 @@ keys and keeps its audit history; St0r customers are never deleted by Connect.
 - `backend/tests/connect-admin.test.mjs`: administrators only, re-authentication, no secrets in responses.
 - `backend/tests/connect-interop.test.mjs`: St0r on real MariaDB and HTTPS against upstream's Python reference
   peer playing two ClientSt0r hubs (both pairing directions, tokens, events, rotation, kill switch, revocation,
-  wrong codes, replay). Needs a checkout of agit8or-connect at the pinned commit in `AGIT8OR_CONNECT_UPSTREAM`;
-  CI provides one.
-- `.github/workflows/connect-sdk.yml`: regenerates the kit from upstream and runs upstream's SDK tests and
-  conformance suite.
+  wrong codes, replay). Needs a checkout of agit8or-connect at the pinned commit in `AGIT8OR_CONNECT_UPSTREAM`
+  (and `AGIT8OR_CONNECT_PYTHON` if `python3` lacks `cryptography` and `PyJWT`); without one it skips.
+- `.github/workflows/connect-sdk.yml`: regenerates the kit from upstream, runs upstream's SDK tests and
+  conformance suite, then the three tests above with the reference hub (where the interop test cannot skip).
 
 All tests use synthetic data on 127.0.0.1.

@@ -101,26 +101,6 @@ jobs:
           mariadbd --version
           (cd frontend && npx --no-install playwright-core install --with-deps chromium)
 
-      # Agit8or Connect interoperability (backend/tests/connect-interop.test.mjs): upstream's Python reference peer
-      # plays the ClientSt0r hub. It comes from agit8or1/agit8or-connect at the commit St0r pins
-      # (backend/src/connect/kit.ts), with upstream's hash-pinned test requirements in a virtual environment.
-      - name: Read the pinned Agit8or Connect commit
-        id: connect
-        run: |
-          commit=$(sed -n "s/^export const KIT_SOURCE_COMMIT = '\([0-9a-f]\{40\}\)';$/\1/p" backend/src/connect/kit.ts)
-          [ -n "$commit" ] || { echo "::error::KIT_SOURCE_COMMIT not found"; exit 1; }
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: agit8or1/agit8or-connect
-          ref: ${{ steps.connect.outputs.commit }}
-          path: .connect-upstream
-          persist-credentials: false
-      - name: Install the Agit8or Connect test peer
-        run: |
-          python3 -m venv "$RUNNER_TEMP/connect-venv"
-          "$RUNNER_TEMP/connect-venv/bin/pip" install --quiet --require-hashes -r .connect-upstream/requirements/ci.txt
-
       # Runs every node:test file in backend/tests, agent/tests, frontend/tests, scripts and .github/scripts.
       # ST0R_REQUIRE_*: tests that need MariaDB, nginx or a browser fail instead of skipping if it is missing.
       - name: Test
@@ -128,9 +108,6 @@ jobs:
           ST0R_REQUIRE_MARIADB: '1'
           ST0R_REQUIRE_NGINX: '1'
           ST0R_REQUIRE_E2E: '1'
-          ST0R_REQUIRE_CONNECT_HUB: '1'
-          AGIT8OR_CONNECT_UPSTREAM: ${{ github.workspace }}/.connect-upstream
-          AGIT8OR_CONNECT_PYTHON: ${{ runner.temp }}/connect-venv/bin/python
           # The browser performance test writes its measurements here (dashboard time, API calls, startup).
           ST0R_PERF_OUT: ${{ github.workspace }}/test-results/performance.json
         run: |

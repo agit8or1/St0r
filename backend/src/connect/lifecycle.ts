@@ -8,12 +8,11 @@ import {
 import { classifyAddress } from '../vendor/agit8or-connect/typescript/src/addresses.ts';
 import { defaultResolver } from '../vendor/agit8or-connect/typescript/src/transport.ts';
 import { newDestination, normalizeHost, type ApprovedAddress } from '../vendor/agit8or-connect/typescript/src/destinations.ts';
-import { discoveryUrl } from '../vendor/agit8or-connect/typescript/src/host.ts';
 import { type Connection, type ConnectHost } from './host.js';
 import { activeKey, loadKeys, wipeKeys } from './keys.js';
 import { appendAudit, MariaDestinationStore } from './stores.js';
 import { withTransaction, type Query } from './db.js';
-import { callPeer, discoverPeer, envelope, getToken, pollPairing, rotateKeys, sendEvent, startPairing } from './outbound.js';
+import { callPeer, checkedDiscoveryUrl, discoverPeer, envelope, getToken, pollPairing, rotateKeys, sendEvent, startPairing } from './outbound.js';
 
 export const INVITATION_TTL = 600;
 
@@ -38,7 +37,7 @@ function checkName(name: unknown): string {
 
 /** What the peer's host name resolves to now, for the administrator to approve. Nothing is contacted. */
 export async function previewDestination(host: ConnectHost, base: string) {
-  const url = new URL(discoveryUrl(base));
+  const url = new URL(checkedDiscoveryUrl(base));
   const name = normalizeHost(url.hostname);
   const resolver = host.transportOptions.resolver ?? defaultResolver;
   const addresses = await resolver(name).catch(() => [] as string[]);
@@ -171,7 +170,7 @@ export interface PairInput { name: string; base: string; code: string; requested
 export async function pairWithCode(host: ConnectHost, adminId: number, input: PairInput): Promise<Connection> {
   if (await host.killSwitch()) throw new ConnectError('kill_switch', 'pairing is blocked while the kill switch is engaged', 503);
   const name = checkName(input.name);
-  const url = discoveryUrl(String(input.base ?? ''));
+  const url = checkedDiscoveryUrl(input.base);
   const id = randomUUID();
   await withTransaction(host.pool, async (q) => {
     await q(`INSERT INTO connect_connection (id, name, role, state, remote_installation, remote_base, discovery_url, remote_endpoints, negotiated,
