@@ -76,6 +76,16 @@ test('admin API: re-authentication gates approvals; nothing secret is returned',
   // An expired re-authentication is refused again.
   db.sql('UPDATE connect_admin_reauth SET reauth_at = reauth_at - 301');
   assert.equal((await call('POST', '/invitations', admin, { name: 'Hub two' })).status, 403);
+  // Customer-directory decisions and selections need it too, checked before anything else.
+  const someId = '00000000-0000-4000-8000-000000000000';
+  for (const [m, path, body] of [['POST', `/connections/${someId}/directory/apply`, { decisions: [] }], ['PUT', `/connections/${someId}/directory/export`, { customer_ids: [] }],
+    ['PUT', `/connections/${someId}/directory/auto-rename`, { enabled: true }], ['DELETE', `/connections/${someId}/directory/links/1`]]) {
+    const r = await call(m, path, admin, body);
+    assert.equal(r.status, 403, `${m} ${path}`);
+    assert.equal((await r.json()).error, 'reauthentication_required');
+  }
+  assert.equal((await call('GET', `/connections/${someId}/directory`, viewer)).status, 403);
+  assert.equal((await call('GET', `/connections/${someId}/directory`, admin)).status, 404);
 
   // Bad input answers 4xx with a reason, never 500.
   const bad = await call('POST', '/connections/not-a-uuid/test', admin);
@@ -91,4 +101,22 @@ test('admin API: re-authentication gates approvals; nothing secret is returned',
   assert.ok(audit.entries.some((e) => e.record.op === 'admin.reauth' && e.record.result === 'denied'));
   const verify = await (await call('GET', '/audit/verify', admin)).json();
   assert.equal(verify.firstBad, null);
+});
+
+test('startup: the runtime advertises only implemented extensions; a bad setup leaves Connect off with the reason', { skip: mariadbMissing }, async () => {
+  const { createRuntime } = await import('../dist/connect/runtime.js');
+  const kit = { allowed_peers: ['clientst0r'], candidate_extensions: { 'customer-directory': [1], 'st0r-clientst0r': [1] } };
+  const good = createRuntime({ requested: true, enabled: true, publicUrl: 'https://st0r.example.test', kit, problems: [] });
+  await good.start({ pool, appVersion: 't', env: { APP_SECRET_KEY: 'ef'.repeat(32) } });
+  const host = good.host();
+  assert.ok(host);
+  assert.deepEqual(host.extensions, { 'customer-directory': [1] }, 'st0r-clientst0r is a candidate but not implemented yet');
+  assert.ok(host.resources.has('GET /connect/v1/customer-directory'));
+  assert.ok(host.catalog().asList().some((s) => s.scope === 'customers:discover'));
+
+  const bad = createRuntime({ requested: true, enabled: true, publicUrl: 'https://st0r.example.test', kit, problems: [] });
+  await bad.start({ pool, appVersion: 't', env: {} });
+  assert.equal(bad.host(), null);
+  assert.equal(bad.config.enabled, false);
+  assert.equal(bad.config.problems.length, 1);
 });

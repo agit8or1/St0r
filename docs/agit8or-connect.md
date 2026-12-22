@@ -4,9 +4,9 @@ St0r can connect to ClientSt0r installations over [Agit8or Connect](https://gith
 the protocol the Agit8or applications use to talk to each other. ClientSt0r is the hub; St0r is a spoke and stays
 authoritative for backup data. St0r connects only to ClientSt0r, never directly to other applications.
 
-**Status:** the connection layer works and is tested against upstream's independent reference peer. There is
-no page for it yet (it is driven through the admin API below), customer sync and backup alerts are not built,
-and ClientSt0r does not implement Connect yet. The protocol is a draft that has not been independently reviewed.
+**Status:** the connection layer and the customer directory work and are tested against upstream's independent
+reference peer. There is no page for them yet (they are driven through the admin API below), backup alerts and
+health are not built, and ClientSt0r does not implement Connect yet. The protocol is a draft that has not been independently reviewed.
 Roadmap items: INTG-5, INTG-6, INTG-7, INTG-4.
 
 ## Turning it on
@@ -72,6 +72,35 @@ approved (resolved and checked before every request), with certificate verificat
   changes, or account access. Nothing is synchronised that holds credentials, encryption passwords, private keys,
   API secrets, backup contents or file paths.
 
+## Customer directory (customer-directory/1)
+
+Customer IDs and display names can be exchanged in both directions, always reviewed by an administrator. Only
+IDs and names travel: no contacts, addresses, notes, users or backup data (those need upstream contracts that do
+not exist yet, roadmap INTG-7).
+
+- **Offering St0r customers to ClientSt0r:** on each connection an administrator selects which customers the
+  hub may list (none by default, at most 500 per selection). The hub must also have been granted
+  `customers:discover`. The list is read fresh on every request, so a deselected or deleted customer disappears
+  at once. ClientSt0r imports them under St0r's IDs (`st0r-customer-<id>`).
+- **Importing from ClientSt0r:** *Sync Now* (`POST …/directory/preview`) reads the companies the ClientSt0r
+  administrator shared on this connection and shows, for each: its ID and name, the linked St0r customer, and
+  one of *new*, *unchanged*, *rename*, *conflict* or *kept_local*. For a new row the administrator chooses
+  **create** (a new St0r customer), **link** (to an existing customer they pick) or **skip**. St0r never links
+  by name: customers with the same name are only listed as suggestions.
+- **Renames and conflicts:** a linked customer whose name changed only at ClientSt0r is offered as a *rename*.
+  If it changed on both sides since the last sync it is a *conflict*, resolved with **use_remote** (take
+  ClientSt0r's name) or **keep_local** (keep St0r's; later renames of that customer are then shown as
+  *kept_local* until someone chooses use_remote). ClientSt0r is the name authority by default.
+- Each decision carries the digest of the preview it was made on. Applying fetches the directory again, locks
+  the connection and links, and refuses (as *stale*) any decision whose row changed in the meantime; the others
+  still apply. Customer, link and audit entry are written in one transaction.
+- **Schedule:** St0r previews each connection once a day and records the counts (no names). Applying stays
+  manual, except that an administrator can turn on automatic renames for one connection
+  (`PUT …/directory/auto-rename`), which then applies plain renames only.
+- Importing never grants anyone access to a customer, never starts a backup and never changes a policy.
+  Nothing is deleted: a company ClientSt0r stops sharing is counted as *no longer offered*, and unlinking keeps
+  the St0r customer.
+
 ## Admin API
 
 All routes are under `/api/connect`, for administrators only. Routes marked ✱ need a re-authentication in the
@@ -93,6 +122,12 @@ last 5 minutes: `POST /reauth` with `{password, totpToken?}` (the 2FA code when 
 | `POST /connections/:id/pause`, `/resume` ✱ | Suspend and resume (old tokens stop working) |
 | `POST /connections/:id/rotate` | New signing key; the old one is kept 24 hours, then wiped |
 | `POST /connections/:id/disconnect`, `/revoke` | End the connection (disconnect tells the hub) |
+| `GET /connections/:id/directory` | Directory status, export selection, links |
+| `POST /connections/:id/directory/preview` | Sync Now: fetch and preview the hub's shared companies |
+| `POST /connections/:id/directory/apply` ✱ | `{decisions: [{review, action, customer_id?}]}`, up to 500 |
+| `PUT /connections/:id/directory/export` ✱ | `{customer_ids: [...]}`: the customers this hub may list |
+| `PUT /connections/:id/directory/auto-rename` ✱ | `{enabled}`: apply plain renames from the daily preview |
+| `DELETE /connections/:id/directory/links/:customerId` ✱ | Remove a link (the customer stays) |
 | `POST /kill-switch` | `{engaged: true}` stops all Connect traffic and suspends every connection; release ✱ resumes nothing |
 | `GET /audit`, `GET /audit/verify` | The audit log and its hash-chain check |
 
@@ -101,7 +136,8 @@ last 5 minutes: `POST /reauth` with `{password, totpToken?}` (the 2FA code when 
 Migration `013_agit8or_connect.sql` adds `connect_*` tables to St0r's own database: installation identity,
 connections, encrypted signing keys, the hub's public keys, customer grants, approved addresses, invitation codes
 (as an HMAC only), replay and rate-limit state, received event IDs (no bodies), the audit log and the sync
-bookkeeping from the upstream kit. UrBackup's databases are not touched. Revoking a connection wipes its private
+bookkeeping from the upstream kit. Migration `014_connect_customer_directory.sql` adds the export selections,
+customer links and the latest directory counts. UrBackup's databases are not touched. Revoking a connection wipes its private
 keys and keeps its audit history; St0r customers are never deleted by Connect.
 
 ## Testing
@@ -110,7 +146,7 @@ keys and keeps its audit history; St0r customers are never deleted by Connect.
 - `backend/tests/connect-admin.test.mjs`: administrators only, re-authentication, no secrets in responses.
 - `backend/tests/connect-interop.test.mjs`: St0r on real MariaDB and HTTPS against upstream's Python reference
   peer playing two ClientSt0r hubs (both pairing directions, tokens, events, rotation, kill switch, revocation,
-  wrong codes, replay). Needs a checkout of agit8or-connect at the pinned commit in `AGIT8OR_CONNECT_UPSTREAM`
+  wrong codes, replay, the customer directory in both directions). Needs a checkout of agit8or-connect at the pinned commit in `AGIT8OR_CONNECT_UPSTREAM`
   (and `AGIT8OR_CONNECT_PYTHON` if `python3` lacks `cryptography` and `PyJWT`); without one it skips.
 - `.github/workflows/connect-sdk.yml`: regenerates the kit from upstream, runs upstream's SDK tests and
   conformance suite, then the three tests above with the reference hub (where the interop test cannot skip).

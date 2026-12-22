@@ -42,10 +42,11 @@ test('setup: MariaDB, test CA, St0r over HTTPS and two stand-in ClientSt0r hubs'
   const { ConnectHost } = await import('../dist/connect/host.js');
   const { connectSecrets } = await import('../dist/connect/keys.js');
   const { connectInbound } = await import('../dist/connect/routes.js');
+  const { enableFeatures } = await import('../dist/connect/scheduler.js');
   mk = () => new ConnectHost({
     pool, publicUrl: `https://${names.st0r}:${ports.st0r}`, secrets: connectSecrets('ab'.repeat(32)), appVersion: '3.2.162-test',
-    allowedPeers: ['clientst0r'], transport: { resolver: net.resolver, _dialer: net.dialer },
-  }).init();
+    allowedPeers: ['clientst0r'], extensions: { 'customer-directory': [1] }, transport: { resolver: net.resolver, _dialer: net.dialer },
+  }).init().then((h) => { enableFeatures(h); return h; });
   st0r = await mk();
   const app = express();
   const rt = { config: { enabled: true }, host: () => st0r };
@@ -69,7 +70,7 @@ test('discovery: St0r publishes a same-origin document; off-path and unknown rou
   assert.equal(d.body.app.type, 'st0r');
   assert.equal(d.body.app.installation_id, st0r.installationId);
   for (const ep of Object.values(d.body.endpoints)) assert.ok(String(ep).startsWith(st0r.base), ep);
-  assert.equal(d.body.extensions, undefined); // nothing is advertised before it is implemented
+  assert.deepEqual(d.body.extensions, { 'customer-directory': 1 }); // only what is implemented
   const nf = await handleInbound(st0r, { method: 'GET', path: '/connect/v1/nope', url: st0r.url('/connect/v1/nope'), headers: {}, body: Buffer.alloc(0), source: '127.0.0.1' });
   assert.equal(nf.status, 404);
 });
@@ -77,7 +78,7 @@ test('discovery: St0r publishes a same-origin document; off-path and unknown rou
 test('hub initiates, St0r responds: SAS match, approvals on both sides, tokens and events both ways', { skip }, async () => {
   const life = await import('../dist/connect/lifecycle.js');
   const { code } = await life.createInvitation(st0r, 1, 'Hub one');
-  const started = await hub1.ok('start_pairing', { base: `https://${S.names.st0r}:${net.dial[net.ipOf(S.names.st0r)]}`, code, scopes: ['connection:read', 'events:publish'] });
+  const started = await hub1.ok('start_pairing', { base: `https://${S.names.st0r}:${net.dial[net.ipOf(S.names.st0r)]}`, code, scopes: ['connection:read', 'customers:discover', 'events:publish'] });
   const [row] = await pool.query('SELECT id FROM connect_connection WHERE request_id = ?', [started.request_id]).then(([r]) => r);
   let conn = await st0r.requireConnection(row.id);
   assert.equal(conn.state, 'awaiting_local_approval');
@@ -89,10 +90,10 @@ test('hub initiates, St0r responds: SAS match, approvals on both sides, tokens a
   conn = await st0r.requireConnection(row.id);
   assert.equal(conn.state, 'awaiting_local_approval');
   assert.equal(Number((await pool.query('SELECT COUNT(*) n FROM connect_tenant_grant'))[0][0].n), 0);
-  // A scope the hub did not ask for is refused.
-  await assert.rejects(life.approveRequest(st0r, conn, 1, { scopes: ['customers:discover'], grants: [], requestedScopes: [], destination: S.dest(S.names.hub1) }), /invalid_scope/);
+  // A scope St0r does not offer is refused.
+  await assert.rejects(life.approveRequest(st0r, conn, 1, { scopes: ['backups:delete'], grants: [], requestedScopes: [], destination: S.dest(S.names.hub1) }), /invalid_scope/);
 
-  conn = await life.approveRequest(st0r, conn, 1, { scopes: ['connection:read', 'events:publish'], grants: [{ remote_tenant: 'clientst0r-1', customer_id: 1, scopes: ['events:publish'] }], requestedScopes: ['connection:read', 'events:publish'], destination: S.dest(S.names.hub1) });
+  conn = await life.approveRequest(st0r, conn, 1, { scopes: ['connection:read', 'customers:discover', 'events:publish'], grants: [{ remote_tenant: 'clientst0r-1', customer_id: 1, scopes: ['events:publish'] }], requestedScopes: ['connection:read', 'events:publish'], destination: S.dest(S.names.hub1) });
   assert.equal(conn.state, 'active');
   assert.equal(await hub1.ok('poll', { connection_id: started.connection_id }).then((r) => r.status), 'approved');
   await hub1.ok('accept', { connection_id: started.connection_id, scopes: ['connection:read', 'events:publish'], tenant_grants: [{ remote_tenant: 'st0r-customer-1', local_tenant: 'clientst0r-1', scopes: ['events:publish'] }] });
@@ -100,7 +101,7 @@ test('hub initiates, St0r responds: SAS match, approvals on both sides, tokens a
   // The hub calls St0r with a DPoP-bound token.
   const t = await hub1.ok('call', { connection_id: started.connection_id, url: `${st0r.base}/connect/v1/test` });
   assert.equal(t.status, 200);
-  assert.deepEqual(t.body.scopes, ['connection:read', 'events:publish']);
+  assert.deepEqual(t.body.scopes, ['connection:read', 'customers:discover', 'events:publish']);
   const tenant = await hub1.ok('call', { connection_id: started.connection_id, url: `${st0r.base}/connect/v1/test`, tenant: 'clientst0r-1' });
   assert.equal(tenant.body.tenant, 'granted');
   const caps = await hub1.ok('call', { connection_id: started.connection_id, url: `${st0r.base}/connect/v1/capabilities` });
@@ -133,6 +134,36 @@ test('rotation on both sides: the peer fetches the endorsed JWKS and accepts the
   await pool.query('UPDATE connect_connection SET remote_keys_fetched_at = 0 WHERE id = ?', [S.a.st0r]);
   assert.equal((await hub1.ok('rotate', { connection_id: S.a.hub })).rotated, true);
   assert.equal((await hub1.ok('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/test` })).status, 200);
+});
+
+test('customer directory export: the hub sees only what an administrator selected, fresh on every read', { skip }, async () => {
+  const dir = await import('../dist/connect/directory.js');
+  const read = () => hub1.ok('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/customer-directory` });
+  let r = await read();
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { customers: [] }, 'empty by default');
+  const conn = await st0r.requireConnection(S.a.st0r);
+  await assert.rejects(dir.setExportSelection(st0r, conn, 1, [1, 999]), /does not exist/);
+  await assert.rejects(dir.setExportSelection(st0r, conn, 1, [1, 1]), /duplicate/);
+  await assert.rejects(dir.setExportSelection(st0r, conn, 1, Array.from({ length: 501 }, (_, i) => i + 1)), /at most 500/);
+  db.sql("INSERT INTO customers (id, name) VALUES (40, 'Bad\\tname')");
+  await assert.rejects(dir.setExportSelection(st0r, conn, 1, [40]), /cannot be shared/);
+  assert.deepEqual(await dir.setExportSelection(st0r, conn, 1, [1, 3]), { selected: 2 });
+  r = await read();
+  assert.deepEqual(r.body, { customers: [{ id: 'st0r-customer-1', label: 'Acme Dental' }, { id: 'st0r-customer-3', label: 'Birch Legal' }] });
+  assert.equal(r.status, 200);
+  // A deleted customer drops out at once; nothing else is listed.
+  db.sql('UPDATE customers SET is_active = 0 WHERE id = 3');
+  assert.deepEqual((await read()).body.customers.map((c) => c.id), ['st0r-customer-1']);
+  db.sql('UPDATE customers SET is_active = 1 WHERE id = 3');
+  // Without customers:discover on the connection, the hub is refused.
+  const scopes = (await st0r.requireConnection(S.a.st0r)).inboundScopes;
+  await pool.query('UPDATE connect_connection SET inbound_scopes = ? WHERE id = ?', [JSON.stringify(scopes.filter((x) => x !== 'customers:discover')), S.a.st0r]);
+  const refused = await hub1.op('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/customer-directory` });
+  assert.ok(!refused.ok || refused.result.status === 403, JSON.stringify(refused));
+  await pool.query('UPDATE connect_connection SET inbound_scopes = ? WHERE id = ?', [JSON.stringify(scopes), S.a.st0r]);
+  const audit = (await pool.query('SELECT record FROM connect_audit'))[0].map((x) => x.record).join('\n');
+  assert.doesNotMatch(audit, /Acme Dental|Birch Legal/);
 });
 
 test('refused: bearer tokens, forged signatures, unknown connections; restart keeps working', { skip }, async () => {
@@ -171,6 +202,8 @@ test('a second hub installation with the same tenant ids stays separate', { skip
 
 test('kill switch: every API call answers 503 and connections are suspended; release resumes nothing', { skip }, async () => {
   const life = await import('../dist/connect/lifecycle.js');
+  const old = await hub1.ok('get_token', { connection_id: S.a.hub, scopes: ['connection:read'] });
+  await new Promise((r) => setTimeout(r, 1100)); // tokens_not_before has one-second resolution
   await life.setKillSwitch(st0r, true, 'cli');
   // The hub's token request is answered 503 kill_switch (the harness reports it as a failed op).
   const r = await hub1.op('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/test` });
@@ -188,7 +221,10 @@ test('kill switch: every API call answers 503 and connections are suspended; rel
   await life.resume(st0r, await st0r.requireConnection(S.a.st0r), 1);
   await life.resume(st0r, await st0r.requireConnection(S.b.st0r), 1);
   // Tokens issued before the suspension are refused (tokens_not_before); a fresh one works.
-  assert.equal((await hub1.ok('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/test` })).status, 200);
+  const url = `${st0r.base}/connect/v1/test`;
+  assert.equal((await hub1.ok('call', { connection_id: S.a.hub, url, token: old.access_token })).status, 401);
+  const fresh = await hub1.ok('get_token', { connection_id: S.a.hub, scopes: ['connection:read'] });
+  assert.equal((await hub1.ok('call', { connection_id: S.a.hub, url, token: fresh.access_token })).status, 200);
 });
 
 test('disconnect: the hub is told and revokes its side; St0r keeps customers and audit', { skip }, async () => {
@@ -199,7 +235,7 @@ test('disconnect: the hub is told and revokes its side; St0r keeps customers and
   assert.equal(info.connections[S.a.hub].state, 'revoked');
   assert.equal((await st0r.requireConnection(S.a.st0r)).state, 'revoked');
   assert.equal(Number((await pool.query("SELECT COUNT(*) n FROM connect_key WHERE connection_id = ? AND private_key_enc IS NOT NULL", [S.a.st0r]))[0][0].n), 0);
-  assert.equal(Number((await pool.query('SELECT COUNT(*) n FROM customers'))[0][0].n), 3);
+  assert.equal(Number((await pool.query('SELECT COUNT(*) n FROM customers'))[0][0].n), 4); // 3 + one added by the export test
   const { verifyAuditChain } = await import('../dist/connect/stores.js');
   const chain = await verifyAuditChain(pool);
   assert.ok(chain.entries > 10);
@@ -215,14 +251,102 @@ test('St0r initiates, the hub responds: invitation code, SAS, both approvals, te
   assert.equal(conn.state, 'awaiting_remote_approval');
   const hubConnId = (await hub1.ok('info')).requests[conn.requestId];
   assert.equal(await hub1.ok('sas', { connection_id: hubConnId }), conn.sas);
-  await hub1.ok('approve', { request_id: conn.requestId, scopes: ['connection:read', 'events:publish'], requested_scopes: ['connection:read'], tenant_grants: [{ remote_tenant: 'st0r-customer-3', local_tenant: 'clientst0r-1', scopes: ['events:publish'] }] });
+  await hub1.ok('approve', { request_id: conn.requestId, scopes: ['connection:read', 'customers:discover', 'events:publish'], requested_scopes: ['connection:read'], tenant_grants: [{ remote_tenant: 'st0r-customer-3', local_tenant: 'clientst0r-1', scopes: ['events:publish'] }] });
   assert.equal(await life.poll(st0r, await st0r.requireConnection(conn.id)), 'approved');
   await life.acceptPairing(st0r, await st0r.requireConnection(conn.id), 1, { scopes: ['connection:read'], grants: [] });
   const live = await st0r.requireConnection(conn.id);
-  assert.deepEqual(live.outboundScopes, ['connection:read', 'events:publish']);
+  assert.deepEqual(live.outboundScopes, ['connection:read', 'customers:discover', 'events:publish']);
+  S.c = { st0r: conn.id, hub: hubConnId };
   const steps = await life.testConnection(st0r, live, 1);
   assert.ok(steps.every((s) => s.ok), JSON.stringify(steps));
   assert.equal((await hub1.ok('call', { connection_id: hubConnId, url: `${st0r.base}/connect/v1/test` })).status, 200);
+});
+
+test('customer directory import: preview, create, link, rename, conflicts, stale reviews; nothing else changes', { skip }, async () => {
+  const dir = await import('../dist/connect/directory.js');
+  const { tick } = await import('../dist/connect/scheduler.js');
+  const count = async (sql) => Number((await pool.query(sql))[0][0].n);
+  db.sql("INSERT INTO customers (id, name) VALUES (50, 'shared COMPANY')");
+  await hub1.ok('share', { connection_id: S.c.hub, ids: ['clientst0r-1', 'private'] });
+  const conn = () => st0r.requireConnection(S.c.st0r);
+  const grantsBefore = await count('SELECT COUNT(*) n FROM connect_tenant_grant');
+  const usersBefore = await count('SELECT COUNT(*) n FROM customer_users');
+  const customersBefore = await count('SELECT COUNT(*) n FROM customers');
+
+  let p = await dir.previewDirectory(st0r, await conn());
+  const byId = (id) => p.rows.find((r) => r.id === id);
+  assert.deepEqual(p.rows.map((r) => [r.id, r.label, r.action]), [['clientst0r-1', 'Shared company', 'new'], ['private', 'Unselected company', 'new']]);
+  assert.deepEqual(byId('clientst0r-1').suggestions, [{ id: 50, name: 'shared COMPANY' }], 'a name match is a suggestion only');
+  assert.equal(await count('SELECT COUNT(*) n FROM connect_customer_link'), 0, 'preview writes nothing');
+
+  await assert.rejects(dir.applyDecisions(st0r, S.c.st0r, 1, Array.from({ length: 501 }, () => ({ review: 'a'.repeat(64), action: 'skip' }))), /1 to 500/);
+  await assert.rejects(dir.applyDecisions(st0r, S.c.st0r, 1, [{ review: byId('private').review, action: 'merge' }]), /unknown action/);
+  let res = await dir.applyDecisions(st0r, S.c.st0r, 1, [
+    { review: byId('clientst0r-1').review, action: 'link', customer_id: 50 },
+    { review: byId('private').review, action: 'create' },
+    { review: 'f'.repeat(64), action: 'create' },
+  ]);
+  assert.deepEqual(res.map((r) => r.result), ['applied', 'applied', 'stale']);
+  assert.equal(res[0].customer_id, 50);
+  assert.equal(await count('SELECT COUNT(*) n FROM customers'), customersBefore + 1);
+  // The same reviews again are stale: the state they were made against has changed.
+  res = await dir.applyDecisions(st0r, S.c.st0r, 1, [{ review: byId('private').review, action: 'create' }]);
+  assert.equal(res[0].result, 'stale');
+
+  // Linking kept St0r's name; the hub's is now offered as a rename.
+  p = await dir.previewDirectory(st0r, await conn());
+  assert.deepEqual(p.rows.map((r) => r.action), ['rename', 'unchanged']);
+  res = await dir.applyDecisions(st0r, S.c.st0r, 1, [{ review: byId('clientst0r-1').review, action: 'rename' }]);
+  assert.equal(res[0].result, 'applied');
+  assert.equal(db.sql('SELECT name FROM customers WHERE id = 50').trim(), 'Shared company');
+
+  // Both sides changed the name since the last sync: a conflict, which only use_remote or keep_local resolves.
+  db.sql("UPDATE customers SET name = 'Local edit' WHERE id = 50");
+  db.sql("UPDATE connect_customer_link SET last_label = 'Older name' WHERE customer_id = 50");
+  p = await dir.previewDirectory(st0r, await conn());
+  assert.equal(byId('clientst0r-1').action, 'conflict');
+  res = await dir.applyDecisions(st0r, S.c.st0r, 1, [{ review: byId('clientst0r-1').review, action: 'rename' }]);
+  assert.equal(res[0].result, 'stale');
+  res = await dir.applyDecisions(st0r, S.c.st0r, 1, [{ review: byId('clientst0r-1').review, action: 'keep_local' }]);
+  assert.equal(res[0].result, 'applied');
+  p = await dir.previewDirectory(st0r, await conn());
+  assert.equal(byId('clientst0r-1').action, 'kept_local');
+  assert.equal(db.sql('SELECT name FROM customers WHERE id = 50').trim(), 'Local edit');
+  res = await dir.applyDecisions(st0r, S.c.st0r, 1, [{ review: byId('clientst0r-1').review, action: 'use_remote' }]);
+  assert.equal(res[0].result, 'applied');
+  assert.equal(db.sql('SELECT name FROM customers WHERE id = 50').trim(), 'Shared company');
+
+  // The schedule records counts; automatic renames only when turned on, and only pure renames.
+  db.sql("UPDATE customers SET name = 'Renamed here' WHERE id = 50");
+  db.sql("UPDATE connect_customer_link SET last_label = 'Renamed here' WHERE customer_id = 50");
+  await pool.query('UPDATE connect_directory_status SET checked_at = 0');
+  assert.ok((await tick(st0r)).previews >= 1);
+  assert.equal(db.sql('SELECT name FROM customers WHERE id = 50').trim(), 'Renamed here', 'no automatic rename by default');
+  await dir.setAutoRename(st0r, S.c.st0r, 1, true);
+  await pool.query('UPDATE connect_directory_status SET checked_at = 0');
+  await tick(st0r);
+  assert.equal(db.sql('SELECT name FROM customers WHERE id = 50').trim(), 'Shared company');
+  assert.equal((await tick(st0r)).previews, 0, 'not again within the interval');
+  const status = await dir.directoryStatus(st0r, S.c.st0r);
+  assert.equal(status.counts.offered, 2);
+  assert.equal(status.autoRename, true);
+
+  // The hub stops offering a row: nothing is deleted.
+  await hub1.ok('share', { connection_id: S.c.hub, ids: [] });
+  p = await dir.previewDirectory(st0r, await conn());
+  assert.equal(p.counts.no_longer_offered, 2);
+  assert.equal(await count('SELECT COUNT(*) n FROM connect_customer_link'), 2);
+  assert.equal(await count('SELECT COUNT(*) n FROM customers'), customersBefore + 1);
+
+  // No access was granted by any of it, and the audit names no customer.
+  assert.equal(await count('SELECT COUNT(*) n FROM connect_tenant_grant'), grantsBefore);
+  assert.equal(await count('SELECT COUNT(*) n FROM customer_users'), usersBefore);
+  const audit = (await pool.query('SELECT record FROM connect_audit'))[0].map((x) => x.record).join('\n');
+  assert.doesNotMatch(audit, /Shared company|Unselected company|Local edit/);
+
+  // Unlinking keeps the customer.
+  await dir.unlink(st0r, S.c.st0r, 1, 50);
+  assert.equal(db.sql('SELECT COUNT(*) FROM customers WHERE id = 50').trim(), '1');
 });
 
 test('wrong codes: each one counts against every open invitation; five burn them', { skip }, async () => {

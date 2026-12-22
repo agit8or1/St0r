@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (and 2FA code) again. New tables (migration `013_agit8or_connect.sql`); UrBackup's databases are not touched. The
   nginx site gains two locations for the Connect endpoints: existing installs that turn Connect on add them by hand
   (`docs/agit8or-connect.md`). There is no page for it yet.
+- Customer directory with ClientSt0r (INTG-6, customer-directory/1), behind the same setting: offer selected St0r
+  customers to a connected ClientSt0r, and import its shared companies after reviewing a preview (create, link to
+  an existing customer, rename, skip, resolve a conflict; up to 500 at a time). Never links by name, never grants
+  access, never deletes a customer, never starts a backup. A daily preview records counts; plain renames can be
+  applied automatically per connection when an administrator turns that on. Migration
+  `014_connect_customer_directory.sql`.
 
 ## [3.2.162] - 2026-12-18
 

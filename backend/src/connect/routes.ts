@@ -12,6 +12,7 @@ import { CATALOG_SHA256, CATALOG_VERSION, KIT_SDK_VERSION, KIT_SOURCE_COMMIT } f
 import { errorText, requireReauth, type ConnectHost } from './host.js';
 import { handleInbound } from './inbound.js';
 import * as life from './lifecycle.js';
+import * as dir from './directory.js';
 import { verifyAuditChain } from './stores.js';
 import { checkPassword } from './reauth.js';
 
@@ -28,8 +29,11 @@ export function connectInbound(rt: ConnectRuntime): Router {
     const path = req.originalUrl.split('?')[0];
     const headers: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.headers)) headers[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : String(v ?? '');
+    // express.raw gives a Buffer or nothing; the Array.isArray test also lets static analysis see it is never an array.
+    const raw: unknown = req.body;
+    const body = Buffer.isBuffer(raw) && !Array.isArray(raw) ? raw : Buffer.alloc(0);
     const out = await handleInbound(host, {
-      method: req.method, path, url: host.url(path), headers, body: Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0), source: req.ip ?? '',
+      method: req.method, path, url: host.url(path), headers, body, source: req.ip ?? '',
     });
     res.status(out.status).set(out.headers).json(out.body);
   });
@@ -108,6 +112,22 @@ export function connectAdmin(rt: ConnectRuntime): Router {
   router.post('/connections/:id/rotate', wrap(async (req) => ({ rotated: await life.rotate(h(), await conn(req), uid(req)) })));
   router.post('/connections/:id/disconnect', wrap(async (req) => life.revoke(h(), await conn(req), uid(req), true)));
   router.post('/connections/:id/revoke', wrap(async (req) => life.revoke(h(), await conn(req), uid(req), false)));
+  // Customer directory (customer-directory/1, INTG-6). Decisions and selections need a fresh re-authentication.
+  router.get('/connections/:id/directory', wrap(async (req) => {
+    const c = await conn(req);
+    return { ...(await dir.directoryStatus(h(), c.id)), selection: await dir.exportSelection(h(), c.id), links: await dir.listLinks(h(), c.id) };
+  }));
+  router.post('/connections/:id/directory/preview', wrap(async (req) => dir.previewDirectory(h(), await conn(req))));
+  router.post('/connections/:id/directory/apply', wrap(async (req) => {
+    await fresh(req);
+    return { results: await dir.applyDecisions(h(), (await conn(req)).id, uid(req), req.body?.decisions) };
+  }));
+  router.put('/connections/:id/directory/export', wrap(async (req) => { await fresh(req); return dir.setExportSelection(h(), await conn(req), uid(req), req.body?.customer_ids); }));
+  router.put('/connections/:id/directory/auto-rename', wrap(async (req) => { await fresh(req); await dir.setAutoRename(h(), (await conn(req)).id, uid(req), req.body?.enabled === true); }));
+  router.delete('/connections/:id/directory/links/:customerId', wrap(async (req) => {
+    await fresh(req);
+    await dir.unlink(h(), (await conn(req)).id, uid(req), Number(req.params.customerId));
+  }));
   router.post('/kill-switch', wrap(async (req) => {
     const engaged = req.body?.engaged === true;
     if (!engaged) await fresh(req);

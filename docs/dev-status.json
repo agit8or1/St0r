@@ -1496,10 +1496,10 @@
       "category": "integrations",
       "title": "Customer directory sync with ClientSt0r (customer-directory/1)",
       "release": "future",
-      "implementation": "not_started",
-      "credit": 0,
+      "implementation": "substantial",
+      "credit": 0.75,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
       "state": "future"
     },

@@ -6,11 +6,12 @@ import type { ConnectConfig } from './config.js';
 import { ConnectHost } from './host.js';
 import { connectSecrets } from './keys.js';
 import type { ConnectRuntime } from './routes.js';
+import { enableFeatures, startScheduler } from './scheduler.js';
 
 export interface RuntimeOptions { pool: Pool; appVersion: string; env: NodeJS.ProcessEnv }
 
 /** Extensions St0r implements, intersected with the kit's candidates: nothing is advertised before it works. */
-export const IMPLEMENTED_EXTENSIONS: Record<string, number[]> = {};
+export const IMPLEMENTED_EXTENSIONS: Record<string, number[]> = { 'customer-directory': [1] };
 
 export function createRuntime(config: ConnectConfig): ConnectRuntime & { start(o: RuntimeOptions): Promise<void> } {
   let host: ConnectHost | null = null;
@@ -28,6 +29,8 @@ export function createRuntime(config: ConnectConfig): ConnectRuntime & { start(o
           pool: o.pool, publicUrl: config.publicUrl, secrets: connectSecrets(o.env.APP_SECRET_KEY), appVersion: o.appVersion,
           allowedPeers: config.kit.allowed_peers, extensions,
         }).init();
+        enableFeatures(host);
+        startScheduler(host);
         logger.info(`[Connect] Installation ${host.installationId} ready; no connection is active until an administrator approves one`);
       } catch (err) {
         config.enabled = false;

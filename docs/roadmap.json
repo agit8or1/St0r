@@ -1597,10 +1597,20 @@
         {
           "id": "INTG-6",
           "title": "Customer directory sync with ClientSt0r (customer-directory/1)",
-          "implementation": "not_started",
+          "implementation": "substantial",
           "release": "future",
           "requires": "production",
-          "notes": "Reviewed import and export of customer IDs and names in batches of up to 500: preview, create, link, rename, skip, conflicts; stable per-connection links; scheduled previews; never merges by name and never grants access. Needs INTG-5."
+          "notes": "Backend done (migration 014, connect/directory.ts, admin API): export selection per connection (empty by default, at most 500, read fresh per request), import preview with name matches shown as suggestions only, create / link / rename / skip and conflict resolution (use_remote / keep_local, host-side because the SDK's applyCustomer has none), digest-checked decisions under savepoints, daily preview with counts, optional automatic plain renames per connection, audit without names. Tested against upstream's Python reference hub in both directions. Missing: the review page in the UI. Not tested against ClientSt0r, which has no Connect implementation yet.",
+          "evidence": [
+            {
+              "kind": "test",
+              "ref": "backend/tests/connect-interop.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/connect-admin.test.mjs"
+            }
+          ]
         },
         {
           "id": "INTG-7",
