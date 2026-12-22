@@ -1,0 +1,220 @@
+// Outbound side of St0r's Connect installation: every request to a peer goes through the SDK's GuardedTransport
+// with the connection's approved destination (HTTPS only, certificate and host name verified, the resolved
+// address checked against the approved addresses at connect time, no redirects or proxies, bounded sizes and
+// deadlines). Discovery, the pairing initiator, endorsed-JWKS refresh, tokens, API calls, signed events, rotation.
+import { randomUUID, type KeyObject } from 'node:crypto';
+import {
+  ConnectError, CLIENT_ASSERTION_TYPE, advertisedExtensions, buildClientAssertion, buildDpopProof, buildPairingPoll,
+  buildPairingRequest, canonicalJson, negotiateExtensions, publicJwk, shortAuthenticationString, signEvent,
+  thumbprint, transcriptHash, unverifiedPayload, verifyEndorsedJwks, verifyPairingAck, verifyPairingResult,
+} from '../vendor/agit8or-connect/typescript/src/index.ts';
+import { GuardedTransport, type TransportResponse } from '../vendor/agit8or-connect/typescript/src/transport.ts';
+import { discoveryUrl, parseDiscoveryDocument } from '../vendor/agit8or-connect/typescript/src/host.ts';
+import { WELL_KNOWN, type Connection, type ConnectHost } from './host.js';
+import { ACTIVE, FAILED, RETIRING, STAGED, activeKey, createKey, loadKeys, retireDue, wipeKeys } from './keys.js';
+import { appendAudit } from './stores.js';
+import { withTransaction } from './db.js';
+
+export function transportFor(host: ConnectHost, connectionId: string): GuardedTransport {
+  return new GuardedTransport(host.destinations, connectionId, { totalTimeoutMs: 15000, ...host.transportOptions });
+}
+
+function bodyJson(r: TransportResponse): Record<string, any> {
+  try {
+    const v = JSON.parse(r.body.toString('utf8') || '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch { return {}; }
+}
+
+function remoteError(r: TransportResponse, fallback: string): ConnectError {
+  const d = bodyJson(r);
+  const code = typeof d.error === 'string' ? d.error : typeof d.error?.code === 'string' ? d.error.code : fallback;
+  const message = typeof d.error_description === 'string' ? d.error_description : typeof d.error?.message === 'string' ? d.error.message : '';
+  return new ConnectError(code.slice(0, 64), message.slice(0, 200), r.status);
+}
+
+/** Reads the peer's discovery document through the approved destination and checks its identity and role. */
+export async function discoverPeer(host: ConnectHost, connectionId: string, base: string) {
+  const url = discoveryUrl(base);
+  const r = await transportFor(host, connectionId).request('GET', url, { Accept: 'application/json' });
+  if (r.status !== 200 || r.body.length > 256 * 1024) throw new ConnectError('discovery_failed', `discovery answered ${r.status}`, 502);
+  let doc: unknown;
+  try { doc = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(r.body)); } catch { throw new ConnectError('discovery_failed', 'invalid discovery JSON', 502); }
+  const info = parseDiscoveryDocument(doc, url);
+  if (!host.allowedPeers.includes(info.appType)) throw new ConnectError('peer_not_allowed', `St0r connects only to ${host.allowedPeers.join(', ')}`, 403);
+  const negotiated = negotiateExtensions(advertisedExtensions(doc, url), host.extensions);
+  return { info, negotiated, certificate: r.certificate, warnings: r.warnings };
+}
+
+// --- pairing (initiator) --------------------------------------------------------------------------
+
+export interface StartPairing { name: string; base: string; code: string; requestedScopes: string[]; adminId: number }
+
+/**
+ * Step one on the initiating side. The connection row and its approved destination must already exist
+ * (lifecycle.ts addConnection): discovery, our key, the signed request, the responder's ack and the SAS.
+ */
+export async function startPairing(host: ConnectHost, conn: Connection, o: StartPairing): Promise<Connection> {
+  const { info, negotiated, certificate } = await discoverPeer(host, conn.id, o.base);
+  const unknown = o.requestedScopes.find((s) => !info.catalog.get(s) || info.catalog.get(s)?.available === false);
+  if (unknown) throw new ConnectError('invalid_scope', `the peer does not offer ${unknown}`, 400);
+  const my = await withTransaction(host.pool, async (q) => {
+    await host.updateConnection(q, conn.id, {
+      remote_installation: info.installationId, remote_app_type: info.appType, remote_display_name: info.displayName,
+      remote_version: info.appVersion, remote_endpoints: info.endpoints, negotiated, requested_scopes: o.requestedScopes,
+      discovery_url: info.url, certificate,
+    });
+    return createKey(q, host.secrets, conn.id, ACTIVE, host.now());
+  }).catch((e: any) => {
+    if (e?.code === 'ER_DUP_ENTRY') throw new ConnectError('already_connected', 'there is already a connection with this installation', 409);
+    throw e;
+  });
+  const { jws, claims } = buildPairingRequest(my, {
+    initiatorApp: host.app(), responderInstallation: info.installationId, pairingCode: o.code, connectionId: conn.id,
+    discoveryUrl: host.url(WELL_KNOWN), requestedScopes: o.requestedScopes, now: host.now(),
+  });
+  const r = await transportFor(host, conn.id).request('POST', info.endpoints.pairing, { 'Content-Type': 'application/json' }, JSON.stringify({ request: jws }));
+  if (r.status !== 202) throw remoteError(r, 'pairing_failed');
+  const data = bodyJson(r);
+  const { claims: ack, jwk } = verifyPairingAck(String(data.ack ?? ''), {
+    initiatorInstallation: host.installationId, responderInstallation: info.installationId, requestJti: String(claims.jti), now: host.now(),
+  });
+  const sas = shortAuthenticationString(transcriptHash({
+    requestJws: jws, requestJti: String(claims.jti), initiatorInstallation: host.installationId, initiatorJkt: thumbprint(my),
+    responderInstallation: info.installationId, responderJkt: String(jwk.kid),
+  }));
+  await withTransaction(host.pool, async (q) => {
+    await q('INSERT INTO connect_remote_key (connection_id, kid, jwk) VALUES (?, ?, ?)', [conn.id, jwk.kid, JSON.stringify(jwk)]);
+    await host.updateConnection(q, conn.id, {
+      state: 'awaiting_remote_approval', remote_connection_id: String(ack.connection_id).slice(0, 128), request_id: String(data.request_id).slice(0, 36),
+      request_jti: String(claims.jti), request_jws: jws, sas, remote_keys_expire_at: host.now() + 3600,
+    });
+    await appendAudit(q, { op: 'pairing.start', connection: conn.id, actor: o.adminId, peer_app: info.appType, result: 'awaiting_remote_approval' });
+  });
+  return host.requireConnection(conn.id);
+}
+
+/** Asks the responder for its decision. Returns pending, approved or rejected. */
+export async function pollPairing(host: ConnectHost, conn: Connection): Promise<'pending' | 'approved' | 'rejected'> {
+  if (conn.state !== 'awaiting_remote_approval' || !conn.requestId) throw new ConnectError('invalid_transition', 'this connection is not waiting for the peer', 409);
+  const keys = await loadKeys(host.q(), host.secrets, conn.id);
+  const proof = buildPairingPoll(activeKey(keys), { initiatorInstallation: host.installationId, responderInstallation: conn.remoteInstallation, requestId: conn.requestId, now: host.now() });
+  const url = conn.remoteEndpoints.pairing_status.replace('{request_id}', conn.requestId);
+  const r = await transportFor(host, conn.id).request('POST', url, { 'Content-Type': 'application/json' }, JSON.stringify({ proof }));
+  if (r.status !== 200) throw remoteError(r, 'poll_failed');
+  const data = bodyJson(r);
+  if (data.status !== 'decided') return 'pending';
+  const [responderKey] = (await host.remoteKeys(host.q(), conn.id)).values();
+  const res = verifyPairingResult(String(data.result ?? ''), responderKey, {
+    initiatorInstallation: host.installationId, responderInstallation: conn.remoteInstallation, requestJti: conn.requestJti, now: host.now(),
+  });
+  return withTransaction(host.pool, async (q) => {
+    if (res.status === 'rejected') {
+      await host.updateConnection(q, conn.id, { state: 'failed', result_jws: String(data.result), last_error: 'rejected_by_peer', last_error_at: host.now() });
+      await wipeKeys(q, conn.id);
+      await appendAudit(q, { op: 'pairing.result', connection: conn.id, result: 'rejected' });
+      return 'rejected';
+    }
+    await host.updateConnection(q, conn.id, {
+      state: 'awaiting_local_approval', result_jws: String(data.result),
+      outbound_scopes: Array.isArray(res.granted_scopes) ? res.granted_scopes : [],
+      peer_requested_scopes: Array.isArray(res.requested_scopes) ? res.requested_scopes : [],
+    });
+    await appendAudit(q, { op: 'pairing.result', connection: conn.id, result: 'approved', granted: res.granted_scopes });
+    return 'approved';
+  });
+}
+
+// --- keys of the peer -----------------------------------------------------------------------------
+
+/** Refetches the peer's endorsed JWKS (at most once a minute) and replaces its key ring. */
+export async function refreshRemoteKeys(host: ConnectHost, conn: Connection): Promise<void> {
+  if (host.now() - conn.remoteKeysFetchedAt < 60 || !conn.remoteEndpoints.jwks || !conn.remoteConnectionId) return;
+  await host.updateConnection(host.q(), conn.id, { remote_keys_fetched_at: host.now() });
+  const url = conn.remoteEndpoints.jwks.replace('{connection_id}', conn.remoteConnectionId);
+  const r = await transportFor(host, conn.id).request('GET', url, { Accept: 'application/json' });
+  if (r.status !== 200) return;
+  const doc = bodyJson(r);
+  const ring = verifyEndorsedJwks(doc, await host.remoteKeys(host.q(), conn.id), conn.remoteInstallation, conn.remoteConnectionId, host.now());
+  const exp = Number(unverifiedPayload(String(doc.endorsement)).exp);
+  await withTransaction(host.pool, async (q) => {
+    await q('DELETE FROM connect_remote_key WHERE connection_id = ?', [conn.id]);
+    for (const [kid, key] of ring) await q('INSERT INTO connect_remote_key (connection_id, kid, jwk) VALUES (?, ?, ?)', [conn.id, kid, JSON.stringify(publicJwk(key))]);
+    await host.updateConnection(q, conn.id, { remote_keys_expire_at: exp });
+  });
+}
+
+// --- tokens, calls and events ---------------------------------------------------------------------
+
+export async function getToken(host: ConnectHost, conn: Connection, key?: KeyObject): Promise<{ token: string; key: KeyObject; scope: string }> {
+  if (conn.state !== 'active') throw new ConnectError('connection_inactive', 'the connection is not active', 409);
+  await retireDue(host.q(), conn.id, host.now());
+  const signing = key ?? activeKey(await loadKeys(host.q(), host.secrets, conn.id));
+  const kid = thumbprint(signing);
+  const cached = host.tokenCache.get(conn.id);
+  if (!key && cached && cached.kid === kid && cached.exp - 30 > host.now()) return { token: cached.token, key: signing, scope: cached.scope };
+  const endpoint = conn.remoteEndpoints.token;
+  const form = new URLSearchParams({
+    grant_type: 'client_credentials', client_id: conn.remoteConnectionId, client_assertion_type: CLIENT_ASSERTION_TYPE,
+    client_assertion: buildClientAssertion(signing, conn.remoteConnectionId, endpoint, host.now()),
+  });
+  const r = await transportFor(host, conn.id).request('POST', endpoint,
+    { 'Content-Type': 'application/x-www-form-urlencoded', DPoP: buildDpopProof(signing, 'POST', endpoint, { now: host.now() }) }, form.toString());
+  if (r.status !== 200) throw remoteError(r, 'token_failed');
+  const d = bodyJson(r);
+  if (typeof d.access_token !== 'string' || d.token_type !== 'DPoP') throw new ConnectError('token_failed', 'the peer answered without a DPoP token', 502);
+  if (!key) host.tokenCache.set(conn.id, { token: d.access_token, kid, exp: host.now() + Math.min(Number(d.expires_in) || 60, 300), scope: String(d.scope ?? '') });
+  return { token: d.access_token, key: signing, scope: String(d.scope ?? '') };
+}
+
+export async function callPeer(host: ConnectHost, conn: Connection, method: string, url: string, o: { tenant?: string; body?: unknown } = {}): Promise<{ status: number; body: Record<string, any> }> {
+  const origin = new URL(conn.remoteEndpoints.api_base ?? conn.remoteEndpoints.token).origin;
+  if (new URL(url).origin !== origin) throw new ConnectError('blocked_destination', 'the URL is not on the peer', 400);
+  const { token, key } = await getToken(host, conn);
+  const headers: Record<string, string> = { Authorization: `DPoP ${token}`, DPoP: buildDpopProof(key, method, url, { now: host.now(), accessToken: token }), Accept: 'application/json' };
+  if (o.tenant !== undefined) headers['Agit8or-Tenant'] = o.tenant;
+  if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+  const r = await transportFor(host, conn.id).request(method, url, headers, o.body === undefined ? undefined : JSON.stringify(o.body));
+  return { status: r.status, body: bodyJson(r) };
+}
+
+export interface Envelope { id: string; type: string; version: 1; tenant: string; data: Record<string, unknown>; sender: string; origin: string;
+  correlation_id: string; causation_id: string; hops: 0; idempotency_key: string; occurred_at: number }
+
+export function envelope(host: ConnectHost, type: string, tenant: string, data: Record<string, unknown>, id = randomUUID(), occurredAt = host.now()): Envelope {
+  return { id, type, version: 1, tenant, data, sender: host.installationId, origin: host.installationId, correlation_id: id, causation_id: '', hops: 0, idempotency_key: id, occurred_at: occurredAt };
+}
+
+/** Signs and posts one event (the same id and body on every retry; a fresh signature each time). */
+export async function sendEvent(host: ConnectHost, conn: Connection, env: Envelope): Promise<{ status: number; body: Record<string, any> }> {
+  if (!conn.remoteEndpoints.events) throw new ConnectError('connection_inactive', 'the peer has no events endpoint', 409);
+  const key = activeKey(await loadKeys(host.q(), host.secrets, conn.id));
+  const body = Buffer.from(canonicalJson(env), 'utf8');
+  const headers = signEvent(key, { connectionId: conn.remoteConnectionId, eventId: env.id, sender: host.installationId, receiver: conn.remoteInstallation, body, timestamp: host.now() });
+  const r = await transportFor(host, conn.id).request('POST', conn.remoteEndpoints.events, headers, body);
+  return { status: r.status, body: bodyJson(r) };
+}
+
+// --- rotation (PROTOCOL.md §11) -------------------------------------------------------------------
+
+/** Stages a new key, proves the peer accepts it (a token signed with it), then promotes it. */
+export async function rotateKeys(host: ConnectHost, conn: Connection, overlap = 86400): Promise<boolean> {
+  const staged = await withTransaction(host.pool, (q) => createKey(q, host.secrets, conn.id, STAGED, host.now()));
+  const kid = thumbprint(staged);
+  try {
+    await getToken(host, conn, staged);
+  } catch (e) {
+    await withTransaction(host.pool, async (q) => {
+      await q('UPDATE connect_key SET state = ?, private_key_enc = NULL WHERE connection_id = ? AND kid = ?', [FAILED, conn.id, kid]);
+      await appendAudit(q, { op: 'key.rotate', connection: conn.id, result: 'failed', error_code: e instanceof ConnectError ? e.code : 'error' });
+    });
+    return false;
+  }
+  await withTransaction(host.pool, async (q) => {
+    await q('UPDATE connect_key SET state = ?, retire_after = ? WHERE connection_id = ? AND state = ?', [RETIRING, host.now() + overlap, conn.id, ACTIVE]);
+    await q('UPDATE connect_key SET state = ?, activated_at = ? WHERE connection_id = ? AND kid = ?', [ACTIVE, host.now(), conn.id, kid]);
+    await appendAudit(q, { op: 'key.rotate', connection: conn.id, result: 'ok' });
+  });
+  host.tokenCache.delete(conn.id);
+  return true;
+}

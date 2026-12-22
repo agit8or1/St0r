@@ -96,11 +96,11 @@ test('peer-facing paths answer 404 while Connect is off; the status API is for a
     authenticate: (req, _res, next) => { req.user = JSON.parse(req.headers['x-test-user']); next(); },
   } });
   const { connectAdmin, connectInbound } = await import('../dist/connect/routes.js');
-  const config = connectConfig({}, null);
+  const rt = { config: connectConfig({}, null), host: () => null };
   const app = express();
-  app.use('/.well-known/agit8or-connect', connectInbound(config));
-  app.use('/connect/v1', connectInbound(config));
-  app.use('/api/connect', connectAdmin(config));
+  app.use('/.well-known/agit8or-connect', connectInbound(rt));
+  app.use('/connect/v1', connectInbound(rt));
+  app.use('/api/connect', connectAdmin(rt));
   const server = app.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -119,6 +119,10 @@ test('peer-facing paths answer 404 while Connect is off; the status API is for a
     assert.equal(body.enabled, false);
     assert.equal(body.kit.sourceCommit, KIT_SOURCE_COMMIT);
     assert.equal(body.kit.catalogSha256, CATALOG_SHA256);
+    // Every other admin route refuses while Connect is off.
+    const off = await fetch(base + '/api/connect/connections', { headers: { 'x-test-user': JSON.stringify({ userId: 1, username: 'admin', isAdmin: true }) } });
+    assert.equal(off.status, 409);
+    assert.equal((await off.json()).error, 'connect_disabled');
   } finally {
     server.close();
   }

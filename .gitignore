@@ -60,3 +60,4 @@ coverage/
 
 # Desktop UI preview build output (built by make.sh, never committed)
 desktop/src/St0r-Desktop.exe
+.connect-upstream/

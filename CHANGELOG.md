@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.4.0) in `backend/src/vendor/agit8or-connect`, verified against its checksums and the pinned catalog digest at
   startup. New setting `AGIT8OR_CONNECT_ENABLED`, off by default; with it off nothing changes. There are no
   connections yet: pairing and customer sync with ClientSt0r come in later changes.
+- Agit8or Connect connections (INTG-5), behind the same setting: pairing with a ClientSt0r installation by
+  invitation code in either direction, with a verification code shown on both sides and administrator approval on
+  both; per-connection signing keys stored encrypted; DPoP-bound access tokens; signed, de-duplicated events; key
+  rotation, pause, resume, disconnect, revoke and a kill switch; a tamper-evident audit log without secrets.
+  Approving, accepting, changing customer grants and releasing the kill switch ask for the administrator's password
+  (and 2FA code) again. New tables (migration `013_agit8or_connect.sql`); UrBackup's databases are not touched. The
+  nginx site gains two locations for the Connect endpoints: existing installs that turn Connect on add them by hand
+  (`docs/agit8or-connect.md`). There is no page for it yet.
 
 ## [3.2.162] - 2026-12-18
 
