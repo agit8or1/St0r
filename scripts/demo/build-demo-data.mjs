@@ -12,14 +12,15 @@
  * copied (read-only) from the local UrBackup installation so the demo data is
  * shape-compatible with whatever version is installed.
  *
- *   node scripts/demo/build-demo-data.mjs --out /tmp/st0r-demo
+ *   node scripts/demo/build-demo-data.mjs [--out <dir>]   (default: a new private temporary directory)
  *
  * See scripts/demo/README.md for the full capture workflow.
  */
 import { execFileSync } from 'child_process';
-import { mkdirSync, writeFileSync, rmSync, readFileSync } from 'fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { emptyOutDir, prepareOutDir } from './out-dir.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(__dirname, '../..');
@@ -27,7 +28,7 @@ const REPO = resolve(__dirname, '../..');
 const args = Object.fromEntries(
   process.argv.slice(2).flatMap((a, i, all) => (a.startsWith('--') ? [[a.slice(2), all[i + 1]]] : []))
 );
-const OUT = resolve(args.out || '/tmp/st0r-demo');
+const OUT = prepareOutDir(args.out, 'st0r-demo');
 const DB_NAME = args.db || 'st0r_demo';
 const URBACKUP_DB = args['urbackup-db'] || '/var/urbackup/backup_server.db';
 
@@ -54,8 +55,7 @@ const now = Math.floor(Date.now() / 1000);
 const ts = (secs) => new Date(secs * 1000).toISOString().slice(0, 19).replace('T', ' ');
 
 console.log(`Building demo environment in ${OUT}`);
-rmSync(OUT, { recursive: true, force: true });
-mkdirSync(OUT, { recursive: true });
+emptyOutDir(OUT);
 
 /* ---------------------------------------------------------------- endpoints */
 // Role-based names, no personal identifiers. A believable mix: mostly healthy,

@@ -26,17 +26,19 @@ application build.
 ## 1. Build the demo data
 
 ```bash
-node scripts/demo/build-demo-data.mjs --out /tmp/st0r-demo
+node scripts/demo/build-demo-data.mjs              # or: --out <dir>
 ```
 
-Creates `/tmp/st0r-demo/{backup_server.db,backup_server_settings.db,storage,demo.env}`
-and the `st0r_demo` database.
+Creates `backup_server.db`, `backup_server_settings.db`, `storage/` and `demo.env` in a new private temporary
+directory (mode 0700, printed at the end; below it is `$DEMO`), plus the `st0r_demo` database. With `--out`, the
+directory is created with mode 0700 if missing; an existing one must be a real directory you own (not a symbolic
+link), because the script empties it first.
 
 ## 2. Start the demo instance
 
 ```bash
 node scripts/demo/mock-urbackup-api.mjs &                 # port 9714
-cd backend && set -a && . /tmp/st0r-demo/demo.env && set +a
+cd backend && set -a && . "$DEMO/demo.env" && set +a
 PORT=3099 node dist/server.js &
 ```
 
@@ -47,10 +49,11 @@ The demo listens on **3099**; production is untouched on its own port.
 ```bash
 export CHROME_EXE=$(find ~/.cache/ms-playwright -name chrome | head -1)
 export DEMO_PASSWORD='<the demo account password>'
+export MEDIA=$(mktemp -d)        # a private directory for the video outputs (mode 0700)
 
 node scripts/demo/capture-screenshots.mjs --out docs/images/github
-node scripts/demo/capture-video.mjs --out /tmp/st0r-media --mode full
-node scripts/demo/capture-video.mjs --out /tmp/st0r-media --mode highlight
+node scripts/demo/capture-video.mjs --out "$MEDIA" --mode full
+node scripts/demo/capture-video.mjs --out "$MEDIA" --mode highlight
 ```
 
 `DEMO_PASSWORD` is read from the environment and is never written into these
@@ -74,7 +77,7 @@ Each screenshot's route and theme are recorded in the `SHOTS` manifest in
 ```bash
 kill %1 %2                       # mock API and demo backend
 sudo mysql -e "DROP DATABASE st0r_demo;"
-rm -rf /tmp/st0r-demo
+rm -rf "$DEMO"
 ```
 
 ## Notes
@@ -88,7 +91,8 @@ rm -rf /tmp/st0r-demo
 
 ## Video outputs and how to publish them
 
-`capture-video.mjs` writes to `--out` (default `/tmp/st0r-media`), **outside the repository**. Large video
+`capture-video.mjs` writes to `--out` (`$MEDIA` above; default: a new private temporary directory, printed at the
+end), **outside the repository**. Large video
 binaries do not belong in normal Git history.
 
 | File | What it is |
@@ -111,9 +115,9 @@ uploaded the same way:
 
 ```bash
 gh release upload v3.2.116 \
-  /tmp/st0r-media/st0r-walkthrough.mp4 \
-  /tmp/st0r-media/st0r-highlight.mp4 \
-  /tmp/st0r-media/st0r-walkthrough.vtt
+  "$MEDIA/st0r-walkthrough.mp4" \
+  "$MEDIA/st0r-highlight.mp4" \
+  "$MEDIA/st0r-walkthrough.vtt"
 ```
 
 The README carries this block, directly above **See it in action** — repoint the two release URLs at the
@@ -144,6 +148,6 @@ only, so a fresh clone has the poster and the transcripts but pulls the videos f
 If a later capture changes the video, refresh the committed copies too:
 
 ```bash
-pngquant --quality 70-92 --force --output docs/images/github/walkthrough-poster.png /tmp/st0r-media/poster.png
-cp /tmp/st0r-media/*-transcript.md /tmp/st0r-media/*.vtt docs/media/
+pngquant --quality 70-92 --force --output docs/images/github/walkthrough-poster.png "$MEDIA/poster.png"
+cp "$MEDIA"/*-transcript.md "$MEDIA"/*.vtt docs/media/
 ```

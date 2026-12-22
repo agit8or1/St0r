@@ -8,22 +8,23 @@
  *
  * Requires a running demo instance (see scripts/demo/README.md) and ffmpeg.
  *
- *   node scripts/demo/capture-video.mjs --out /tmp/st0r-media --mode full
- *   node scripts/demo/capture-video.mjs --out /tmp/st0r-media --mode highlight
+ *   node scripts/demo/capture-video.mjs [--out <dir>] --mode full
+ *   node scripts/demo/capture-video.mjs [--out <dir>] --mode highlight
  *
- * Output is written outside the repository by default: video binaries do not
- * belong in normal Git history.
+ * Output is written outside the repository by default (a new private temporary
+ * directory, printed at the end): video binaries do not belong in normal Git history.
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync, renameSync, readdirSync, rmSync, statSync } from 'fs';
 import { execFileSync } from 'child_process';
-import { resolve, join } from 'path';
+import { join } from 'path';
+import { prepareOutDir } from './out-dir.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).flatMap((a, i, all) => (a.startsWith('--') ? [[a.slice(2), all[i + 1]]] : []))
 );
 const BASE = args.base || 'http://localhost:3099';
-const OUT = resolve(args.out || '/tmp/st0r-media');
+const OUT = prepareOutDir(args.out, 'st0r-media');
 const MODE = args.mode || 'full';
 const USER = args.user || 'demo';
 const PASS = process.env.DEMO_PASSWORD || args.password;
