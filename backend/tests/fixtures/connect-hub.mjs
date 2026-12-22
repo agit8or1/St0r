@@ -99,6 +99,13 @@ SqlDestinationStore(db).put(new_destination(sys.argv[2], sys.argv[3], int(sys.ar
   const proc = spawn(python, ['-I', '-c', `${pyPrefix()}import traceback, agit8or_connect.harness.peer as P
 # The harness drops a request whose handler raised; print the traceback so a failing test shows why.
 P.ReusePortServer.handle_error = lambda self, request, address: traceback.print_exc()
+# The SDK reports a failed certificate check without OpenSSL's reason; print it (diagnostics only).
+import agit8or_connect.transport as T
+_tls_error = T._tls_error
+def _logged_tls_error(e, host):
+    print('TLS error for', host, repr(e), getattr(e, 'verify_code', None), getattr(e, 'verify_message', None), file=sys.stderr, flush=True)
+    return _tls_error(e, host)
+T._tls_error = _logged_tls_error
 P.main(sys.argv[1:])`, cfgFile], { stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = '';
   proc.stderr.on('data', (d) => { stderr = (stderr + d).slice(-4000); });

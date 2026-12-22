@@ -21,7 +21,8 @@ let db, pool, st0r, hub1, hub2, server, net, pki, mk;
 const S = {};
 
 after(async () => {
-  if (process.env.CONNECT_DEBUG) console.error('hub1 stderr:', hub1?.stderr(), '\nhub2 stderr:', hub2?.stderr());
+  // On CI (or with CONNECT_DEBUG) the hubs' stderr is printed, so a failure there can be diagnosed from the log.
+  if (process.env.CONNECT_DEBUG || process.env.CI) console.error('hub1 stderr:', hub1?.stderr(), '\nhub2 stderr:', hub2?.stderr());
   await hub1?.stop(); await hub2?.stop();
   server?.close();
   await pool?.end();
