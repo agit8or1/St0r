@@ -94,6 +94,15 @@ test('Connect is off unless requested, and refused without a public HTTPS addres
   const badKit = connectConfig({ AGIT8OR_CONNECT_ENABLED: 'true' }, 'https://stor.example.test', () => { throw new Error('kit files changed: x'); });
   assert.equal(badKit.enabled, false);
   assert.match(badKit.problems.join(), /kit files changed/);
+
+  // Source allowlist: addresses and CIDR blocks; anything else keeps Connect off with the reason.
+  assert.deepEqual(on.allowedSources, []);
+  const allow = connectConfig({ AGIT8OR_CONNECT_ENABLED: 'true', AGIT8OR_CONNECT_ALLOWED_SOURCES: ' 198.51.100.0/24, 2001:db8::1 ' }, 'https://stor.example.test', okKit);
+  assert.deepEqual(allow.allowedSources, ['198.51.100.0/24', '2001:db8::1']);
+  assert.equal(allow.enabled, true);
+  const badAllow = connectConfig({ AGIT8OR_CONNECT_ENABLED: 'true', AGIT8OR_CONNECT_ALLOWED_SOURCES: '198.51.100.0/24,hub.example.test,10.0.0.0/33' }, 'https://stor.example.test', okKit);
+  assert.equal(badAllow.enabled, false);
+  assert.match(badAllow.problems.join(), /hub\.example\.test, 10\.0\.0\.0\/33/);
 });
 
 test('peer-facing paths answer 404 while Connect is off; the status API is for administrators only', async () => {

@@ -19,6 +19,12 @@ Connect is **off** by default. While it is off, St0r answers 404 on every Connec
    Changing `APP_SECRET_KEY` makes every existing connection unusable (revoke them first, pair again afterwards).
 3. Add `AGIT8OR_CONNECT_ENABLED=true` to `backend/.env` and restart St0r. `GET /api/connect/status` reports
    whether it is on and, if not, why.
+4. Optional: `AGIT8OR_CONNECT_ALLOWED_SOURCES`, a comma-separated list of addresses or CIDR blocks (for example
+   the ClientSt0r server's address), limits who may call St0r's Connect API. Requests from anywhere else are
+   refused with `403 source_not_allowed` before any other check; the discovery document and health stay
+   public. Behind a reverse proxy St0r sees the client address the trusted proxy reports, so set
+   `TRUSTED_PROXIES` correctly first. An entry that is not an address or CIDR block keeps Connect off, with the
+   reason in the status.
 
 **Existing installations:** the updater does not rewrite the nginx site. New installs get these two locations
 automatically; an existing install adds them by hand, inside the `server` block before the `location /` block,

@@ -45,8 +45,8 @@ test('setup: MariaDB, test CA, St0r over HTTPS and two stand-in ClientSt0r hubs'
   const { connectInbound } = await import('../dist/connect/routes.js');
   const { enableFeatures } = await import('../dist/connect/scheduler.js');
   const { profileCatalog } = await import('../dist/connect/kit.js');
-  mk = () => new ConnectHost({
-    pool, publicUrl: `https://${names.st0r}:${ports.st0r}`, secrets: connectSecrets('ab'.repeat(32)), appVersion: '3.2.162-test',
+  mk = (extra = {}) => new ConnectHost({
+    ...extra, pool, publicUrl: `https://${names.st0r}:${ports.st0r}`, secrets: connectSecrets('ab'.repeat(32)), appVersion: '3.2.162-test',
     allowedPeers: ['clientst0r'], extensions: { 'customer-directory': [1], 'st0r-clientst0r': [1] }, profiles: profileCatalog(),
     inboundEvents: ['clientst0r.ticket.status'], transport: { resolver: net.resolver, _dialer: net.dialer },
   }).init().then((h) => { enableFeatures(h); return h; });
@@ -201,6 +201,27 @@ test('a second hub installation with the same tenant ids stays separate', { skip
   const caps = await hub2.ok('call', { connection_id: started.connection_id, url: `${st0r.base}/connect/v1/capabilities` });
   assert.deepEqual(caps.body.tenants, [{ tenant: 'clientst0r-1', scopes: ['events:publish'] }]);
   S.b = { st0r: row.id, hub: started.connection_id };
+});
+
+test('source allowlist: peers outside it are refused before anything else; discovery stays public', { skip }, async () => {
+  // The hub reaches St0r from 127.0.0.1 (the test network maps every name to a local port).
+  const previous = st0r;
+  try {
+    st0r = await mk({ allowedSources: ['198.51.100.0/24', '2001:db8::/32'] });
+    const r = await hub1.op('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/test` });
+    assert.equal(r.ok, false);
+    assert.equal(r.error, 'source_not_allowed');
+    const { handleInbound } = await import('../dist/connect/inbound.js');
+    const doc = await handleInbound(st0r, { method: 'GET', path: '/.well-known/agit8or-connect', url: '', headers: {}, body: Buffer.alloc(0), source: '127.0.0.1' });
+    assert.equal(doc.status, 200);
+    const inside = await handleInbound(st0r, { method: 'POST', path: '/connect/v1/token', url: '', headers: {}, body: Buffer.alloc(0), source: '198.51.100.9' });
+    assert.notEqual(inside.body?.error?.code, 'source_not_allowed', 'an allowed address gets past the check');
+    st0r = await mk({ allowedSources: ['127.0.0.1/32'] });
+    const ok = await hub1.ok('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/test` });
+    assert.equal(ok.status, 200);
+  } finally {
+    st0r = previous;
+  }
 });
 
 test('kill switch: every API call answers 503 and connections are suspended; release resumes nothing', { skip }, async () => {

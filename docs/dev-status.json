@@ -86,26 +86,26 @@
     "development": {
       "label": "Development completion",
       "percent": 99.1,
-      "credit": 85.25,
-      "of": 86
+      "credit": 86.25,
+      "of": 87
     },
     "testing": {
       "label": "Testing & validation",
       "percent": 96.5,
-      "count": 83,
-      "of": 86
+      "count": 84,
+      "of": 87
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 70.9,
+      "percent": 70.1,
       "count": 61,
-      "of": 86
+      "of": 87
     }
   },
-  "items_current": 86,
-  "items_future": 23,
+  "items_current": 87,
+  "items_future": 22,
   "implementation": {
-    "complete": 85,
+    "complete": 86,
     "substantial": 0,
     "partial": 0,
     "early": 1,
@@ -113,10 +113,10 @@
   },
   "states": {
     "validated": 61,
-    "tested": 22,
+    "tested": 23,
     "untested": 2,
     "in_development": 1,
-    "future": 23
+    "future": 22
   },
   "capabilities": [
     {
@@ -396,17 +396,17 @@
     {
       "id": "integrations",
       "title": "Clientst0r and Rem0te integrations",
-      "current": 1,
-      "future": 6,
+      "current": 2,
+      "future": 5,
       "development": 100,
       "testing": 100,
       "readiness": 0,
       "states": {
         "validated": 0,
-        "tested": 1,
+        "tested": 2,
         "untested": 0,
         "in_development": 0,
-        "future": 6
+        "future": 5
       }
     },
     {
@@ -1483,13 +1483,13 @@
       "id": "INTG-5",
       "category": "integrations",
       "title": "Agit8or Connect spoke: approved, encrypted connections to ClientSt0r",
-      "release": "future",
-      "implementation": "partial",
-      "credit": 0.5,
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
       "requires": "production",
       "tested": true,
       "validated": false,
-      "state": "future"
+      "state": "tested"
     },
     {
       "id": "INTG-6",

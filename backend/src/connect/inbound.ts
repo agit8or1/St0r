@@ -8,7 +8,7 @@ import {
   verifyPairingPoll, verifyPairingRequest, buildPairingAck, publicJwk, thumbprint,
   authenticateResourceRequest,
 } from '../vendor/agit8or-connect/typescript/src/index.ts';
-import { API, WELL_KNOWN, errorText, type Connection, type ConnectHost } from './host.js';
+import { API, WELL_KNOWN, errorText, sourceAllowed, type Connection, type ConnectHost } from './host.js';
 import { activeKey, createKey, loadKeys, publishedKeys, verifyingKeys } from './keys.js';
 import { RecordingReplay, appendAudit } from './stores.js';
 import { withTransaction, type Query } from './db.js';
@@ -47,6 +47,8 @@ export async function handleInbound(host: ConnectHost, req: InboundRequest): Pro
     const { method, path } = req;
     if (method === 'GET' && path === WELL_KNOWN) return json(200, host.document());
     if (method === 'GET' && path === `${API}/health`) return json(200, host.health());
+    // Discovery and health stay public; everything else only from the allowed source addresses, if any are set.
+    if (!sourceAllowed(host, req.source)) throw new ConnectError('source_not_allowed', 'requests from this address are not accepted', 403);
     if (await host.killSwitch()) throw new ConnectError('kill_switch', 'Agit8or Connect is stopped on this installation', 503);
     if (method === 'POST' && path === `${API}/pairing/requests`) return await pairingSubmit(host, req);
     const status = /^\/connect\/v1\/pairing\/requests\/([0-9a-f-]{36})\/status$/.exec(path);

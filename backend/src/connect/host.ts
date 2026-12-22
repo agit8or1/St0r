@@ -2,6 +2,7 @@
 // helpers shared by the inbound (inbound.ts) and outbound (outbound.ts, lifecycle.ts) sides. It follows the
 // upstream reference peer (python/agit8or_connect/reference_peer.py) with MariaDB persistence instead of memory.
 import { randomUUID, type KeyObject } from 'node:crypto';
+import { BlockList, isIP } from 'node:net';
 import type { Pool } from 'mysql2/promise';
 import {
   Catalog, ConnectError, PROTOCOL, PROTOCOL_ID, SUPPORTED_VERSIONS, type Extensions,
@@ -9,6 +10,7 @@ import {
 import { AsyncRateLimiter } from '../vendor/agit8or-connect/typescript/src/stores.ts';
 import type { GuardedTransportOptions } from '../vendor/agit8or-connect/typescript/src/transport.ts';
 import type { Catalog as ProfileCatalog } from '../vendor/agit8or-connect/typescript/src/catalog.ts';
+import { normalizeAddress, parseProxyEntry } from '../utils/transport.js';
 import { parseJson, queryOn, seconds, type Query } from './db.js';
 import { auditOn, MariaDestinationStore, MariaRateLimitStore } from './stores.js';
 import type { ConnectSecrets } from './keys.js';
@@ -63,6 +65,8 @@ export interface HostOptions {
   displayName?: string;
   /** host.json allowed_peers: the application types this installation may pair with. */
   allowedPeers: string[];
+  /** Addresses or CIDR blocks peers may call from (config.allowedSources); empty or absent: any. */
+  allowedSources?: string[];
   /** Extensions this installation implements and advertises (a subset of host.json candidate_extensions). */
   extensions?: Extensions;
   /** Inbound event types accepted under events:publish (from implemented profile handlers). */
@@ -84,6 +88,7 @@ export class ConnectHost {
   appVersion: string;
   displayName: string;
   allowedPeers: string[];
+  allowedSources: BlockList | null;
   extensions: Extensions;
   inboundEvents: string[];
   profiles: ProfileCatalog | null;
@@ -104,6 +109,7 @@ export class ConnectHost {
     this.appVersion = o.appVersion;
     this.displayName = o.displayName ?? 'St0r';
     this.allowedPeers = [...o.allowedPeers];
+    this.allowedSources = sourceList(o.allowedSources ?? []);
     this.extensions = { ...(o.extensions ?? {}) };
     this.inboundEvents = [...(o.inboundEvents ?? [])];
     this.profiles = o.profiles ?? null;
@@ -221,4 +227,23 @@ export function requireReauth(reauthAt: number | null, now: number): void {
   if (!reauthAt || now - reauthAt > REAUTH_MAX_AGE) {
     throw new ConnectError('reauthentication_required', 'confirm your password (and 2FA code) before approving a connection', 403);
   }
+}
+
+function sourceList(entries: string[]): BlockList | null {
+  if (!entries.length) return null;
+  const list = new BlockList();
+  for (const e of entries) {
+    const p = parseProxyEntry(e);
+    if (!p) throw new Error(`not an address or CIDR block: ${e}`);
+    list.addSubnet(p.address, p.prefix, p.family);
+  }
+  return list;
+}
+
+/** Whether a peer may call from this address (always, without an allowlist). */
+export function sourceAllowed(host: ConnectHost, source: string): boolean {
+  if (!host.allowedSources) return true;
+  const a = normalizeAddress(source);
+  const v = isIP(a);
+  return v !== 0 && host.allowedSources.check(a, v === 4 ? 'ipv4' : 'ipv6');
 }

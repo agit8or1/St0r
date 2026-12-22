@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   customer mapping, the customer directory review, backup status, and Test / Sync now / Pause / Resume / Rotate
   keys / Disconnect / Revoke / Retry failed. Sensitive changes ask for your password (and 2FA code) again.
 - `node dist/connect/cli.js kill-switch status|on|off` on the server, for when the web interface is unavailable.
+- `AGIT8OR_CONNECT_ALLOWED_SOURCES` (optional): the addresses or CIDR blocks peers may call St0r's Connect API
+  from; everything else is refused before any other check.
 
 ## [3.2.162] - 2026-12-18
 

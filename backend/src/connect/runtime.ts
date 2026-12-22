@@ -31,7 +31,7 @@ export function createRuntime(config: ConnectConfig): ConnectRuntime & { start(o
           .filter(([, versions]) => (versions as number[]).length));
         host = await new ConnectHost({
           pool: o.pool, publicUrl: config.publicUrl, secrets: connectSecrets(o.env.APP_SECRET_KEY), appVersion: o.appVersion,
-          allowedPeers: config.kit.allowed_peers, extensions, profiles: profileCatalog(),
+          allowedPeers: config.kit.allowed_peers, allowedSources: config.allowedSources, extensions, profiles: profileCatalog(),
           inboundEvents: extensions['st0r-clientst0r'] ? [TICKET_STATUS] : [],
         }).init();
         source = o.source ?? null;
