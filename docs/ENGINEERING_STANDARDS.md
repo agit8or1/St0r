@@ -436,7 +436,7 @@ check becomes NOT RUN instead of NOT APPLICABLE.
 
 `.github/scripts/quality-gate.mjs` measures the production source and compares it with
 `.github/quality-baseline.json`. The production source is `backend/src`, `frontend/src`, `agent/src` and the
-repository scripts; tests are excluded. Existing debt is recorded; new debt fails *Build and test*.
+repository scripts; tests and vendored code (see *Vendored code* below) are excluded. Existing debt is recorded; new debt fails *Build and test*.
 
 | Measure | Limit | Baseline (2026-12-17) | Rule |
 |---|---|---:|---|
@@ -465,6 +465,22 @@ How the other items in the standard are covered:
 | Unbounded background work | Schedulers run one job at a time, with timeouts (replication, drills); new timers are counted above |
 | Frontend bundle size | `frontend/bundle-budget.json`; no chunk over Vite's 500 kB warning size |
 | Application startup time | `backend_startup_ms` in the performance test results. Recorded, not gated: CI runners vary too much. |
+
+### Vendored code
+
+Third-party source copied into the repository unchanged lives in a `vendor/` directory and is pinned by checksum.
+Today that is only `backend/src/vendor/agit8or-connect`, the Agit8or Connect host kit generated for St0r by
+upstream's `tools/host_kit.py` at the commit in `backend/src/connect/kit.ts` (roadmap INTG-5). St0r does not
+edit it: a change is a new upstream commit and a regenerated kit.
+
+- It is outside the code quality baseline above (St0r cannot pay down another project's debt) and has a scoped
+  ESLint override for three style rules (`no-control-regex`, `no-useless-assignment`, `no-useless-escape`) in
+  `backend/eslint.config.js`. Every other lint rule, `tsc` with St0r's strict settings, CodeQL, Gitleaks and the
+  dependency checks still apply to it.
+- It is held to upstream's own standard instead: the *Agit8or Connect kit* workflow regenerates the kit at the
+  pinned commit and requires the vendored tree to be identical, and runs upstream's SDK tests.
+- At startup St0r checks every vendored file against the kit's `SHA256SUMS.json` and the catalog against the
+  pinned digest before Connect can be enabled (`backend/tests/connect-kit.test.mjs`).
 
 Performance changes are justified with measured before-and-after figures from the same machine, such as the
 performance test with `ST0R_PERF_OUT`. Never estimate them or carry them over from elsewhere. Avoid rewrites and

@@ -26,4 +26,12 @@ export default tseslint.config(
       }] }],
     },
   },
+  {
+    // Checksum-pinned upstream SDK (docs/ENGINEERING_STANDARDS.md, "Vendored code"): it cannot be edited, so these
+    // three findings in it are accepted. Each is deliberate there: its label and destination validators reject
+    // control characters with a regex (no-control-regex), and `let ok = false` before a try (no-useless-assignment)
+    // and one `\[` in a regex (no-useless-escape) are style. Every other rule still applies to it.
+    files: ['src/vendor/agit8or-connect/**'],
+    rules: { 'no-control-regex': 'off', 'no-useless-assignment': 'off', 'no-useless-escape': 'off' },
+  },
 );

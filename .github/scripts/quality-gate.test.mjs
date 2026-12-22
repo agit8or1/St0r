@@ -26,8 +26,9 @@ test('ESLint output becomes per-file counts; a parse failure is an error, not a 
   assert.throws(() => parseEslint([{ filePath: '/r/c.ts', messages: [{ fatal: true, message: 'Unexpected token' }] }], '/r'), /could not parse/);
 });
 
-test('source files exclude tests, build output and type declarations', () => {
-  const list = () => ['backend/src/a.ts', 'backend/src/tests/x.ts', 'backend/src/b.d.ts', 'backend/src/c.json', ''].join('\n');
+test('source files exclude tests, build output, type declarations and vendored code', () => {
+  const list = () => ['backend/src/a.ts', 'backend/src/tests/x.ts', 'backend/src/b.d.ts', 'backend/src/c.json',
+    'backend/src/vendor/agit8or-connect/typescript/src/index.ts', ''].join('\n');
   assert.deepEqual(projectFiles({ name: 'backend', cwd: 'backend', src: ['src'] }, list), ['backend/src/a.ts']);
   const scripts = () => ['scripts/dev-status.mjs', 'scripts/dev-status.test.mjs', 'scripts/demo/x.mjs', '.github/scripts/g.mjs'].join('\n');
   assert.deepEqual(projectFiles({ name: 'scripts', cwd: '.', src: ['scripts', '.github/scripts'] }, scripts), ['scripts/dev-status.mjs', '.github/scripts/g.mjs']);

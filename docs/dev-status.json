@@ -1,7 +1,7 @@
 {
   "schema": "st0r-dev-status/2",
   "product": "St0r",
-  "updated": "2026-12-19",
+  "updated": "2026-12-22",
   "source": "docs/roadmap.json",
   "method": {
     "scope": "Indicators cover current-release items only. Future items are listed but excluded. Percentages are rounded down.",
@@ -103,7 +103,7 @@
     }
   },
   "items_current": 85,
-  "items_future": 21,
+  "items_future": 24,
   "implementation": {
     "complete": 84,
     "substantial": 0,
@@ -116,7 +116,7 @@
     "tested": 21,
     "untested": 2,
     "in_development": 1,
-    "future": 21
+    "future": 24
   },
   "capabilities": [
     {
@@ -397,7 +397,7 @@
       "id": "integrations",
       "title": "Clientst0r and Rem0te integrations",
       "current": 0,
-      "future": 4,
+      "future": 7,
       "development": 0,
       "testing": 0,
       "readiness": 0,
@@ -406,7 +406,7 @@
         "tested": 0,
         "untested": 0,
         "in_development": 0,
-        "future": 4
+        "future": 7
       }
     },
     {
@@ -1471,6 +1471,42 @@
       "id": "INTG-4",
       "category": "integrations",
       "title": "Backup status in Clientst0r's customer and device views",
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
+    },
+    {
+      "id": "INTG-5",
+      "category": "integrations",
+      "title": "Agit8or Connect spoke: approved, encrypted connections to ClientSt0r",
+      "release": "future",
+      "implementation": "early",
+      "credit": 0.25,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "future"
+    },
+    {
+      "id": "INTG-6",
+      "category": "integrations",
+      "title": "Customer directory sync with ClientSt0r (customer-directory/1)",
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "production",
+      "tested": false,
+      "validated": false,
+      "state": "future"
+    },
+    {
+      "id": "INTG-7",
+      "category": "integrations",
+      "title": "Company, site and contact data with ClientSt0r",
       "release": "future",
       "implementation": "not_started",
       "credit": 0,
