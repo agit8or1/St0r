@@ -1558,7 +1558,7 @@
         {
           "id": "INTG-4",
           "title": "Backup status in Clientst0r's customer and device views",
-          "implementation": "not_started",
+          "implementation": "partial",
           "release": "future",
           "requires": "production",
           "history": [
@@ -1570,7 +1570,13 @@
               "reason": "The integration API and the Clientst0r and Rem0te integrations are the next phase, after the current release."
             }
           ],
-          "notes": "Needs INTG-1 and INTG-2. Being delivered over Agit8or Connect (INTG-5) as the st0r-clientst0r/1 profile: backup health, alert.raised/updated/resolved, backup inventory and recovery points to ClientSt0r, and ticket status back. Not started."
+          "notes": "St0r side of st0r-clientst0r/1 over Agit8or Connect (INTG-5), migration 015, connect/status.ts: st0r.backup.health (current/overdue/failed/unknown) per mapped backup client of the local UrBackup server, sent on change and re-sent daily; alert.raised/updated/resolved for backup_failed and backup_stale with stable incident ids, from the Alerts page's rules; clientst0r.ticket.status recorded on the incident (never resolves it); per-connection approval of each event type; transactional outbox with backoff and jitter, dead letters, Retry Failed, backpressure; Sync Now. Tested against upstream's Python reference hub. Missing: restore_failed (St0r records no restore outcomes yet), remote backup servers, backup inventory, sizes, storage, recovery points and deep links (catalog 0.4.0 has no contract for them), the UI page, and ClientSt0r's handlers and views (ClientSt0r has no Connect implementation yet).",
+          "evidence": [
+            {
+              "kind": "test",
+              "ref": "backend/tests/connect-interop.test.mjs"
+            }
+          ]
         },
         {
           "id": "INTG-5",

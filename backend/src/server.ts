@@ -370,7 +370,11 @@ async function startServer() {
       const { pool } = await import('./config/database.js');
       let appVersion = '0.0.0';
       try { appVersion = String(JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../version.json'), 'utf8')).version ?? appVersion); } catch { /* unknown */ }
-      await connectRuntime.start({ pool, appVersion, env: process.env });
+      // Backup status for st0r-clientst0r/1 comes from the same reads as the Alerts page (UrBackup is only read).
+      const { UrBackupService } = await import('./services/urbackup.js');
+      const { getAlertRules } = await import('./services/alertRules.js');
+      const urbackupForConnect = new UrBackupService();
+      await connectRuntime.start({ pool, appVersion, env: process.env, source: { clients: () => urbackupForConnect.getClients(), rules: getAlertRules } });
     }
 
     // Start replication services

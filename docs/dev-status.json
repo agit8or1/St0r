@@ -1472,10 +1472,10 @@
       "category": "integrations",
       "title": "Backup status in Clientst0r's customer and device views",
       "release": "future",
-      "implementation": "not_started",
-      "credit": 0,
+      "implementation": "partial",
+      "credit": 0.5,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
       "state": "future"
     },

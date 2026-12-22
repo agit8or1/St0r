@@ -43,9 +43,11 @@ test('setup: MariaDB, test CA, St0r over HTTPS and two stand-in ClientSt0r hubs'
   const { connectSecrets } = await import('../dist/connect/keys.js');
   const { connectInbound } = await import('../dist/connect/routes.js');
   const { enableFeatures } = await import('../dist/connect/scheduler.js');
+  const { profileCatalog } = await import('../dist/connect/kit.js');
   mk = () => new ConnectHost({
     pool, publicUrl: `https://${names.st0r}:${ports.st0r}`, secrets: connectSecrets('ab'.repeat(32)), appVersion: '3.2.162-test',
-    allowedPeers: ['clientst0r'], extensions: { 'customer-directory': [1] }, transport: { resolver: net.resolver, _dialer: net.dialer },
+    allowedPeers: ['clientst0r'], extensions: { 'customer-directory': [1], 'st0r-clientst0r': [1] }, profiles: profileCatalog(),
+    inboundEvents: ['clientst0r.ticket.status'], transport: { resolver: net.resolver, _dialer: net.dialer },
   }).init().then((h) => { enableFeatures(h); return h; });
   st0r = await mk();
   const app = express();
@@ -70,7 +72,7 @@ test('discovery: St0r publishes a same-origin document; off-path and unknown rou
   assert.equal(d.body.app.type, 'st0r');
   assert.equal(d.body.app.installation_id, st0r.installationId);
   for (const ep of Object.values(d.body.endpoints)) assert.ok(String(ep).startsWith(st0r.base), ep);
-  assert.deepEqual(d.body.extensions, { 'customer-directory': 1 }); // only what is implemented
+  assert.deepEqual(d.body.extensions, { 'customer-directory': 1, 'st0r-clientst0r': 1 }); // only what is implemented
   const nf = await handleInbound(st0r, { method: 'GET', path: '/connect/v1/nope', url: st0r.url('/connect/v1/nope'), headers: {}, body: Buffer.alloc(0), source: '127.0.0.1' });
   assert.equal(nf.status, 404);
 });
@@ -251,9 +253,9 @@ test('St0r initiates, the hub responds: invitation code, SAS, both approvals, te
   assert.equal(conn.state, 'awaiting_remote_approval');
   const hubConnId = (await hub1.ok('info')).requests[conn.requestId];
   assert.equal(await hub1.ok('sas', { connection_id: hubConnId }), conn.sas);
-  await hub1.ok('approve', { request_id: conn.requestId, scopes: ['connection:read', 'customers:discover', 'events:publish'], requested_scopes: ['connection:read'], tenant_grants: [{ remote_tenant: 'st0r-customer-3', local_tenant: 'clientst0r-1', scopes: ['events:publish'] }] });
+  await hub1.ok('approve', { request_id: conn.requestId, scopes: ['connection:read', 'customers:discover', 'events:publish'], requested_scopes: ['connection:read', 'events:publish'], tenant_grants: [{ remote_tenant: 'st0r-customer-3', local_tenant: 'clientst0r-1', scopes: ['events:publish'] }] });
   assert.equal(await life.poll(st0r, await st0r.requireConnection(conn.id)), 'approved');
-  await life.acceptPairing(st0r, await st0r.requireConnection(conn.id), 1, { scopes: ['connection:read'], grants: [] });
+  await life.acceptPairing(st0r, await st0r.requireConnection(conn.id), 1, { scopes: ['connection:read', 'events:publish'], grants: [] });
   const live = await st0r.requireConnection(conn.id);
   assert.deepEqual(live.outboundScopes, ['connection:read', 'customers:discover', 'events:publish']);
   S.c = { st0r: conn.id, hub: hubConnId };
@@ -347,6 +349,123 @@ test('customer directory import: preview, create, link, rename, conflicts, stale
   // Unlinking keeps the customer.
   await dir.unlink(st0r, S.c.st0r, 1, 50);
   assert.equal(db.sql('SELECT COUNT(*) FROM customers WHERE id = 50').trim(), '1');
+});
+
+test('backup status (st0r-clientst0r/1): approved routes, health, alerts, ticket status, outbox, dead letters', { skip }, async () => {
+  const st = await import('../dist/connect/status.js');
+  const life = await import('../dist/connect/lifecycle.js');
+  const count = async (sql, args = []) => Number((await pool.query(sql, args))[0][0].n);
+  const conn = () => st0r.requireConnection(S.c.st0r);
+  assert.equal((await conn()).negotiated['st0r-clientst0r'], 1);
+  // Customer 3 is mapped to the hub's company (the hub granted st0r-customer-3); customer 1 is mapped to a company
+  // the hub never granted us, so its events will be refused there.
+  await life.setGrants(st0r, await conn(), 1, [
+    { remote_tenant: 'clientst0r-1', customer_id: 3, scopes: ['events:publish'] },
+    { remote_tenant: 'private', customer_id: 1, scopes: [] },
+  ]);
+  db.sql(`INSERT INTO customer_clients (customer_id, server_id, client_name, client_id) VALUES
+    (3, 1, 'pc-birch', '7'), (3, 1, 'pc-birch-2', NULL), (3, 1, 'pc-renamed-elsewhere', '99'), (1, 1, 'pc-acme', '8'), (3, 2, 'pc-remote', '7')`);
+  const day = 86400_000;
+  let nowMs = st0r.now() * 1000;
+  const clients = [
+    { id: 7, name: 'pc-birch', file_ok: false, image_backups_disabled: true, lastbackup: nowMs - day },
+    { id: 9, name: 'pc-birch-2', file_ok: true, image_backups_disabled: true, lastbackup: nowMs - day },
+    { id: 11, name: 'pc-renamed-elsewhere', file_ok: false, image_backups_disabled: true, lastbackup: nowMs - day },
+    { id: 8, name: 'pc-acme', file_ok: false, image_backups_disabled: true, lastbackup: nowMs - day },
+    { id: 12, name: 'pc-paused', disabled: true },
+  ];
+  const rules = [{ type: 'backup_failure', enabled: true, threshold: null }, { type: 'backup_old', enabled: true, threshold: 7 }];
+  const source = { clients: async () => clients, rules: async () => rules };
+
+  // Nothing is sent before an administrator approves event types.
+  let r = await st.collect(st0r, source);
+  assert.equal(r.queued, 0);
+  await assert.rejects(st.setRoutes(st0r, S.c.st0r, 1, { out: ['alert.deleted'] }), /not a negotiated/);
+  assert.deepEqual(await st.setRoutes(st0r, S.c.st0r, 1, { out: ['alert.raised', 'alert.resolved', 'alert.updated', 'st0r.backup.health'], in: ['clientst0r.ticket.status'] }),
+    { out: ['alert.raised', 'alert.resolved', 'alert.updated', 'st0r.backup.health'], in: ['clientst0r.ticket.status'] });
+
+  r = await st.collect(st0r, source);
+  // pc-birch (failed: health + alert), pc-birch-2 (current: health), pc-acme (failed: health + alert, customer 1).
+  // pc-renamed-elsewhere is skipped: its recorded client id (99) is not the client now using that name.
+  assert.deepEqual({ assets: r.assets, queued: r.queued }, { assets: 3, queued: 5 });
+  const envs = (await pool.query("SELECT event_type, envelope FROM connect_outbox WHERE state = 'pending' ORDER BY id"))[0];
+  assert.doesNotMatch(envs.map((e) => e.envelope).join('\n'), /pc-birch|pc-acme|Birch|Acme/, 'no names in payloads');
+  const birch = JSON.parse(envs.find((e) => e.event_type === 'alert.raised' && e.envelope.includes('st0r:1:7')).envelope);
+  assert.equal(birch.tenant, 'st0r-customer-3');
+  assert.deepEqual(Object.keys(birch.data).sort(), ['asset_id', 'condition', 'incident_id', 'observed_at', 'revision', 'schema', 'severity']);
+  assert.equal(birch.data.condition, 'backup_failed');
+  const incidentId = birch.data.incident_id;
+
+  let d = await st.deliver(st0r);
+  assert.equal(d.sent, 3, JSON.stringify(d));
+  assert.equal(d.dead, 2, 'the hub refuses customer 1, which it never granted');
+  const received = (await hub1.ok('info')).connections[S.c.hub].received_events;
+  for (const e of envs.filter((x) => x.envelope.includes('st0r-customer-3'))) assert.ok(received.includes(JSON.parse(e.envelope).id));
+
+  // The same state again queues nothing and opens no second incident.
+  r = await st.collect(st0r, source);
+  assert.equal(r.queued, 0);
+  assert.equal(await count("SELECT COUNT(*) n FROM connect_incident WHERE asset_id = 'st0r:1:7'"), 1);
+
+  // The hub's ticket closes; the backup is still failing, and stays failing.
+  const ticket = (rev, state, id = incidentId) => hub1.ok('send_event', { connection_id: S.c.hub, type: 'clientst0r.ticket.status', tenant: 'clientst0r-1',
+    data: { schema: 'msp.ticket/1', revision: rev, observed_at: st0r.now(), incident_id: id, ticket_id: 'T-100', state } });
+  assert.equal((await ticket(1, 'closed')).status, 200);
+  let [[inc]] = await pool.query('SELECT state, ticket_id, ticket_state FROM connect_incident WHERE incident_id = ?', [incidentId]);
+  assert.deepEqual(inc, { state: 'open', ticket_id: 'T-100', ticket_state: 'closed' });
+  assert.equal(db.sql("SELECT health_state FROM connect_asset WHERE asset_id = 'st0r:1:7'").trim(), 'failed');
+  assert.equal((await ticket(1, 'open')).status, 200, 'an older or equal revision is a no-op');
+  [[inc]] = await pool.query('SELECT ticket_state FROM connect_incident WHERE incident_id = ?', [incidentId]);
+  assert.equal(inc.ticket_state, 'closed');
+  assert.equal((await ticket(2, 'open', 'st0r:1:999:backup_failed:1')).status, 400, 'an incident St0r never raised');
+  assert.equal(await count("SELECT COUNT(*) n FROM connect_incident WHERE incident_id = 'st0r:1:999:backup_failed:1'"), 0);
+  await st.setRoutes(st0r, S.c.st0r, 1, { out: ['alert.raised', 'alert.resolved', 'alert.updated', 'st0r.backup.health'] });
+  assert.equal((await ticket(3, 'resolved')).status, 403, 'ticket status not approved any more');
+  await st.setRoutes(st0r, S.c.st0r, 1, { out: ['alert.raised', 'alert.resolved', 'alert.updated', 'st0r.backup.health'], in: ['clientst0r.ticket.status'] });
+
+  // The backup recovers: health goes current (revision 2) and the incident is resolved by St0r's own check.
+  clients[0].file_ok = true;
+  r = await st.collect(st0r, source);
+  assert.equal(r.queued, 2);
+  [[inc]] = await pool.query('SELECT state, revision FROM connect_incident WHERE incident_id = ?', [incidentId]);
+  assert.deepEqual(inc, { state: 'resolved', revision: 2 });
+  // Restart recovery: a new process delivers what the old one queued.
+  st0r = await mk();
+  d = await st.deliver(st0r);
+  assert.equal(d.sent, 2);
+
+  // Dead letters: Retry Failed requeues them (still refused here, so they come back dead).
+  assert.deepEqual(await st.retryDead(st0r, S.c.st0r, 1), { requeued: 2 });
+  d = await st.deliver(st0r);
+  assert.equal(d.dead, 2);
+  const summary = await st.statusSummary(st0r, S.c.st0r);
+  assert.equal(summary.outbox.dead, 2);
+  assert.equal(summary.outbox.sent, 5);
+  assert.match(summary.failed[0].last_error, /refused by the peer: HTTP 403/);
+
+  // The daily reconciliation re-sends current state with the same revisions (the hub sees them as unchanged).
+  r = await st.collect(st0r, source, { reconcile: true });
+  assert.ok(r.queued >= 2);
+  const reconHealth = (await pool.query("SELECT envelope FROM connect_outbox WHERE state = 'pending' AND event_type = 'st0r.backup.health' AND subject = 'st0r:1:7'"))[0];
+  assert.equal(JSON.parse(reconHealth[0].envelope).data.revision, 2);
+
+  // Kill switch: nothing is sent. Then an unreachable hub: the event is retried later with backoff.
+  await life.setKillSwitch(st0r, true, 1);
+  assert.deepEqual(await st.deliver(st0r), { sent: 0, retried: 0, dead: 0, held: 0 });
+  assert.equal((await st.collect(st0r, source)).queued, 0);
+  await life.setKillSwitch(st0r, false, 1);
+  await life.resume(st0r, await conn(), 1);
+  await hub1.stop();
+  d = await st.deliver(st0r);
+  assert.equal(d.retried, 1, JSON.stringify(d));
+  assert.ok(d.held >= 1, 'later events on that connection wait behind the failed one');
+  const [[retry]] = await pool.query("SELECT attempts, next_attempt_at, last_error FROM connect_outbox WHERE state = 'pending' ORDER BY id LIMIT 1");
+  assert.equal(retry.attempts, 1);
+  assert.ok(Number(retry.next_attempt_at) >= st0r.now() + 14 && Number(retry.next_attempt_at) <= st0r.now() + 46);
+  assert.equal(st.backoff(1, () => 0.5), 30);
+  assert.equal(st.backoff(30, () => 0.5), 3600);
+  // No access was granted and no customer, client mapping or policy changed.
+  assert.equal(await count('SELECT COUNT(*) n FROM customer_users'), 0);
 });
 
 test('wrong codes: each one counts against every open invitation; five burn them', { skip }, async () => {

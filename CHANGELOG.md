@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   access, never deletes a customer, never starts a backup. A daily preview records counts; plain renames can be
   applied automatically per connection when an administrator turns that on. Migration
   `014_connect_customer_directory.sql`.
+- Backup status to ClientSt0r (INTG-4, st0r-clientst0r/1), behind the same setting: for customers mapped on a
+  connection, and only for the event types an administrator approves on it, St0r sends each backup client's
+  health (current, overdue, failed, unknown) when it changes and its backup alerts (failed, stale) as incidents
+  that are raised, updated and resolved, judged by the rules on the Alerts page. ClientSt0r's ticket status is
+  shown on the incident; a closed ticket never marks a backup healthy. Events go through a queue with retries,
+  backoff and a failed list that can be retried. Only identifiers and states are sent: no names, paths, sizes or
+  credentials. Migration `015_connect_backup_status.sql`.
 
 ## [3.2.162] - 2026-12-18
 

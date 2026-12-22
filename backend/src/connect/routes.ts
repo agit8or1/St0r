@@ -13,10 +13,17 @@ import { errorText, requireReauth, type ConnectHost } from './host.js';
 import { handleInbound } from './inbound.js';
 import * as life from './lifecycle.js';
 import * as dir from './directory.js';
+import * as status from './status.js';
+import type { StatusSource } from './status.js';
 import { verifyAuditChain } from './stores.js';
 import { checkPassword } from './reauth.js';
 
-export interface ConnectRuntime { config: ConnectConfig; host: () => ConnectHost | null }
+export interface ConnectRuntime {
+  config: ConnectConfig;
+  host: () => ConnectHost | null;
+  /** UrBackup reads for st0r-clientst0r/1 (set when Connect starts), used by Sync Now. */
+  source?: () => StatusSource | null;
+}
 
 const notFound = (res: Response) => res.status(404).set('Cache-Control', 'no-store').json({ error: 'not_found' });
 
@@ -127,6 +134,24 @@ export function connectAdmin(rt: ConnectRuntime): Router {
   router.delete('/connections/:id/directory/links/:customerId', wrap(async (req) => {
     await fresh(req);
     await dir.unlink(h(), (await conn(req)).id, uid(req), Number(req.params.customerId));
+  }));
+  // Backup status (st0r-clientst0r/1, INTG-4): approved event types, the outbox, incidents and assets.
+  router.get('/connections/:id/status', wrap(async (req) => status.statusSummary(h(), (await conn(req)).id)));
+  router.get('/connections/:id/routes', wrap(async (req) => {
+    const c = await conn(req);
+    const q = h().q();
+    return { available: status.profileRoutes(h(), c), out: [...await status.approvedRoutes(q, c.id, 'out')].sort(), in: [...await status.approvedRoutes(q, c.id, 'in')].sort() };
+  }));
+  router.put('/connections/:id/routes', wrap(async (req) => { await fresh(req); return status.setRoutes(h(), (await conn(req)).id, uid(req), req.body ?? {}); }));
+  router.post('/connections/:id/outbox/retry', wrap(async (req) => status.retryDead(h(), (await conn(req)).id, uid(req))));
+  // Sync Now: one health check, one delivery pass and a directory preview, for this connection's records.
+  router.post('/connections/:id/sync', wrap(async (req) => {
+    const c = await conn(req);
+    const src = rt.source?.() ?? null;
+    const health = src ? await status.collect(h(), src) : { skipped: 'no backup source' };
+    const delivery = await status.deliver(h());
+    const directory = dir.directoryUsable(c) ? (await dir.previewDirectory(h(), c)).counts : null;
+    return { health, delivery, directory };
   }));
   router.post('/kill-switch', wrap(async (req) => {
     const engaged = req.body?.engaged === true;

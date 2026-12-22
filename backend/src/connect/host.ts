@@ -8,6 +8,7 @@ import {
 } from '../vendor/agit8or-connect/typescript/src/index.ts';
 import { AsyncRateLimiter } from '../vendor/agit8or-connect/typescript/src/stores.ts';
 import type { GuardedTransportOptions } from '../vendor/agit8or-connect/typescript/src/transport.ts';
+import type { Catalog as ProfileCatalog } from '../vendor/agit8or-connect/typescript/src/catalog.ts';
 import { parseJson, queryOn, seconds, type Query } from './db.js';
 import { auditOn, MariaDestinationStore, MariaRateLimitStore } from './stores.js';
 import type { ConnectSecrets } from './keys.js';
@@ -68,6 +69,8 @@ export interface HostOptions {
   inboundEvents?: string[];
   transport?: GuardedTransportOptions;
   clock?: () => number;
+  /** The pinned application catalog (integration profiles and their data schemas), from kit.ts profileCatalog(). */
+  profiles?: ProfileCatalog;
 }
 
 export type ResourceHandler = (ctx: { host: ConnectHost; conn: Connection; scopes: string[]; tenant: string; method: string }) =>
@@ -83,6 +86,7 @@ export class ConnectHost {
   allowedPeers: string[];
   extensions: Extensions;
   inboundEvents: string[];
+  profiles: ProfileCatalog | null;
   transportOptions: GuardedTransportOptions;
   clock: () => number;
   installationId = '';
@@ -102,6 +106,7 @@ export class ConnectHost {
     this.allowedPeers = [...o.allowedPeers];
     this.extensions = { ...(o.extensions ?? {}) };
     this.inboundEvents = [...(o.inboundEvents ?? [])];
+    this.profiles = o.profiles ?? null;
     this.transportOptions = o.transport ?? {};
     this.clock = o.clock ?? seconds;
     this.limits = new AsyncRateLimiter(new MariaRateLimitStore(o.pool), undefined, () => this.clock());

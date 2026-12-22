@@ -130,7 +130,7 @@ P.main(sys.argv[1:])`, cfgFile], { stdio: ['ignore', 'pipe', 'pipe'] });
   return {
     name, port, base: cfg.base_url, op, ok, raw, stderr: () => stderr,
     stop: async () => {
-      if (proc.exitCode !== null) return;
+      if (proc.exitCode !== null || proc.signalCode !== null) return;
       const gone = new Promise((r) => proc.once('exit', r));
       proc.kill('SIGTERM');
       await gone;

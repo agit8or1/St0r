@@ -4,9 +4,9 @@ St0r can connect to ClientSt0r installations over [Agit8or Connect](https://gith
 the protocol the Agit8or applications use to talk to each other. ClientSt0r is the hub; St0r is a spoke and stays
 authoritative for backup data. St0r connects only to ClientSt0r, never directly to other applications.
 
-**Status:** the connection layer and the customer directory work and are tested against upstream's independent
-reference peer. There is no page for them yet (they are driven through the admin API below), backup alerts and
-health are not built, and ClientSt0r does not implement Connect yet. The protocol is a draft that has not been independently reviewed.
+**Status:** the connection layer, the customer directory and backup status work and are tested against
+upstream's independent reference peer. There is no page for them yet (they are driven through the admin API
+below), and ClientSt0r does not implement Connect yet. The protocol is a draft that has not been independently reviewed.
 Roadmap items: INTG-5, INTG-6, INTG-7, INTG-4.
 
 ## Turning it on
@@ -101,6 +101,35 @@ not exist yet, roadmap INTG-7).
   Nothing is deleted: a company ClientSt0r stops sharing is counted as *no longer offered*, and unlinking keeps
   the St0r customer.
 
+## Backup status (st0r-clientst0r/1)
+
+What the upstream catalog (0.4.0) lets St0r send, and nothing more:
+
+- **Backup health** (`st0r.backup.health`) per backup client: *current*, *overdue*, *failed* or *unknown*, sent
+  when it changes and once a day as a full re-send. St0r checks every 5 minutes.
+- **Backup alerts** (`alert.raised`, `alert.updated`, `alert.resolved`) for *backup_failed* and *backup_stale*.
+  Each episode is one incident with a stable ID, so ClientSt0r can keep one ticket per problem; repeated checks
+  never raise it again. What counts as failed or stale is what the **Alerts** page's rules say (including their
+  thresholds and whether they are on).
+- **Ticket status** (`clientst0r.ticket.status`) from ClientSt0r is recorded on the incident it names. It never
+  changes anything else: a closed ticket does not mark a backup healthy; only St0r's own next check resolves an
+  incident.
+
+Only backup clients of the UrBackup server St0r manages, that are assigned to a customer mapped on the connection,
+are reported. A paused (disabled) client is not reported. Each client is identified by the backup server and
+UrBackup's numeric client ID (`st0r:<server>:<client>`), never by its name, so renaming it changes nothing; names,
+paths, sizes and credentials are never sent. Nothing is sent or accepted until an administrator approves the
+event types for that connection (`PUT …/routes`). If UrBackup cannot be read, St0r sends nothing rather than
+assuming anything recovered.
+
+Events wait in a queue written together with the change that caused them. Delivery is retried with exponential
+backoff and jitter (30 seconds up to an hour, 10 attempts), in order per connection; events the hub refuses, or
+that are no longer approved when their turn comes, go to a failed list that **Retry Failed** requeues. A paused
+connection keeps its queue. Above 10,000 waiting events on one connection, health snapshots wait; alerts do not.
+
+Not available yet, because the catalog has no contract for them: backup inventory, sizes, storage, recovery
+points, restore results and links into ClientSt0r.
+
 ## Admin API
 
 All routes are under `/api/connect`, for administrators only. Routes marked ✱ need a re-authentication in the
@@ -128,6 +157,10 @@ last 5 minutes: `POST /reauth` with `{password, totpToken?}` (the 2FA code when 
 | `PUT /connections/:id/directory/export` ✱ | `{customer_ids: [...]}`: the customers this hub may list |
 | `PUT /connections/:id/directory/auto-rename` ✱ | `{enabled}`: apply plain renames from the daily preview |
 | `DELETE /connections/:id/directory/links/:customerId` ✱ | Remove a link (the customer stays) |
+| `GET /connections/:id/status` | Approved event types, queue counts, failed events, incidents, reported clients |
+| `GET /connections/:id/routes`, `PUT …/routes` ✱ | Event types this connection may send (`out`) and receive (`in`) |
+| `POST /connections/:id/outbox/retry` | Retry Failed: requeue the failed events |
+| `POST /connections/:id/sync` | Sync Now: one health check, one delivery pass and a directory preview |
 | `POST /kill-switch` | `{engaged: true}` stops all Connect traffic and suspends every connection; release ✱ resumes nothing |
 | `GET /audit`, `GET /audit/verify` | The audit log and its hash-chain check |
 
@@ -137,7 +170,8 @@ Migration `013_agit8or_connect.sql` adds `connect_*` tables to St0r's own databa
 connections, encrypted signing keys, the hub's public keys, customer grants, approved addresses, invitation codes
 (as an HMAC only), replay and rate-limit state, received event IDs (no bodies), the audit log and the sync
 bookkeeping from the upstream kit. Migration `014_connect_customer_directory.sql` adds the export selections,
-customer links and the latest directory counts. UrBackup's databases are not touched. Revoking a connection wipes its private
+customer links and the latest directory counts; `015_connect_backup_status.sql` adds approved event types, reported
+clients, incidents and the event queue. UrBackup's databases are not touched. Revoking a connection wipes its private
 keys and keeps its audit history; St0r customers are never deleted by Connect.
 
 ## Testing
@@ -146,7 +180,7 @@ keys and keeps its audit history; St0r customers are never deleted by Connect.
 - `backend/tests/connect-admin.test.mjs`: administrators only, re-authentication, no secrets in responses.
 - `backend/tests/connect-interop.test.mjs`: St0r on real MariaDB and HTTPS against upstream's Python reference
   peer playing two ClientSt0r hubs (both pairing directions, tokens, events, rotation, kill switch, revocation,
-  wrong codes, replay, the customer directory in both directions). Needs a checkout of agit8or-connect at the pinned commit in `AGIT8OR_CONNECT_UPSTREAM`
+  wrong codes, replay, the customer directory in both directions, backup status and ticket status, the queue). Needs a checkout of agit8or-connect at the pinned commit in `AGIT8OR_CONNECT_UPSTREAM`
   (and `AGIT8OR_CONNECT_PYTHON` if `python3` lacks `cryptography` and `PyJWT`); without one it skips.
 - `.github/workflows/connect-sdk.yml`: regenerates the kit from upstream, runs upstream's SDK tests and
   conformance suite, then the three tests above with the reference hub (where the interop test cannot skip).
