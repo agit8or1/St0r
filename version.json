@@ -1,8 +1,8 @@
 {
-  "version": "3.2.164",
+  "version": "3.2.165",
   "releaseDate": "2026-12-22",
   "changelog": [
-    "Dependency updates: ssh2 2.0 (the SSH connection that installs the St0r agent on a server; prefers the post-quantum mlkem768x25519 key exchange where Node.js supports it), nodemailer 10.6.7, and frontend library updates (Vite 8.4.4, React Router 7.18.8, lucide-react).",
-    "No database migrations and no configuration changes."
+    "desktop/ (preview source of the Windows client desktop UI, not built or installed): stack protection on, and \"Install here\" hidden until the program is code-signed.",
+    "No change to the server application: no migrations, no configuration or dependency changes."
   ]
 }
