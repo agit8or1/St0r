@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.165] - 2026-12-22
+
+### Changed
+- `desktop/` (preview source of the St0r desktop UI for the Windows UrBackup client; not built, shipped or installed):
+  it is now compiled with stack protection, and the Desktop UI build checks that it is. The protection has not yet
+  been run on Windows. "Install here" is hidden until the program is code-signed (EP-10, #127).
+- The St0r server itself is unchanged from 3.2.164: no migrations, no configuration and no dependency changes.
+
 ## [3.2.164] - 2026-12-22
 
 ### Changed
