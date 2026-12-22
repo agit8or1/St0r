@@ -17,3 +17,10 @@
 0dbf17a33670b5a69de75babafc4a312dc4860f6:backend/tests/pushover-alerts.test.mjs:generic-api-key:12
 e8fbdf8d8b75c109a9a14a5d4da71b525c28b85b:backend/tests/pushover-alerts.test.mjs:generic-api-key:12
 13674e6e6257f2fdbef0c6873491e12731c59929:backend/tests/pushover-alerts.test.mjs:generic-api-key:12
+#
+# backend/src/vendor/agit8or-connect/SHA256SUMS.json:15 and :89: SHA-256 digests of two vendored files whose
+# names contain "secret" and "keystore" (an invalid catalog example, the SDK's keystore module). They are file
+# checksums, not credentials; reviewed 2026-12-22.
+# owner: agit8or1; expires: 2027-12-22
+c0d572a6172cf313c1b44d256f84d8ef7cb5e5a2:backend/src/vendor/agit8or-connect/SHA256SUMS.json:generic-api-key:15
+c0d572a6172cf313c1b44d256f84d8ef7cb5e5a2:backend/src/vendor/agit8or-connect/SHA256SUMS.json:generic-api-key:89

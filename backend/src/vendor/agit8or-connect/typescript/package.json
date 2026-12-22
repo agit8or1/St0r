@@ -1,0 +1,23 @@
+{
+  "name": "@agit8or/connect",
+  "version": "1.3.0-rc.1",
+  "description": "Reference TypeScript SDK for the Agit8or Connect protocol (agit8or-connect/1 and the revision 1.1 Quick Connect extensions). node:crypto only, no dependencies. Draft; not independently security-reviewed.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "prepack": "node build.mjs"
+  },
+  "license": "MIT",
+  "private": true,
+  "files": [
+    "src/",
+    "dist/",
+    "build.mjs",
+    "LICENSE"
+  ],
+  "types": "./src/index.ts"
+}

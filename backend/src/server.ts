@@ -43,6 +43,8 @@ import alertsRoutes from './routes/alerts.js';
 import { serveArtifact } from './services/drills/artifacts.js';
 import { serveInstallScript, serveAgentPackage, agentRegister } from './controllers/servers.js';
 import { precompressedAssets } from './utils/precompressed.js';
+import { connectConfig } from './connect/config.js';
+import { connectAdmin, connectInbound } from './connect/routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -70,6 +72,15 @@ for (const w of transport.warnings) {
   if (w.level === 'info') logger.info(line); else logger.warn(line);
 }
 app.set('trust proxy', trustProxyValue(transport));
+
+// Agit8or Connect (INTG-5): off unless AGIT8OR_CONNECT_ENABLED=true. A request that cannot be met (no public
+// HTTPS address, a vendored kit that fails its checksums) leaves it off and says why, without stopping St0r.
+const connect = connectConfig(process.env, transport.publicUrl);
+if (connect.requested && !connect.enabled) {
+  for (const p of connect.problems) logger.error(`[Connect] Not enabled: ${p}`);
+} else if (connect.enabled) {
+  logger.info('[Connect] Enabled; no connection is active until an administrator approves one');
+}
 app.use(transportGuard(transport));
 
 // Security middleware
@@ -130,6 +141,11 @@ app.use('/api/2fa', sensitiveLimiter);
 app.use('/api/', apiLimiter);
 
 // Cookie parsing middleware
+// Peer-facing Connect paths sit outside /api and before the body parsers: signed requests are verified over their
+// raw bytes. They answer 404 while Connect is off.
+app.use('/.well-known/agit8or-connect', connectInbound(connect));
+app.use('/connect/v1', connectInbound(connect));
+
 app.use(cookieParser());
 
 // Body parsing middleware
@@ -184,6 +200,7 @@ app.use('/api/storage-limits', storageLimitsRoutes);
 app.use('/api/groups', groupsRoutes);
 app.use('/api/disk-guard', diskGuardRoutes);
 app.use('/api/audit', auditRoutes);
+app.use('/api/connect', connectAdmin(connect));
 // Public agent install endpoints (no auth — token-protected)
 app.get('/api/agent-install/:token', serveInstallScript);
 app.get('/api/agent-package/:token', serveAgentPackage);

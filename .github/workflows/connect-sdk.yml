@@ -1,0 +1,64 @@
+name: Agit8or Connect kit
+
+# The Agit8or Connect host kit in backend/src/vendor/agit8or-connect (roadmap INTG-5) is upstream code that St0r
+# does not edit (docs/ENGINEERING_STANDARDS.md, "Vendored code"). It is left out of St0r's code-debt measures, so
+# this workflow holds it to upstream's own standard instead. It checks out agit8or1/agit8or-connect at the commit
+# named in backend/src/connect/kit.ts, then:
+#   - regenerates the St0r kit with upstream's tools/host_kit.py and requires the vendored tree to be identical;
+#   - runs upstream's TypeScript SDK tests (vectors, hardening, Quick Connect, host, catalog) against that source.
+# CodeQL, Gitleaks and the other security checks scan the vendored tree like any other code.
+# There is no manual (workflow_dispatch) trigger: it would run the upstream checkout in the default branch's
+# context, which CodeQL rightly flags (actions/untrusted-checkout, actions/cache-poisoning).
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'backend/src/vendor/**'
+      - 'backend/src/connect/kit.ts'
+      - '.github/workflows/connect-sdk.yml'
+  pull_request:
+    paths:
+      - 'backend/src/vendor/**'
+      - 'backend/src/connect/kit.ts'
+      - '.github/workflows/connect-sdk.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connect-sdk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    name: Agit8or Connect kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agit8or1/agit8or-connect
+          ref: 34da9982e3990275e0b738a4558086252b5474b1 # KIT_SOURCE_COMMIT (backend/src/connect/kit.ts); the regeneration step checks they are equal
+          path: upstream
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Regenerate the St0r kit and compare it with the vendored copy
+        run: |
+          commit=$(sed -n "s/^export const KIT_SOURCE_COMMIT = '\\([0-9a-f]\\{40\\}\\)';$/\\1/p" backend/src/connect/kit.ts)
+          [ -n "$commit" ] && [ "$(git -C upstream rev-parse HEAD)" = "$commit" ]
+          python3 upstream/tools/host_kit.py --app st0r --output "$RUNNER_TEMP/st0r-kit"
+          diff -r "$RUNNER_TEMP/st0r-kit" backend/src/vendor/agit8or-connect
+          echo "Vendored kit is identical to upstream $commit" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upstream TypeScript SDK tests
+        working-directory: upstream/typescript
+        run: node --test test/*.test.ts

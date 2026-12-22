@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `desktop/`: the source of a preview St0r desktop UI for the Windows UrBackup client, contributed in #112 under the
   MIT License. It is not built, shipped or installed yet; see `desktop/README.md`.
+- Agit8or Connect groundwork (INTG-5): the upstream Agit8or Connect host kit for St0r (SDK 1.3.0-rc.1, catalog
+  0.4.0) in `backend/src/vendor/agit8or-connect`, verified against its checksums and the pinned catalog digest at
+  startup. New setting `AGIT8OR_CONNECT_ENABLED`, off by default; with it off nothing changes. There are no
+  connections yet: pairing and customer sync with ClientSt0r come in later changes.
 
 ## [3.2.162] - 2026-12-18
 

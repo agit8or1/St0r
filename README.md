@@ -32,9 +32,9 @@
   <img alt="Development status: development completion 99.1%, testing and validation 96.4%, production readiness 71.7%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 99.1%** · **Testing & validation 96.4%** · **Production readiness 71.7%**. These measure different things and are never combined; they cover the 85 current-release items, and 21 future items are listed but not counted.
+**Development completion 99.1%** · **Testing & validation 96.4%** · **Production readiness 71.7%**. These measure different things and are never combined; they cover the 85 current-release items, and 24 future items are listed but not counted.
 
-Validated **61** · Implemented, tested **21** · Implemented, untested **2** · In development **1** · Future **21**.
+Validated **61** · Implemented, tested **21** · Implemented, untested **2** · In development **1** · Future **24**.
 
 | Capability | State |
 |---|---|
@@ -59,14 +59,14 @@ Validated **61** · Implemented, tested **21** · Implemented, untested **2** ·
 | Alerts and notifications | 3 | 1 | 100% | 100% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 100% | 33.3% |
 | Security and access control | 18 | 0 | 100% | 100% | 83.3% |
-| Clientst0r and Rem0te integrations | 0 | 4 | – | – | – |
+| Clientst0r and Rem0te integrations | 0 | 7 | – | – | – |
 | Installation and upgrades | 4 | 2 | 100% | 100% | 100% |
 | User interface and experience | 6 | 1 | 100% | 100% | 100% |
 | Testing and production readiness | 7 | 1 | 100% | 100% | 100% |
 
 </details>
 
-[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-19
+[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-22
 <!-- dev-status:end -->
 
 ---
