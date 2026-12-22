@@ -10,7 +10,7 @@
 // AGIT8OR_CONNECT_UPSTREAM points at the checkout (AGIT8OR_CONNECT_PYTHON at its Python). Without it (or without
 // python3 + cryptography + PyJWT) the tests skip; with ST0R_REQUIRE_CONNECT_HUB=1 (CI) importing this throws instead.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { request as httpsRequest } from 'node:https';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -39,7 +39,7 @@ export function makePki(dir, names) {
   // Test certificates that pass strict X.509 verification (Python 3.13 turns VERIFY_X509_STRICT on by default).
   // Upstream's TestPKI issues a CA without a Subject Key Identifier and leaves without an Authority Key
   // Identifier, which strict verification refuses, so the CA and the leaves are made here, carrying both.
-  py(`import json, sys, datetime
+  const caPem = py(`import json, sys, datetime
 from cryptography import x509
 from cryptography.x509.oid import NameOID, ExtendedKeyUsageOID
 from cryptography.hazmat.primitives import hashes, serialization
@@ -57,7 +57,8 @@ ca = (x509.CertificateBuilder().subject_name(name('St0r Connect TEST-ONLY CA')).
                                    encipher_only=False, decipher_only=False), critical=True)
       .add_extension(x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()), critical=False)
       .sign(ca_key, hashes.SHA256()))
-open(out + '/ca.pem', 'w').write(ca.public_bytes(serialization.Encoding.PEM).decode())
+ca_pem = ca.public_bytes(serialization.Encoding.PEM).decode()
+open(out + '/ca.pem', 'w').write(ca_pem)
 def leaf(n):
     key = ec.generate_private_key(ec.SECP256R1())
     cert = (x509.CertificateBuilder().subject_name(name(n)).issuer_name(ca.subject)
@@ -73,10 +74,12 @@ def leaf(n):
 for n in names:
     cert, key = leaf(n)
     open(out + '/' + n + '.pem', 'wb').write(cert.public_bytes(serialization.Encoding.PEM))
-    open(out + '/' + n + '.key', 'wb').write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))`,
+    open(out + '/' + n + '.key', 'wb').write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+print(ca_pem, end='')`,
   [dir, JSON.stringify(names)]);
   const leaves = Object.fromEntries(names.map((n) => [n, { cert: join(dir, `${n}.pem`), key: join(dir, `${n}.key`) }]));
-  return { caPem: readFileSync(join(dir, 'ca.pem'), 'utf8'), leaves };
+  // The CA comes from the generator's output, not read back from the file it also wrote.
+  return { caPem, leaves };
 }
 
 /**
