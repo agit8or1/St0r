@@ -75,7 +75,7 @@ test('St0r on phones, tablets and desktops', { skip, timeout: 600_000 }, async (
   assert.ok(client, 'the UrBackup mock lists endpoints');
   const pages = ['/', '/clients', `/clients/${client}`, `/clients/${client}/settings`, `/clients/${client}/browse`,
     '/activities', '/alerts', '/audit', '/bare-metal-restore', '/customers', '/docs', '/groups', '/logs', '/profile',
-    '/recovery', `/recovery/report/${client}`, '/replication', '/reports', '/server-settings', '/servers', '/settings',
+    '/recovery', `/recovery/report/${client}`, '/replication', '/reports', '/server-settings', '/servers', '/settings', '/settings/integrations',
     '/users', '/about'];
 
   for (const width of [390, 360, 320]) {

@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verifyCatalogRelease } from '../vendor/agit8or-connect/typescript/src/catalog.ts';
+import { verifyCatalogRelease, type Catalog } from '../vendor/agit8or-connect/typescript/src/catalog.ts';
 
 export const KIT_SOURCE_COMMIT = '34da9982e3990275e0b738a4558086252b5474b1';
 export const KIT_SDK_VERSION = '1.3.0-rc.1';
@@ -81,4 +81,9 @@ export function verifyKit(root = kitRoot()): HostKit {
     throw new Error('Agit8or Connect host.json is not the St0r spoke kit for the pinned catalog');
   }
   return host;
+}
+
+/** The pinned catalog with its integration profiles and data schemas (checked against CATALOG_SHA256). */
+export function profileCatalog(root = kitRoot()): Catalog {
+  return verifyCatalogRelease(join(root, 'catalog'), { pinnedManifestSha256: CATALOG_SHA256 });
 }

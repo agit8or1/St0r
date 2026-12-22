@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { Layout } from '../components/Layout';
 import { useAuth } from '../hooks/useAuth';
@@ -272,6 +273,12 @@ export function Settings() {
             >
               User Info
             </button>
+            <Link
+              to="/settings/integrations"
+              className="py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+            >
+              Integrations
+            </Link>
           </nav>
         </div>
 

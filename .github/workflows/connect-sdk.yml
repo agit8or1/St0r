@@ -5,7 +5,9 @@ name: Agit8or Connect kit
 # this workflow holds it to upstream's own standard instead. It checks out agit8or1/agit8or-connect at the commit
 # named in backend/src/connect/kit.ts, then:
 #   - regenerates the St0r kit with upstream's tools/host_kit.py and requires the vendored tree to be identical;
-#   - runs upstream's TypeScript SDK tests (vectors, hardening, Quick Connect, host, catalog) against that source.
+#   - runs upstream's TypeScript SDK tests (vectors, hardening, Quick Connect, host, catalog) against that source;
+#   - runs upstream's conformance suite (requirements/ci.txt, hash-pinned, in a virtual environment).
+# St0r's own Connect tests, against upstream's reference peer as the hub, run in Build and test (ci.yml).
 # CodeQL, Gitleaks and the other security checks scan the vendored tree like any other code.
 # There is no manual (workflow_dispatch) trigger: it would run the upstream checkout in the default branch's
 # context, which CodeQL rightly flags (actions/untrusted-checkout, actions/cache-poisoning).
@@ -43,7 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: agit8or1/agit8or-connect
-          ref: 34da9982e3990275e0b738a4558086252b5474b1 # KIT_SOURCE_COMMIT (backend/src/connect/kit.ts); the regeneration step checks they are equal
+          ref: 34da9982e3990275e0b738a4558086252b5474b1 # KIT_SOURCE_COMMIT (backend/src/connect/kit.ts); connect-kit.test.mjs keeps them equal
           path: upstream
           persist-credentials: false
 
@@ -62,3 +64,13 @@ jobs:
       - name: Upstream TypeScript SDK tests
         working-directory: upstream/typescript
         run: node --test test/*.test.ts
+
+      # Upstream's conformance suite: vectors, schemas, both SDKs on the vectors, the four-application hub matrix
+      # and interop between independent peers (the live checks and PHP are skipped: no target, no PHP here).
+      - name: Upstream conformance suite
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes -r upstream/requirements/ci.txt
+          cd upstream/conformance
+          CONFORMANCE_REQUIRE_NODE=1 "$RUNNER_TEMP/venv/bin/python" -m unittest discover -v
+
