@@ -1,9 +1,8 @@
 {
-  "version": "3.2.163",
+  "version": "3.2.164",
   "releaseDate": "2026-12-22",
   "changelog": [
-    "Agit8or Connect with ClientSt0r, off by default (AGIT8OR_CONNECT_ENABLED): approved connections under Settings → Integrations, a reviewed customer directory in both directions, and backup health and alerts sent to ClientSt0r with its ticket status shown back. Nothing connects until an administrator approves it; see docs/agit8or-connect.md.",
-    "Database: three new migrations (013–015) add Connect tables only; UrBackup's databases are not touched.",
-    "desktop/: source of a preview desktop UI for the Windows UrBackup client (not built or installed yet)."
+    "Dependency updates: ssh2 2.0 (the SSH connection that installs the St0r agent on a server; prefers the post-quantum mlkem768x25519 key exchange where Node.js supports it), nodemailer 10.6.7, and frontend library updates (Vite 8.4.4, React Router 7.18.8, lucide-react).",
+    "No database migrations and no configuration changes."
   ]
 }
