@@ -50,19 +50,24 @@ export async function handleInbound(host: ConnectHost, req: InboundRequest): Pro
     // Discovery and health stay public; everything else only from the allowed source addresses, if any are set.
     if (!sourceAllowed(host, req.source)) throw new ConnectError('source_not_allowed', 'requests from this address are not accepted', 403);
     if (await host.killSwitch()) throw new ConnectError('kill_switch', 'Agit8or Connect is stopped on this installation', 503);
-    if (method === 'POST' && path === `${API}/pairing/requests`) return await pairingSubmit(host, req);
-    const status = /^\/connect\/v1\/pairing\/requests\/([0-9a-f-]{36})\/status$/.exec(path);
-    if (method === 'POST' && status) return await pairingStatus(host, status[1], req);
-    if (method === 'POST' && path === `${API}/token`) return await token(host, req);
-    const jwks = /^\/connect\/v1\/connections\/([0-9a-f-]{36})\/jwks$/.exec(path);
-    if (method === 'GET' && jwks) return await publishJwks(host, jwks[1]);
-    if (method === 'POST' && path === `${API}/events`) return await receiveEvent(host, req);
-    const resource = host.resources.get(`${method} ${path}`);
-    if (resource || path === `${API}/capabilities` || path === `${API}/test`) return await protectedResource(host, req);
-    return json(404, { error: { code: 'not_found', message: 'not found', correlation_id: randomUUID() } });
+    return await route(host, req);
   } catch (e) {
     return protocolError(e);
   }
+}
+
+async function route(host: ConnectHost, req: InboundRequest): Promise<InboundResponse> {
+  const { method, path } = req;
+  if (method === 'POST' && path === `${API}/pairing/requests`) return pairingSubmit(host, req);
+  const status = /^\/connect\/v1\/pairing\/requests\/([0-9a-f-]{36})\/status$/.exec(path);
+  if (method === 'POST' && status) return pairingStatus(host, status[1], req);
+  if (method === 'POST' && path === `${API}/token`) return token(host, req);
+  const jwks = /^\/connect\/v1\/connections\/([0-9a-f-]{36})\/jwks$/.exec(path);
+  if (method === 'GET' && jwks) return publishJwks(host, jwks[1]);
+  if (method === 'POST' && path === `${API}/events`) return receiveEvent(host, req);
+  const resource = host.resources.get(`${method} ${path}`);
+  if (resource || path === `${API}/capabilities` || path === `${API}/test`) return protectedResource(host, req);
+  return json(404, { error: { code: 'not_found', message: 'not found', correlation_id: randomUUID() } });
 }
 
 // --- pairing (responder) ---------------------------------------------------------------------------
