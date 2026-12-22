@@ -11,7 +11,7 @@ const auditSteps = ['Audit', 'OSV-Scanner', 'Licences', 'Verify lockfile', 'Soft
 const allJobs = () => [
   ok('build-and-test / Build and test', ['Lint', 'Bundle size', 'Code quality', 'Test', 'Coverage report']),
   ok('build-and-test / Build and test (Node.js 22)', ['Lint', 'Bundle size', 'Code quality', 'Test']),
-  ok('security / CodeQL (javascript-typescript)'), ok('security / CodeQL (actions)'), ok('security / Gitleaks (redacted)'),
+  ok('security / CodeQL (javascript-typescript)'), ok('security / CodeQL (actions)'), ok('security / CodeQL (python)'), ok('security / Gitleaks (redacted)'),
   ok('security / ShellCheck'), ok('security / actionlint'), { name: 'security / Dependency review', conclusion: 'skipped', steps: [] },
   ...['backend', 'agent', 'frontend', 'scripts/demo'].map((p) => ok(`dependencies / npm audit (${p})`, auditSteps)),
   ok('Dependency health'),
@@ -87,9 +87,18 @@ test('missing results are never PASS: no test totals, too few SBOMs, a cancelled
 
 test('a language with files but no scanner is NOT RUN, not NOT APPLICABLE', () => {
   const n = notApplicable(['tools/x.py', 'Dockerfile']);
-  assert.equal(n.find((x) => x.check.startsWith('Python')).state, 'NOT RUN');
+  assert.equal(n.find((x) => x.check.startsWith('Python')).state, 'UNAVAILABLE');
   assert.equal(n.find((x) => x.check.startsWith('Container')).state, 'NOT RUN');
   assert.equal(n.find((x) => x.check.startsWith('Go')).state, 'NOT APPLICABLE');
+});
+
+test('Python evidence is required only when Python files exist and is never assumed successful', () => {
+  const state = (tracked, jobs) => notApplicable(tracked, jobs).find((x) => x.check === 'Python (CodeQL)').state;
+  assert.equal(state([], []), 'NOT APPLICABLE');
+  assert.equal(state(['.github/connect-sdk-candidate.py'], []), 'UNAVAILABLE');
+  assert.equal(state(['.github/connect-sdk-candidate.py'], [ok('security / CodeQL (python)')]), 'PASS');
+  assert.equal(state(['.github/connect-sdk-candidate.py'], [{ name: 'CodeQL (python)', conclusion: 'failure' }]), 'FAIL');
+  assert.equal(state(['.github/connect-sdk-candidate.py'], [{ name: 'CodeQL (python)', conclusion: 'cancelled' }]), 'NOT RUN');
 });
 
 test('tool versions come from the workflows', () => {
@@ -118,7 +127,7 @@ test('the command line writes the JSON and Markdown report and exits 1 unless ev
     writeFileSync(jobsFile, JSON.stringify({ jobs: allJobs() }));
     const out = join(dir, 'out');
     const env = { GITHUB_EVENT_NAME: 'schedule', GITHUB_REPOSITORY: 'o/r', GITHUB_SHA: 'abc', GITHUB_STEP_SUMMARY: join(dir, 'step.md') };
-    const r = main(['--jobs', jobsFile, '--artifacts', dir, '--out', out], { env, log: () => {} });
+    const r = main(['--jobs', jobsFile, '--artifacts', dir, '--out', out], { env, log: () => {}, tracked: ['backend/src/a.ts', '.github/connect-sdk-candidate.py'] });
     assert.equal(r.report.overall, 'WARNING');
     assert.equal(r.code, 0);
     const json = JSON.parse(readFileSync(join(out, 'audit-report.json'), 'utf8'));
@@ -128,7 +137,7 @@ test('the command line writes the JSON and Markdown report and exits 1 unless ev
     assert.match(readFileSync(join(out, 'audit-report.md'), 'utf8'), /# Weekly audit report: o\/r/);
     assert.match(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /overall: \*\*WARNING\*\*/);
     writeFileSync(jobsFile, JSON.stringify({ jobs: allJobs().filter((j) => !/actionlint/.test(j.name)) }));
-    assert.equal(main(['--jobs', jobsFile, '--artifacts', dir, '--out', out], { env: {}, log: () => {} }).code, 1, 'a missing job is UNAVAILABLE');
+    assert.equal(main(['--jobs', jobsFile, '--artifacts', dir, '--out', out], { env: {}, log: () => {}, tracked: ['backend/src/a.ts', '.github/connect-sdk-candidate.py'] }).code, 1, 'a missing job is UNAVAILABLE');
   } finally { rmSync(dir, { recursive: true }); }
 });
 
