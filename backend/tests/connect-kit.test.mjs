@@ -39,6 +39,15 @@ test('the vendored kit matches its checksums, the pinned catalog and the St0r sp
   assert.equal(pkg.version, '1.3.0-rc.1');
 });
 
+test('every workflow that checks out upstream uses the pinned commit', async () => {
+  const { KIT_SOURCE_COMMIT } = await import('../dist/connect/kit.js');
+  for (const wf of ['ci.yml', 'connect-sdk.yml']) {
+    const text = readFileSync(join(import.meta.dirname, '../../.github/workflows', wf), 'utf8');
+    const refs = [...text.matchAll(/repository: agit8or1\/agit8or-connect\n\s+ref: ([0-9a-f]{40})/g)].map((m) => m[1]);
+    assert.deepEqual(refs, [KIT_SOURCE_COMMIT], wf);
+  }
+});
+
 test('a changed, missing or added kit file refuses the kit', () => {
   withCopy((dir) => {
     const f = join(dir, 'typescript/src/directory.ts');

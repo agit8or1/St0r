@@ -5,10 +5,10 @@
 //
 // Everything listens on 127.0.0.1 only. Names under example.test resolve, for both sides, to documentation
 // addresses (203.0.113.x) that the dialers map to local ports; certificates come from a throwaway test CA made
-// with openssl. Synthetic data only.
+// by upstream's TestPKI. Synthetic data only.
 //
-// AGIT8OR_CONNECT_UPSTREAM points at the checkout (AGIT8OR_CONNECT_PYTHON at its Python). Without it (or without python3 + cryptography + PyJWT, or
-// openssl) the tests skip; with ST0R_REQUIRE_CONNECT_HUB=1 (CI) importing this throws instead.
+// AGIT8OR_CONNECT_UPSTREAM points at the checkout (AGIT8OR_CONNECT_PYTHON at its Python). Without it (or without
+// python3 + cryptography + PyJWT) the tests skip; with ST0R_REQUIRE_CONNECT_HUB=1 (CI) importing this throws instead.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { request as httpsRequest } from 'node:https';
@@ -21,25 +21,33 @@ const python = process.env.AGIT8OR_CONNECT_PYTHON || 'python3';
 function missingReason() {
   if (!upstream || !existsSync(join(upstream, 'python/agit8or_connect/harness/peer.py'))) return 'AGIT8OR_CONNECT_UPSTREAM is not an agit8or-connect checkout';
   try { execFileSync(python, ['-c', 'import cryptography, jwt'], { stdio: 'ignore' }); } catch { return 'python3 with cryptography and PyJWT is not installed'; }
-  try { execFileSync('openssl', ['version'], { stdio: 'ignore' }); } catch { return 'openssl is not installed'; }
   return false;
 }
 export const hubMissing = missingReason();
 if (hubMissing && process.env.ST0R_REQUIRE_CONNECT_HUB === '1') throw new Error(`ST0R_REQUIRE_CONNECT_HUB=1 but ${hubMissing}`);
 
-const openssl = (dir, args) => execFileSync('openssl', args, { cwd: dir, stdio: 'pipe' });
+// -I (isolated) ignores PYTHONPATH and the working directory, so the SDK path is put on sys.path explicitly.
+const pyPrefix = () => `import sys; sys.path.insert(0, ${JSON.stringify(join(upstream, 'python'))})\n`;
+const py = (code, args = []) => execFileSync(python, ['-I', '-c', pyPrefix() + code, ...args], { encoding: 'utf8' });
 
-/** A test CA and one leaf certificate per name (EC P-256, 2 days). */
+/**
+ * A test CA and one leaf certificate per name, made by upstream's own TestPKI (python/agit8or_connect/tests/
+ * tls_support.py) so they have exactly the profile its TLS stack verifies (cryptography's strict RFC 5280 checks).
+ */
 export function makePki(dir, names) {
   mkdirSync(dir, { recursive: true });
-  openssl(dir, ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes', '-keyout', 'ca.key', '-out', 'ca.pem', '-days', '2', '-subj', '/CN=St0r Connect test CA']);
-  const leaves = {};
-  for (const name of names) {
-    writeFileSync(join(dir, `${name}.ext`), `subjectAltName=DNS:${name}\nbasicConstraints=CA:FALSE\nkeyUsage=digitalSignature\nextendedKeyUsage=serverAuth\n`);
-    openssl(dir, ['req', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes', '-keyout', `${name}.key`, '-out', `${name}.csr`, '-subj', `/CN=${name}`]);
-    openssl(dir, ['x509', '-req', '-in', `${name}.csr`, '-CA', 'ca.pem', '-CAkey', 'ca.key', '-CAcreateserial', '-out', `${name}.pem`, '-days', '2', '-extfile', `${name}.ext`]);
-    leaves[name] = { cert: join(dir, `${name}.pem`), key: join(dir, `${name}.key`) };
-  }
+  py(`import json, sys
+from cryptography.hazmat.primitives import serialization
+from agit8or_connect.tests.tls_support import TestPKI
+out, names = sys.argv[1], json.loads(sys.argv[2])
+pki = TestPKI('St0r Connect TEST-ONLY CA')
+open(out + '/ca.pem', 'w').write(pki.ca_pem)
+for n in names:
+    cert, key = pki.leaf(names=(n,), days=2)
+    open(out + '/' + n + '.pem', 'wb').write(cert.public_bytes(serialization.Encoding.PEM))
+    open(out + '/' + n + '.key', 'wb').write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))`,
+  [dir, JSON.stringify(names)]);
+  const leaves = Object.fromEntries(names.map((n) => [n, { cert: join(dir, `${n}.pem`), key: join(dir, `${n}.key`) }]));
   return { caPem: readFileSync(join(dir, 'ca.pem'), 'utf8'), leaves };
 }
 
@@ -65,9 +73,6 @@ export function makeNetwork(dir, participants) {
   };
 }
 
-// -I (isolated) ignores PYTHONPATH and the working directory, so the SDK path is put on sys.path explicitly.
-const pyPrefix = () => `import sys; sys.path.insert(0, ${JSON.stringify(join(upstream, 'python'))})\n`;
-const py = (code, args = []) => execFileSync(python, ['-I', '-c', pyPrefix() + code, ...args], { encoding: 'utf8' });
 
 /** Starts one hub worker. Returns { base, op(name, args), ok(name, args), raw(method, path, headers, body), stop() }. */
 export async function startHub(dir, { name, port, cert, key, net, caPem, peers }) {

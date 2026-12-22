@@ -236,6 +236,9 @@ export async function suspend(host: ConnectHost, conn: Connection, adminId: numb
 export async function resume(host: ConnectHost, conn: Connection, adminId: number): Promise<void> {
   if (conn.state !== 'suspended') throw new ConnectError('invalid_transition', 'only a paused connection can be resumed', 409);
   if (await host.killSwitch()) throw new ConnectError('kill_switch', 'release the kill switch first', 503);
+  // A suspension sets tokens_not_before one second ahead (seconds resolution, so tokens from that second die too).
+  // Resuming before it passes would leave new tokens refused until then: wait it out (at most about a second).
+  for (let i = 0; i < 25 && host.now() < conn.tokensNotBefore; i++) await new Promise((r) => setTimeout(r, 100));
   await withTransaction(host.pool, async (q) => {
     await host.updateConnection(q, conn.id, { state: 'active' });
     await appendAudit(q, { op: 'connection.resume', connection: conn.id, actor: adminId });
