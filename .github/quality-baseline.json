@@ -332,7 +332,7 @@
     ]
   },
   "polling": {
-    "backend": 11,
+    "backend": 12,
     "frontend": 5,
     "agent": 0,
     "scripts": 0

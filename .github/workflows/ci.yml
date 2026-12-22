@@ -101,13 +101,32 @@ jobs:
           mariadbd --version
           (cd frontend && npx --no-install playwright-core install --with-deps chromium)
 
+      # Agit8or Connect interoperability (backend/tests/connect-interop.test.mjs): upstream's Python reference peer
+      # plays the ClientSt0r hub. The ref is the literal commit St0r pins (KIT_SOURCE_COMMIT in
+      # backend/src/connect/kit.ts; connect-kit.test.mjs keeps them equal), with upstream's hash-pinned test
+      # requirements in a virtual environment.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agit8or1/agit8or-connect
+          ref: 34da9982e3990275e0b738a4558086252b5474b1
+          path: .connect-upstream
+          persist-credentials: false
+      - name: Install the Agit8or Connect test peer
+        run: |
+          python3 -m venv "$RUNNER_TEMP/connect-venv"
+          "$RUNNER_TEMP/connect-venv/bin/pip" install --quiet --require-hashes -r .connect-upstream/requirements/ci.txt
+
       # Runs every node:test file in backend/tests, agent/tests, frontend/tests, scripts and .github/scripts.
-      # ST0R_REQUIRE_*: tests that need MariaDB, nginx or a browser fail instead of skipping if it is missing.
+      # ST0R_REQUIRE_*: tests that need MariaDB, nginx, a browser or the Connect test hub fail instead of skipping
+      # if it is missing.
       - name: Test
         env:
           ST0R_REQUIRE_MARIADB: '1'
           ST0R_REQUIRE_NGINX: '1'
           ST0R_REQUIRE_E2E: '1'
+          ST0R_REQUIRE_CONNECT_HUB: '1'
+          AGIT8OR_CONNECT_UPSTREAM: ${{ github.workspace }}/.connect-upstream
+          AGIT8OR_CONNECT_PYTHON: ${{ runner.temp }}/connect-venv/bin/python
           # The browser performance test writes its measurements here (dashboard time, API calls, startup).
           ST0R_PERF_OUT: ${{ github.workspace }}/test-results/performance.json
         run: |
@@ -120,10 +139,13 @@ jobs:
           # covnode <include glob> <lcov file> <node arguments...>
           # Test files are never counted as covered code: Node.js 22 counted the ones in .github/scripts (its
           # ** does not enter dot directories), and Node.js 24's default exclusions also drop test-summary.mjs.
+          # Vendored upstream code (dist/vendor, docs/ENGINEERING_STANDARDS.md "Vendored code") is not St0r's
+          # coverage either; upstream's own tests run in the Agit8or Connect kit workflow.
           covnode() {
             local include="$1" out="$2"; shift 2
             node --experimental-test-coverage "--test-coverage-include=$include" \
               '--test-coverage-exclude=**/*.test.mjs' '--test-coverage-exclude=.github/scripts/*.test.mjs' \
+              '--test-coverage-exclude=dist/vendor/**' \
               --test-reporter=spec --test-reporter-destination=stdout \
               --test-reporter=lcov "--test-reporter-destination=$out" "$@"
           }

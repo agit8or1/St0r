@@ -65,20 +65,24 @@ export function toolVersions(workflowTexts) {
 }
 
 /** Languages and formats the repository has no scanner for: any tracked file of the kind makes it NOT RUN. */
-export function notApplicable(tracked) {
+export function notApplicable(tracked, jobs = []) {
   const kinds = [
-    ['Python (Ruff, Bandit, pip-audit)', /\.py$/], ['PHP (PHPStan, Composer audit)', /\.php$/],
+    ['PHP (PHPStan, Composer audit)', /\.php$/],
     ['Go (go vet, govulncheck)', /\.go$/], ['Rust (Clippy, cargo-audit)', /\.rs$/],
     ['PowerShell (PSScriptAnalyzer)', /\.ps[md]?1$/],
     // .oss-scanner/Dockerfile builds an external scanner's sandbox; St0r ships no container image.
     ['Container images (Trivy image scan, Hadolint)', /(^|\/)(Dockerfile|Containerfile)[^/]*$|docker-compose/, /^\.oss-scanner\//],
   ];
-  return kinds.map(([name, re, ignore]) => {
+  const pythonFiles = tracked.filter((f) => /\.py$/.test(f));
+  const python = pythonFiles.length
+    ? { check: 'Python (CodeQL)', ...fromJobs(jobs, /CodeQL \(python\)$/) }
+    : { check: 'Python (CodeQL)', state: 'NOT APPLICABLE', detail: 'no Python files in the repository' };
+  return [python, ...kinds.map(([name, re, ignore]) => {
     const files = tracked.filter((f) => re.test(f) && !(ignore && ignore.test(f)));
     return files.length
       ? { check: name, state: 'NOT RUN', detail: `no scanner configured, but ${files.length} file(s) exist: ${files.slice(0, 3).join(', ')}` }
       : { check: name, state: 'NOT APPLICABLE', detail: 'no such files in the repository' };
-  });
+  })];
 }
 
 /** The run's downloaded artifacts (each in its own folder, as download-artifact leaves them). */
@@ -169,7 +173,7 @@ export function buildReport(ctx) {
   add('Dependencies', 'Software bill of materials (CycloneDX)', sbomCheck(a.sboms, jobs));
   add('Dependencies', 'Deprecated, outdated and unsupported components', healthCheck(a.health, jobs));
   add('Performance', 'Dashboard load, API requests and backend startup (browser test)', perfCheck(a.perf, a.tests, build));
-  for (const n of notApplicable(ctx.tracked)) add('Not covered by this stack', n.check, n);
+  for (const n of notApplicable(ctx.tracked, jobs)) add(n.check === 'Python (CodeQL)' ? 'Security' : 'Not covered by this stack', n.check, n);
   add('External', 'ExploitHound repository scan', { state: 'NOT RUN', detail: 'not configured for this repository; results are reported only with evidence' });
 
   const counts = Object.fromEntries(STATES.map((s) => [s, checks.filter((c) => c.state === s).length]));
@@ -184,6 +188,7 @@ export function buildReport(ctx) {
     limitations: [
       'Frontend and agent code coverage is not measured (their tests run through Vite, a browser or a separate process).',
       'Deprecation is checked for direct dependencies only; transitive ones are covered by npm audit and OSV-Scanner advisories.',
+      'Python is scanned with CodeQL when present; Ruff, Bandit and pip-audit are not configured. The Connect verifier uses only the Python standard library.',
       'Performance figures come from one run on a shared CI runner against a mock UrBackup and an empty database; compare trends, not single values.',
       'ExploitHound and the external daily and weekly reviews run outside this repository and are not part of this report.',
     ],
@@ -208,7 +213,7 @@ export function markdown(r) {
  * The command line: --jobs <jobs.json> --artifacts <dir> --out <dir>. Returns { report, code }: code 1 when the
  * review found a failure or could not complete a check (FAIL, UNAVAILABLE or NOT RUN overall), otherwise 0.
  */
-export function main(argv, { env = process.env, log = console.log } = {}) {
+export function main(argv, { env = process.env, log = console.log, tracked } = {}) {
   const arg = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
   const jobs = JSON.parse(readFileSync(arg('--jobs'), 'utf8')).jobs;
   const out = arg('--out');
@@ -219,7 +224,7 @@ export function main(argv, { env = process.env, log = console.log } = {}) {
     jobs, artifacts: arg('--artifacts'), event: env.GITHUB_EVENT_NAME || 'manual',
     repository: env.GITHUB_REPOSITORY || 'local', sha: env.GITHUB_SHA || git('rev-parse', 'HEAD').trim(),
     version: readFileSync(join(repo, 'VERSION'), 'utf8').trim(), date: new Date().toISOString(), tools,
-    tracked: git('ls-files').split('\n').filter(Boolean),
+    tracked: tracked ?? git('ls-files').split('\n').filter(Boolean),
   });
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'audit-report.json'), JSON.stringify(report, null, 2) + '\n');

@@ -43,6 +43,9 @@ import alertsRoutes from './routes/alerts.js';
 import { serveArtifact } from './services/drills/artifacts.js';
 import { serveInstallScript, serveAgentPackage, agentRegister } from './controllers/servers.js';
 import { precompressedAssets } from './utils/precompressed.js';
+import { connectConfig } from './connect/config.js';
+import { connectAdmin, connectInbound } from './connect/routes.js';
+import { createRuntime } from './connect/runtime.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -70,6 +73,16 @@ for (const w of transport.warnings) {
   if (w.level === 'info') logger.info(line); else logger.warn(line);
 }
 app.set('trust proxy', trustProxyValue(transport));
+
+// Agit8or Connect (INTG-5): off unless AGIT8OR_CONNECT_ENABLED=true. A request that cannot be met (no public
+// HTTPS address, a vendored kit that fails its checksums) leaves it off and says why, without stopping St0r.
+const connect = connectConfig(process.env, transport.publicUrl);
+const connectRuntime = createRuntime(connect);
+if (connect.requested && !connect.enabled) {
+  for (const p of connect.problems) logger.error(`[Connect] Not enabled: ${p}`);
+} else if (connect.enabled) {
+  logger.info('[Connect] Enabled; no connection is active until an administrator approves one');
+}
 app.use(transportGuard(transport));
 
 // Security middleware
@@ -130,6 +143,11 @@ app.use('/api/2fa', sensitiveLimiter);
 app.use('/api/', apiLimiter);
 
 // Cookie parsing middleware
+// Peer-facing Connect paths sit outside /api and before the body parsers: signed requests are verified over their
+// raw bytes. They answer 404 while Connect is off.
+app.use('/.well-known/agit8or-connect', connectInbound(connectRuntime));
+app.use('/connect/v1', connectInbound(connectRuntime));
+
 app.use(cookieParser());
 
 // Body parsing middleware
@@ -184,6 +202,7 @@ app.use('/api/storage-limits', storageLimitsRoutes);
 app.use('/api/groups', groupsRoutes);
 app.use('/api/disk-guard', diskGuardRoutes);
 app.use('/api/audit', auditRoutes);
+app.use('/api/connect', connectAdmin(connectRuntime));
 // Public agent install endpoints (no auth — token-protected)
 app.get('/api/agent-install/:token', serveInstallScript);
 app.get('/api/agent-package/:token', serveAgentPackage);
@@ -345,6 +364,18 @@ async function startServer() {
 
     // Initialize default user if needed
     await initializeDefaultUser();
+
+    // Agit8or Connect (off unless AGIT8OR_CONNECT_ENABLED=true)
+    if (connect.enabled) {
+      const { pool } = await import('./config/database.js');
+      let appVersion = '0.0.0';
+      try { appVersion = String(JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../version.json'), 'utf8')).version ?? appVersion); } catch { /* unknown */ }
+      // Backup status for st0r-clientst0r/1 comes from the same reads as the Alerts page (UrBackup is only read).
+      const { UrBackupService } = await import('./services/urbackup.js');
+      const { getAlertRules } = await import('./services/alertRules.js');
+      const urbackupForConnect = new UrBackupService();
+      await connectRuntime.start({ pool, appVersion, env: process.env, source: { clients: () => urbackupForConnect.getClients(), rules: getAlertRules } });
+    }
 
     // Start replication services
     const { replicationScheduler } = await import('./services/replicationScheduler.js');

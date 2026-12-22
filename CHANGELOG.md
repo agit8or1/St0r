@@ -7,7 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.164] - 2026-12-22
+
+### Changed
+- Dependency updates. **ssh2 1.17 → 2.0**, used for the SSH connection that installs the St0r agent on a server
+  (Servers page). St0r's connection and host-key checks are unchanged. ssh2 2.0 offers the post-quantum
+  `mlkem768x25519-sha256` key exchange first where Node.js supports it, no longer offers zlib compression by default,
+  drops a workaround for Cisco SSH 1.25 servers and needs Node.js 16 or later (St0r needs 22). Also nodemailer 10.6.7,
+  and in the web interface Vite 8.4.4, React Router 7.18.8, lucide-react 1.94 and typescript-eslint 8.76 (#128–#131,
+  via #138).
+
+### Fixed
+- Demo tooling (maintainers only; an install never runs it): `scripts/demo/build-demo-data.mjs` and
+  `capture-video.mjs` no longer write to the fixed paths `/tmp/st0r-demo` and `/tmp/st0r-media`. They use a new
+  private directory unless `--out` is given, and refuse an `--out` that is a symbolic link or belongs to another user
+  (#134, #136).
+
+## [3.2.163] - 2026-12-22
+
 ### Added
+- **Agit8or Connect with ClientSt0r** (INTG-4, INTG-5, INTG-6). **Off by default**; with
+  `AGIT8OR_CONNECT_ENABLED` unset nothing changes and every Connect path answers 404. Turning it on creates no
+  connection: an administrator approves each one. See `docs/agit8or-connect.md`. It has been tested against
+  upstream's reference peer, not yet against ClientSt0r, which does not implement Connect yet.
+  - **Connections** (Settings → Integrations → Connected Applications): pair with a ClientSt0r installation by
+    invitation code or Quick Connect, in either direction. Both sides show a verification code and both
+    administrators approve. Quick Connect shows the addresses the name resolves to, and St0r only ever contacts
+    the ones you tick. Connections can be tested, synced, paused, resumed, have their keys rotated, be disconnected
+    or revoked, and a kill switch stops all of them. Approvals, customer mapping, directory decisions, event types
+    and releasing the kill switch ask for your password (and 2FA code) again.
+  - **Customer directory** (customer-directory/1): offer selected St0r customers to ClientSt0r (none by default),
+    and import its shared companies after reviewing a preview: create, link to an existing customer, rename, skip,
+    or resolve a conflict, up to 500 at a time. Never links by name, grants access, deletes a customer or starts a
+    backup.
+  - **Backup status** (st0r-clientst0r/1): for customers mapped on a connection, and only the event types an
+    administrator approves on it, St0r sends each backup client's health (current, overdue, failed, unknown) and its
+    backup alerts (failed, out of date) as incidents that are raised, updated and resolved, judged by the rules on
+    the Alerts page. ClientSt0r's ticket status is shown on the incident; a closed ticket never marks a backup
+    healthy. Events are queued and retried with backoff; failed ones can be retried from the page. Only identifiers
+    and states are sent: no names, paths, sizes or credentials.
+  - **Security:** per-connection Ed25519 signing keys stored encrypted with a key derived from `APP_SECRET_KEY`;
+    DPoP-bound access tokens; signed, de-duplicated events with replay protection; a tamper-evident audit log
+    without secrets; optional `AGIT8OR_CONNECT_ALLOWED_SOURCES` to limit which addresses may call the Connect API;
+    `node dist/connect/cli.js kill-switch status|on|off` on the server.
+  - The upstream Agit8or Connect host kit (SDK 1.3.0-rc.1, catalog 0.4.0) is vendored unchanged in
+    `backend/src/vendor/agit8or-connect` and verified against its checksums at startup.
+  - New tables only (migrations `013_agit8or_connect.sql`, `014_connect_customer_directory.sql`,
+    `015_connect_backup_status.sql`); UrBackup's databases are not touched.
+  - **Existing installs that turn Connect on** add two nginx locations by hand (`docs/agit8or-connect.md`): the
+    updater does not rewrite the nginx site. New installs get them automatically.
 - `desktop/`: the source of a preview St0r desktop UI for the Windows UrBackup client, contributed in #112 under the
   MIT License. It is not built, shipped or installed yet; see `desktop/README.md`.
 

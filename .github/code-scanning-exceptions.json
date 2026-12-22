@@ -72,6 +72,22 @@
       "line": 22,
       "reason": "Reviewed 2026-12-13: a test fixture (fake Proxmox API used by the recovery-drill tests) that forwards requests to a local test server; it is not part of the product.",
       "owner": "agit8or1", "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/polynomial-redos",
+      "file": "backend/src/vendor/agit8or-connect/typescript/src/host.ts",
+      "fingerprint": "8cb7701a0cc4836e:1",
+      "line": 20,
+      "reason": "Reviewed 2026-12-22: upstream Agit8or Connect SDK code vendored unchanged (docs/ENGINEERING_STANDARDS.md, Vendored code; a checksum test refuses any edit). The trailing-slash regex is quadratic only on very long input; St0r passes discoveryUrl() only URLs it has already limited to 1,024 characters (checkedDiscoveryUrl in backend/src/connect/outbound.ts), so the worst case is about a million steps. Fix requested upstream.",
+      "owner": "agit8or1", "expires": "2027-06-22"
+    },
+    {
+      "ruleId": "js/polynomial-redos",
+      "file": "backend/src/vendor/agit8or-connect/typescript/src/index.ts",
+      "fingerprint": "605e7b20055212a1:1",
+      "line": 909,
+      "reason": "Reviewed 2026-12-22: upstream Agit8or Connect SDK code vendored unchanged (docs/ENGINEERING_STANDARDS.md, Vendored code; a checksum test refuses any edit). qcDiscoveryEndpoints() is Quick Connect code St0r does not call; if it ever does, only with its own public URL. Fix requested upstream.",
+      "owner": "agit8or1", "expires": "2027-06-22"
     }
   ]
 }

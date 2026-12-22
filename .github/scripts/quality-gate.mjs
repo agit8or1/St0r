@@ -1,7 +1,8 @@
 // Code quality baseline and ratchet: node .github/scripts/quality-gate.mjs [--json <file>] [--write-baseline]
 //
-// Measures St0r's production source (backend/src, frontend/src, agent/src and the repository scripts; tests and
-// generated files are left out) and compares it with .github/quality-baseline.json, so existing debt is
+// Measures St0r's production source (backend/src, frontend/src, agent/src and the repository scripts; tests,
+// generated files and checksum-pinned third-party code under a vendor/ directory are left out — see
+// docs/ENGINEERING_STANDARDS.md, "Vendored code") and compares it with .github/quality-baseline.json, so existing debt is
 // recorded and new debt fails:
 //   - complex functions: ESLint `complexity` above LIMITS.complexity, counted per file;
 //   - long functions: ESLint `max-lines-per-function` above LIMITS.functionLines (blank and comment lines not
@@ -38,7 +39,7 @@ const PROJECTS = [
 ];
 
 const SOURCE = /\.(ts|tsx|mjs|js)$/;
-const EXCLUDED = /(^|\/)(tests?|node_modules|dist|demo)\/|\.test\.mjs$|\.d\.ts$/;
+const EXCLUDED = /(^|\/)(tests?|node_modules|dist|demo|vendor)\/|\.test\.mjs$|\.d\.ts$/;
 
 /** Production source files of a project, from git (so build output and untracked files never count). */
 export function projectFiles(project, list = (paths) => execFileSync('git', ['ls-files', '--', ...paths], { cwd: repo, encoding: 'utf8' })) {

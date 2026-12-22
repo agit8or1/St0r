@@ -1,0 +1,54 @@
+{
+  "allowed_peers": [
+    "clientst0r"
+  ],
+  "app": "st0r",
+  "candidate_extensions": {
+    "customer-directory": [
+      1
+    ],
+    "st0r-clientst0r": [
+      1
+    ]
+  },
+  "candidate_routes": {
+    "clientst0r": [
+      {
+        "direction": "in",
+        "profile": "st0r-clientst0r/1",
+        "type": "clientst0r.ticket.status"
+      },
+      {
+        "direction": "out",
+        "profile": "st0r-clientst0r/1",
+        "type": "alert.raised"
+      },
+      {
+        "direction": "out",
+        "profile": "st0r-clientst0r/1",
+        "type": "alert.resolved"
+      },
+      {
+        "direction": "out",
+        "profile": "st0r-clientst0r/1",
+        "type": "alert.updated"
+      },
+      {
+        "direction": "out",
+        "profile": "st0r-clientst0r/1",
+        "type": "st0r.backup.health"
+      }
+    ]
+  },
+  "catalog_sha256": "c7f8ad36c7ebc59426510bfde6363726652437d0fd813211220a951fdbaa1332",
+  "connections": [],
+  "directory": {
+    "enabled": false,
+    "scope": "customers:discover",
+    "shared_ids": []
+  },
+  "enabled": false,
+  "grants": [],
+  "hub": "clientst0r",
+  "role": "spoke"
+}

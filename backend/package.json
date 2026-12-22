@@ -1,6 +1,6 @@
 {
   "name": "urbackup-gui-backend",
-  "version": "3.2.162",
+  "version": "3.2.164",
   "description": "Backend API for UrBackup GUI",
   "main": "dist/server.js",
   "type": "module",
@@ -33,12 +33,12 @@
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
-    "mysql2": "^3.26.6",
-    "nodemailer": "^10.6.6",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^10.6.7",
     "qrcode": "^1.5.4",
     "sqlite": "^5.1.1",
     "sqlite3": "^6.0.1",
-    "ssh2": "^1.17.0",
+    "ssh2": "^2.0.0",
     "winston": "^3.19.0"
   },
   "overrides": {
@@ -57,6 +57,6 @@
     "globals": "^17.15.0",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   }
 }
