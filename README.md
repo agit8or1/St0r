@@ -389,3 +389,9 @@ This project is part of [MSP Zero](https://mspzero.com/), an independent collect
 <div align="center">
 <sub>Project managed by <b>Mia</b> the GSD 🐾 · <a href="https://mspreboot.com">mspreboot.com</a></sub>
 </div>
+
+## Security assurance
+
+[![Security checks](https://github.com/agit8or1/St0r/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/agit8or1/St0r/actions/workflows/security.yml) [![Source security evidence](https://github.com/agit8or1/St0r/actions/workflows/msz-source-evidence.yml/badge.svg?branch=main)](https://github.com/agit8or1/St0r/actions/workflows/msz-source-evidence.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/agit8or1/St0r/badge)](https://scorecard.dev/viewer/?uri=github.com/agit8or1/St0r)
+
+See the [secure development standard](SECURITY-ASSURANCE.md), [vulnerability disclosure policy](SECURITY.md), and [CI evidence](https://github.com/agit8or1/St0r/actions). Workflow badges report actual runs, not a guarantee of security or certification. Source SBOMs and attestations apply to their identified source snapshot, not separate release binaries.
