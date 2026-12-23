@@ -27,3 +27,7 @@ security fixes, dependency updates and releases. In short:
   passed.
 - A task is not done until `node scripts/dev-status.mjs --check` passes locally and the *Development status*
   and *Build and test* workflows pass on GitHub. Report a failing check instead of calling the task finished.
+
+## Security assurance
+
+Follow [MSZ-SDS v1.0](SECURITY-ASSURANCE.md) alongside existing project engineering requirements. Do not weaken security gates or accept findings without documented scope, compensating controls and expiry. Treat AI-generated changes as untrusted until reviewed and tested. Record commit-specific evidence and disclose limitations; never claim independent certification or binary provenance from a source-only scan.
