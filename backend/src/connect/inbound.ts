@@ -316,17 +316,14 @@ async function acceptEvent(host: ConnectHost, conn: Connection, eventId: string,
   // This is the sole application event implemented by St0r. New types need explicit dispatch as well as
   // registration, advertised capability, connection scope, tenant grant and the handler's own route approval.
   const handler = env.type === 'clientst0r.ticket.status' ? host.eventHandlers.get('clientst0r.ticket.status') : undefined;
-  // Authorise before recording the id, so a refused event does not consume it.
-  if (!connectionEvent) {
-    if (!host.inboundEvents.includes(env.type) || !handler) throw new ConnectError('event_type_not_allowed', `event type ${env.type} is not allowed`, 403);
-    if (!conn.inboundScopes.includes('events:publish')) throw new ConnectError('insufficient_scope', 'events:publish is required', 403);
-    const grant = await resolveGrant(host.q(), conn.id, env.tenant);
-    if (!grant) throw new ConnectError('tenant_not_granted', 'tenant not granted', 403);
-    if (!grant.scopes.includes('events:publish')) throw new ConnectError('insufficient_scope', 'events:publish is not granted for this customer', 403);
+  if (!connectionEvent && (!host.inboundEvents.includes(env.type) || !handler)) {
+    throw new ConnectError('event_type_not_allowed', `event type ${env.type} is not allowed`, 403);
   }
   return withTransaction(host.pool, async (q) => {
     const locked = await host.requireConnection(conn.id, q, true);
     if (locked.state !== 'active') throw new ConnectError('invalid_signature', 'unknown connection', 401);
+    // Authorize under the same lock as grant changes, before recording any receipt (including duplicates or loops).
+    if (!connectionEvent) await authorizeEvent(q, locked, env.tenant);
     const [seen] = await q('SELECT outcome FROM connect_inbound_event WHERE connection_id = ? AND event_id = ? FOR UPDATE', [conn.id, eventId]);
     if (seen) return json(200, { status: 'duplicate', id: eventId });
     let outcome = 'accepted';
@@ -339,6 +336,13 @@ async function acceptEvent(host: ConnectHost, conn: Connection, eventId: string,
     await appendAudit(q, { op: 'event.receive', connection: conn.id, event_type: env.type, result: outcome });
     return json(200, { status: outcome === 'ignored_loop' ? 'ignored_loop' : 'accepted', id: eventId });
   });
+}
+
+async function authorizeEvent(q: Query, conn: Connection, tenant: string): Promise<void> {
+  if (!conn.inboundScopes.includes('events:publish')) throw new ConnectError('insufficient_scope', 'events:publish is required', 403);
+  const grant = await resolveGrant(q, conn.id, tenant);
+  if (!grant) throw new ConnectError('tenant_not_granted', 'tenant not granted', 403);
+  if (!grant.scopes.includes('events:publish')) throw new ConnectError('insufficient_scope', 'events:publish is not granted for this customer', 403);
 }
 
 /** connect.connection.revoked from the peer revokes our side too; records are kept. */

@@ -164,6 +164,52 @@ test('only implemented protocol resource routes can select a registered handler'
   assert.equal(calls, 0);
 });
 
+test('admin state changes recheck the locked connection and activation rechecks the locked kill switch', async () => {
+  const life = await import('../dist/connect/lifecycle.js');
+  let kill = 0;
+  let locked = { state: 'revoked', inboundScopes: [], tokensNotBefore: 0 };
+  let rollbacks = 0;
+  let releases = 0;
+  const queries = [];
+  const db = {
+    beginTransaction: async () => {},
+    query: async (sql) => {
+      queries.push(sql);
+      assert.match(sql, /^SELECT kill_switch .* FOR UPDATE$/);
+      return [[{ kill_switch: kill }]];
+    },
+    commit: async () => assert.fail('must not commit a refused transition'),
+    rollback: async () => { rollbacks++; },
+    release: () => { releases++; },
+  };
+  const host = {
+    pool: { getConnection: async () => db },
+    requireConnection: async (_id, q, lock) => {
+      assert.equal(typeof q, 'function');
+      assert.equal(lock, true);
+      return locked;
+    },
+    killSwitch: async () => false, // the initial check returned an older snapshot
+    now: () => 100,
+    catalog: () => new Map(),
+  };
+  const active = { id: 'test', state: 'active', inboundScopes: ['events:publish'], tokensNotBefore: 0 };
+  const suspended = { ...active, state: 'suspended' };
+  await assert.rejects(life.setGrants(host, active, 1, []), { code: 'invalid_transition' });
+  await assert.rejects(life.suspend(host, active, 1), { code: 'invalid_transition' });
+  await assert.rejects(life.resume(host, suspended, 1), { code: 'invalid_transition' });
+  locked = { state: 'active', inboundScopes: [], tokensNotBefore: 0 };
+  await assert.rejects(life.setGrants(host, active, 1, [{ remote_tenant: 't', customer_id: 1, scopes: ['events:publish'] }]), { code: 'invalid_scope' });
+  locked = { state: 'suspended', inboundScopes: [], tokensNotBefore: 101 };
+  await assert.rejects(life.resume(host, suspended, 1), { code: 'invalid_transition' });
+  kill = 1;
+  await assert.rejects(life.resume(host, suspended, 1), { code: 'kill_switch' });
+  await assert.rejects(life.acceptPairing(host, { ...active, role: 'initiator', state: 'awaiting_local_approval', peerRequestedScopes: [] }, 1, { scopes: [], grants: [] }), { code: 'kill_switch' });
+  assert.equal(rollbacks, 7);
+  assert.equal(releases, 7);
+  assert.equal(queries.length, 4);
+});
+
 test('peer-facing paths answer 404 while Connect is off; the status API is for administrators only', async () => {
   process.env.JWT_SECRET ||= 'connect-kit-test-secret-0123456789abcdef';
   mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } });
