@@ -443,9 +443,37 @@ test('rotation only promotes its live reservation on the unchanged connection', 
   assert.equal(keys.find((k) => k.kid === 'original').state, 'retiring');
 });
 
+// The collector and route tests both import host modules that reference the product database.
+// Neither uses that global database; each supplies its own test host.
+mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } });
+
+test('backup collection rechecks the live installation and connection after external reads', async () => {
+  const { collect } = await import('../dist/connect/status.js');
+  const conn = { id: 'one', state: 'active', negotiated: { 'st0r-clientst0r': 1 }, outboundScopes: ['events:publish'] };
+  let kill = 0, live = conn, reads = 0;
+  const db = {
+    beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {},
+    query: async (sql) => {
+      assert.match(sql, /^SELECT kill_switch .* LOCK IN SHARE MODE$/);
+      return [[{ kill_switch: kill }]];
+    },
+  };
+  const host = {
+    listConnections: async () => [conn], killSwitch: async () => false, now: () => 30,
+    pool: { getConnection: async () => db },
+    getConnection: async (id, q, lock) => { assert.equal(id, conn.id); assert.equal(typeof q, 'function'); assert.equal(lock, true); reads++; return live; },
+  };
+  const source = { clients: async () => { kill = 1; return []; }, rules: async () => [] };
+  assert.equal((await collect(host, source)).queued, 0);
+  assert.equal(reads, 0, 'a kill switch engaged during collection stops all connection reads');
+  kill = 0;
+  const changed = { ...source, clients: async () => { live = { ...conn, state: 'revoked' }; return []; } };
+  assert.equal((await collect(host, changed)).queued, 0);
+  assert.equal(reads, 1);
+});
+
 test('peer-facing paths answer 404 while Connect is off; the status API is for administrators only', async () => {
   process.env.JWT_SECRET ||= 'connect-kit-test-secret-0123456789abcdef';
-  mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } });
   const { requireAdmin } = await import('../dist/middleware/auth.js');
   mock.module('../dist/middleware/auth.js', { namedExports: {
     requireAdmin,
