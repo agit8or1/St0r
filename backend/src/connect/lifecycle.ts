@@ -111,6 +111,14 @@ async function writeGrants(host: ConnectHost, q: Query, connId: string, grants: 
   }
 }
 
+// Activations and the kill switch share the installation lock, before any connection lock.
+async function requireActivationAllowed(q: Query): Promise<void> {
+  const [installation] = await q('SELECT kill_switch FROM connect_installation WHERE id = 1 FOR UPDATE');
+  if (!installation || Number(installation.kill_switch) !== 0) {
+    throw new ConnectError('kill_switch', 'release the kill switch first', 503);
+  }
+}
+
 export interface ResponderDecision { scopes: string[]; grants: GrantInput[]; requestedScopes: string[]; destination: DestinationInput }
 
 /** The responder's administrator approves: discovery of the initiator (only now), grants and the signed result. */
@@ -125,6 +133,7 @@ export async function approveRequest(host: ConnectHost, conn: Connection, adminI
   const missing = requested.find((s) => !info.catalog.get(s) || info.catalog.get(s)?.available === false);
   if (missing) throw new ConnectError('invalid_scope', `the peer does not offer ${missing}`, 400);
   return withTransaction(host.pool, async (q) => {
+    await requireActivationAllowed(q);
     const locked = await host.requireConnection(conn.id, q, true);
     if (locked.state !== 'awaiting_local_approval') throw new ConnectError('invalid_transition', 'already decided', 409);
     const grants = await checkGrants(q, d.grants, scopes);
@@ -151,6 +160,8 @@ export async function approveRequest(host: ConnectHost, conn: Connection, adminI
 export async function rejectRequest(host: ConnectHost, conn: Connection, adminId: number): Promise<void> {
   if (conn.role !== 'responder' || conn.state !== 'awaiting_local_approval') throw new ConnectError('invalid_transition', 'nothing to reject', 409);
   await withTransaction(host.pool, async (q) => {
+    const locked = await host.requireConnection(conn.id, q, true);
+    if (locked.state !== 'awaiting_local_approval') throw new ConnectError('invalid_transition', 'already decided', 409);
     const keys = await loadKeys(q, host.secrets, conn.id);
     const result = buildPairingResult(activeKey(keys), {
       responderInstallation: host.installationId, initiatorInstallation: conn.remoteInstallation, requestId: String(conn.requestId),
@@ -201,6 +212,7 @@ export async function acceptPairing(host: ConnectHost, conn: Connection, adminId
   if (await host.killSwitch()) throw new ConnectError('kill_switch', 'approvals are blocked while the kill switch is engaged', 503);
   const scopes = checkScopes(host, d.scopes, conn.peerRequestedScopes);
   return withTransaction(host.pool, async (q) => {
+    await requireActivationAllowed(q);
     const locked = await host.requireConnection(conn.id, q, true);
     if (locked.state !== 'awaiting_local_approval') throw new ConnectError('invalid_transition', 'already decided', 409);
     const grants = await checkGrants(q, d.grants, scopes);
@@ -214,9 +226,11 @@ export async function acceptPairing(host: ConnectHost, conn: Connection, adminId
 // --- operation ------------------------------------------------------------------------------------
 
 export async function setGrants(host: ConnectHost, conn: Connection, adminId: number, grants: GrantInput[]): Promise<void> {
-  if (conn.state !== 'active' && conn.state !== 'suspended') throw new ConnectError('invalid_transition', 'the connection is not active', 409);
   await withTransaction(host.pool, async (q) => {
-    const checked = await checkGrants(q, grants, conn.inboundScopes);
+    // Share the connection lock with event receipt, route approval and revocation.
+    const locked = await host.requireConnection(conn.id, q, true);
+    if (locked.state !== 'active' && locked.state !== 'suspended') throw new ConnectError('invalid_transition', 'the connection is not active', 409);
+    const checked = await checkGrants(q, grants, locked.inboundScopes);
     await q('UPDATE connect_tenant_grant SET active = 0 WHERE connection_id = ?', [conn.id]);
     await q('DELETE FROM connect_tenant_grant WHERE connection_id = ? AND active = 0', [conn.id]);
     await writeGrants(host, q, conn.id, checked, adminId);
@@ -225,8 +239,9 @@ export async function setGrants(host: ConnectHost, conn: Connection, adminId: nu
 }
 
 export async function suspend(host: ConnectHost, conn: Connection, adminId: number | 'kill_switch'): Promise<void> {
-  if (conn.state !== 'active') throw new ConnectError('invalid_transition', 'only an active connection can be paused', 409);
   await withTransaction(host.pool, async (q) => {
+    const locked = await host.requireConnection(conn.id, q, true);
+    if (locked.state !== 'active') throw new ConnectError('invalid_transition', 'only an active connection can be paused', 409);
     await host.updateConnection(q, conn.id, { state: 'suspended', tokens_not_before: host.now() + 1 });
     await appendAudit(q, { op: 'connection.suspend', connection: conn.id, actor: adminId });
   });
@@ -240,6 +255,11 @@ export async function resume(host: ConnectHost, conn: Connection, adminId: numbe
   // Resuming before it passes would leave new tokens refused until then: wait it out (at most about a second).
   for (let i = 0; i < 25 && host.now() < conn.tokensNotBefore; i++) await new Promise((r) => setTimeout(r, 100));
   await withTransaction(host.pool, async (q) => {
+    await requireActivationAllowed(q);
+    const locked = await host.requireConnection(conn.id, q, true);
+    if (locked.state !== 'suspended' || host.now() < locked.tokensNotBefore) {
+      throw new ConnectError('invalid_transition', 'the connection changed; refresh before resuming', 409);
+    }
     await host.updateConnection(q, conn.id, { state: 'active' });
     await appendAudit(q, { op: 'connection.resume', connection: conn.id, actor: adminId });
   });

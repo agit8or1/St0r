@@ -254,11 +254,21 @@ test('kill switch: every API call answers 503 and connections are suspended; rel
 
 test('disconnect: the hub is told and revokes its side; St0r keeps customers and audit', { skip }, async () => {
   const life = await import('../dist/connect/lifecycle.js');
+  const active = await st0r.requireConnection(S.a.st0r);
+  await life.suspend(st0r, active, 1);
+  const suspended = await st0r.requireConnection(S.a.st0r);
+  await life.resume(st0r, suspended, 1);
   const out = await life.revoke(st0r, await st0r.requireConnection(S.a.st0r), 1, true);
   assert.equal(out.peerNotified, true);
   const info = await hub1.ok('info');
   assert.equal(info.connections[S.a.hub].state, 'revoked');
   assert.equal((await st0r.requireConnection(S.a.st0r)).state, 'revoked');
+  // Concurrent admin requests may have read an earlier connection snapshot.
+  await assert.rejects(life.setGrants(st0r, active, 1, [{ remote_tenant: 'clientst0r-1', customer_id: 1, scopes: ['events:publish'] }]), { code: 'invalid_transition' });
+  await assert.rejects(life.suspend(st0r, active, 1), { code: 'invalid_transition' });
+  await assert.rejects(life.resume(st0r, suspended, 1), { code: 'invalid_transition' });
+  assert.equal((await st0r.requireConnection(S.a.st0r)).state, 'revoked');
+  assert.equal(Number((await pool.query('SELECT COUNT(*) n FROM connect_tenant_grant WHERE connection_id = ? AND active = 1', [S.a.st0r]))[0][0].n), 0);
   assert.equal(Number((await pool.query("SELECT COUNT(*) n FROM connect_key WHERE connection_id = ? AND private_key_enc IS NOT NULL", [S.a.st0r]))[0][0].n), 0);
   assert.equal(Number((await pool.query('SELECT COUNT(*) n FROM customers'))[0][0].n), 4); // 3 + one added by the export test
   const { verifyAuditChain } = await import('../dist/connect/stores.js');
@@ -446,6 +456,36 @@ test('backup status (st0r-clientst0r/1): approved routes, health, alerts, ticket
   } finally {
     st0r.eventHandlers.delete(unknownType);
     st0r.inboundEvents.splice(st0r.inboundEvents.indexOf(unknownType), 1);
+  }
+
+  // Deterministically remove the grant just before the receiving transaction locks the connection.
+  // Even a registered handler must not be invoked and no receipt may be written.
+  const snapshot = await conn();
+  const originalRequire = st0r.requireConnection;
+  const originalHandler = st0r.eventHandlers.get('clientst0r.ticket.status');
+  let staleCalls = 0;
+  const staleId = randomUUID();
+  st0r.eventHandlers.set('clientst0r.ticket.status', async () => { staleCalls++; return 'accepted'; });
+  st0r.requireConnection = async function (id, q, lock) {
+    if (id === snapshot.id && lock) {
+      st0r.requireConnection = originalRequire;
+      await life.setGrants(st0r, snapshot, 1, []);
+    }
+    return originalRequire.call(this, id, q, lock);
+  };
+  try {
+    const r = await hub1.ok('send_event', { connection_id: S.c.hub, type: 'clientst0r.ticket.status', tenant: 'clientst0r-1', event_id: staleId, data: {} });
+    assert.equal(r.status, 403);
+    assert.equal(r.body.error.code, 'tenant_not_granted');
+    assert.equal(staleCalls, 0);
+    assert.equal(await count('SELECT COUNT(*) n FROM connect_inbound_event WHERE connection_id = ? AND event_id = ?', [snapshot.id, staleId]), 0);
+  } finally {
+    st0r.requireConnection = originalRequire;
+    st0r.eventHandlers.set('clientst0r.ticket.status', originalHandler);
+    await life.setGrants(st0r, await conn(), 1, [
+      { remote_tenant: 'clientst0r-1', customer_id: 3, scopes: ['events:publish'] },
+      { remote_tenant: 'private', customer_id: 1, scopes: [] },
+    ]);
   }
 
   // The hub's ticket closes; the backup is still failing, and stays failing.
