@@ -203,17 +203,41 @@ async function issueToken(host: ConnectHost, conn: Connection, form: URLSearchPa
     ring = await host.remoteKeys(host.q(), conn.id);
   }
   const replay = new RecordingReplay();
-  const { kid: used } = verifyClientAssertion(assertion, ring, { clientId: conn.id, tokenEndpoint: endpoint, replay, now: host.now() });
-  const { jkt } = verifyDpopProof(req.headers.dpop ?? '', { method: 'POST', url: endpoint, replay, now: host.now(), allowedJkts: [used] });
+  const { kid: used, claims: assertionClaims } = verifyClientAssertion(assertion, ring, { clientId: conn.id, tokenEndpoint: endpoint, replay, now: host.now() });
+  const { jkt, claims: proofClaims } = verifyDpopProof(req.headers.dpop ?? '', { method: 'POST', url: endpoint, replay, now: host.now(), allowedJkts: [used] });
   await replay.commit(host.q(), host.now());
   await host.limits.check('token.connection', conn.id);
   const requested = (form.get('scope') ?? '').split(' ').filter(Boolean);
-  const scopes = requested.length ? requested : conn.inboundScopes;
-  const bad = scopes.find((s) => !conn.inboundScopes.includes(s));
-  if (bad) throw new ConnectError('invalid_scope', `scope ${bad} is not granted`, 400);
-  const keys = await loadKeys(host.q(), host.secrets, conn.id);
-  const { token: at } = issueAccessToken(activeKey(keys), { issuer: host.installationId, clientId: conn.id, scopes, jkt, now: host.now() });
-  return { access_token: at, token_type: 'DPoP', expires_in: 300, scope: [...new Set(scopes)].sort().join(' ') };
+  return issueLiveToken(host, conn, requested, jkt, Number(assertionClaims.iat), Number(proofClaims.iat));
+}
+
+/** The assertion, proof and replay commit have already succeeded; serialize signing with suspension,
+ * revocation, grant changes and the kill switch. A proof from before a suspension cannot mint a new token.
+ */
+export async function issueLiveToken(host: ConnectHost, snapshot: Connection, requested: string[], jkt: string,
+  assertionIat: number, proofIat: number) {
+  return withTransaction(host.pool, async (q) => {
+    // Same lock order as kill switch and activation; shared so independent token requests can proceed.
+    const [installation] = await q('SELECT kill_switch FROM connect_installation WHERE id = 1 LOCK IN SHARE MODE');
+    if (!installation || Number(installation.kill_switch) !== 0) {
+      throw new ConnectError('kill_switch', 'Agit8or Connect is stopped on this installation', 503);
+    }
+    const live = await host.getConnection(snapshot.id, q, true);
+    if (!live || live.state !== 'active' || live.tokensNotBefore !== snapshot.tokensNotBefore ||
+        !Number.isSafeInteger(assertionIat) || !Number.isSafeInteger(proofIat) ||
+        Math.min(assertionIat, proofIat, host.now()) < live.tokensNotBefore) {
+      throw new ConnectError('invalid_client', 'connection inactive or assertion no longer valid', 401);
+    }
+    // A removed peer key cannot prove a fresh token even if it passed verification against the earlier ring.
+    if (!(await host.remoteKeys(q, live.id)).has(jkt)) throw new ConnectError('invalid_client', 'invalid client key', 401);
+    const allowed = snapshot.inboundScopes.filter((s) => live.inboundScopes.includes(s));
+    const scopes = requested.length ? requested : allowed;
+    const bad = scopes.find((s) => !allowed.includes(s));
+    if (bad) throw new ConnectError('invalid_scope', `scope ${bad} is not granted`, 400);
+    const keys = await loadKeys(q, host.secrets, live.id);
+    const { token: at } = issueAccessToken(activeKey(keys), { issuer: host.installationId, clientId: live.id, scopes, jkt, now: host.now() });
+    return { access_token: at, token_type: 'DPoP', expires_in: 300, scope: [...new Set(scopes)].sort().join(' ') };
+  });
 }
 
 async function publishJwks(host: ConnectHost, connectionId: string): Promise<InboundResponse> {
