@@ -78,7 +78,7 @@ export interface HostOptions {
   profiles?: ProfileCatalog;
 }
 
-export type ResourceHandler = (ctx: { host: ConnectHost; conn: Connection; scopes: string[]; tenant: string; method: string }) =>
+export type ResourceHandler = (ctx: { host: ConnectHost; q: Query; conn: Connection; scopes: string[]; tenant: string; method: string }) =>
   Promise<{ status: number; body: unknown; headers?: Record<string, string> }>;
 export type EventHandler = (ctx: { host: ConnectHost; q: Query; conn: Connection; envelope: Record<string, any> }) => Promise<string>;
 

@@ -45,8 +45,11 @@ function binding(host: ConnectHost, conn: Connection) {
 // --- export (the hub reads St0r's selection) ------------------------------------------------------
 
 /** GET /connect/v1/customer-directory: the selected, active customers, read fresh for every request. */
-export async function serveDirectory(host: ConnectHost, conn: Connection, scopes: string[]) {
-  const rows = await host.q()(`SELECT c.id, c.name FROM connect_customer_export e JOIN customers c ON c.id = e.customer_id
+export async function serveDirectory(q: Query, conn: Connection, scopes: string[]) {
+  if (conn.negotiated[DIRECTORY] !== 1 || !scopes.includes('customers:discover')) {
+    throw new ConnectError('insufficient_scope', 'customer directory unavailable', 403);
+  }
+  const rows = await q(`SELECT c.id, c.name FROM connect_customer_export e JOIN customers c ON c.id = e.customer_id
     WHERE e.connection_id = ? AND c.is_active = 1 ORDER BY c.id LIMIT ${MAX_BATCH + 1}`, [conn.id]);
   // A name edited since it was selected may no longer be a valid label: refuse rather than drop it silently.
   if (rows.some((r) => !validLabel(r.name))) throw new ConnectError('directory_unavailable', 'a selected customer name is not a valid label', 503);
@@ -330,6 +333,6 @@ export async function scheduledPreview(host: ConnectHost, conn: Connection): Pro
 
 /** The inbound resource handler for GET /connect/v1/customer-directory. */
 export function registerDirectory(host: ConnectHost) {
-  host.resources.set(`GET ${API}/${DIRECTORY}`, async ({ conn, scopes }) => ({ status: 200, body: await serveDirectory(host, conn, scopes) }));
+  host.resources.set(`GET ${API}/${DIRECTORY}`, async ({ q, conn, scopes }) => ({ status: 200, body: await serveDirectory(q, conn, scopes) }));
 }
 

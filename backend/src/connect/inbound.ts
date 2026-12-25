@@ -225,8 +225,10 @@ async function publishJwks(host: ConnectHost, connectionId: string): Promise<Inb
 
 // --- protected resources --------------------------------------------------------------------------
 
-/** Authenticates one API call: DPoP-bound token and proof, live connection, tokens_not_before, live scopes. */
-export async function authenticate(host: ConnectHost, req: InboundRequest): Promise<{ conn: Connection; scopes: string[] }> {
+type ResourceAuthentication = { conn: Connection; scopes: string[]; issuedAt: number };
+
+/** Verifies a DPoP-bound token and proof, recording replay and the initial authorization snapshot. */
+export async function authenticate(host: ConnectHost, req: InboundRequest): Promise<ResourceAuthentication> {
   await host.limits.ensureBelow('auth.failure.address', req.source);
   try {
     let clientId = '';
@@ -239,33 +241,52 @@ export async function authenticate(host: ConnectHost, req: InboundRequest): Prom
       issuer: host.installationId, tokenKeysFor: (id) => (conn && id === conn.id ? ring : new Map()), replay, now: host.now(),
     });
     if (!conn || conn.state !== 'active') throw new ConnectError('invalid_token', 'connection inactive', 401);
-    if (Number(claims.iat) < conn.tokensNotBefore) throw new ConnectError('invalid_token', 'token issued before the connection was re-keyed', 401);
+    const issuedAt = Number(claims.iat);
+    if (!Number.isFinite(issuedAt) || issuedAt < conn.tokensNotBefore) throw new ConnectError('invalid_token', 'token issued before the connection was re-keyed', 401);
     await replay.commit(host.q(), host.now());
     await host.limits.check('api.connection', conn.id);
     const scopes = String(claims.scope ?? '').split(' ').filter((s) => conn.inboundScopes.includes(s)).sort();
-    return { conn, scopes };
+    return { conn, scopes, issuedAt };
   } catch (e) {
     if (e instanceof ConnectError && e.status === 401) await host.limits.hit('auth.failure.address', req.source).catch(() => undefined);
     throw e;
   }
 }
 
+/** Serialize the resource read with connection authorization and export-selection changes.
+ * The proof is authenticated and its replay record committed before acquiring this lock.
+ * A change while proof verification was in progress must not reveal a resource using stale grants.
+ */
+export async function withLiveResource<T>(host: ConnectHost, auth: ResourceAuthentication,
+  read: (q: Query, conn: Connection, scopes: string[]) => Promise<T>): Promise<T> {
+  return withTransaction(host.pool, async (q) => {
+    const live = await host.getConnection(auth.conn.id, q, true);
+    if (!live || live.state !== 'active' || !Number.isFinite(auth.issuedAt) || auth.issuedAt < live.tokensNotBefore) {
+      throw new ConnectError('invalid_token', 'connection inactive or token no longer valid', 401);
+    }
+    // Never expand the token's scope: even a newly granted scope needs a new token.
+    return read(q, live, auth.scopes.filter((s) => live.inboundScopes.includes(s)));
+  });
+}
+
 async function protectedResource(host: ConnectHost, req: InboundRequest, handler: ResourceHandler | undefined): Promise<InboundResponse> {
-  const { conn, scopes } = await authenticate(host, req);
+  const auth = await authenticate(host, req);
   const tenant = req.headers['agit8or-tenant'] ?? '';
-  if (req.path === `${API}/capabilities`) {
-    if (!scopes.includes('connection:read')) throw new ConnectError('insufficient_scope', 'connection:read is required', 403);
-    const grants = await host.q()('SELECT remote_tenant, scopes FROM connect_tenant_grant WHERE connection_id = ? AND active = 1 ORDER BY remote_tenant', [conn.id]);
-    return json(200, { connection_id: conn.id, scopes, events: host.inboundEvents, tenants: grants.map((g) => ({ tenant: g.remote_tenant, scopes: JSON.parse(g.scopes) })) });
-  }
-  if (req.path === `${API}/test`) {
-    const out: Record<string, unknown> = { ok: true, connection_id: conn.id, scopes, protocol: 'agit8or-connect/1', time: host.now() };
-    if (tenant) out.tenant = (await resolveGrant(host.q(), conn.id, tenant)) ? 'granted' : 'tenant_not_granted';
-    return json(200, out);
-  }
-  if (!handler) throw new ConnectError('not_found', 'not found', 404);
-  const out = await handler({ host, conn, scopes, tenant, method: req.method });
-  return json(out.status, out.body, out.headers);
+  return withLiveResource(host, auth, async (q, conn, scopes) => {
+    if (req.path === `${API}/capabilities`) {
+      if (!scopes.includes('connection:read')) throw new ConnectError('insufficient_scope', 'connection:read is required', 403);
+      const grants = await q('SELECT remote_tenant, scopes FROM connect_tenant_grant WHERE connection_id = ? AND active = 1 ORDER BY remote_tenant', [conn.id]);
+      return json(200, { connection_id: conn.id, scopes, events: host.inboundEvents, tenants: grants.map((g) => ({ tenant: g.remote_tenant, scopes: JSON.parse(g.scopes) })) });
+    }
+    if (req.path === `${API}/test`) {
+      const out: Record<string, unknown> = { ok: true, connection_id: conn.id, scopes, protocol: 'agit8or-connect/1', time: host.now() };
+      if (tenant) out.tenant = (await resolveGrant(q, conn.id, tenant)) ? 'granted' : 'tenant_not_granted';
+      return json(200, out);
+    }
+    if (!handler) throw new ConnectError('not_found', 'not found', 404);
+    const out = await handler({ host, q, conn, scopes, tenant, method: req.method });
+    return json(out.status, out.body, out.headers);
+  });
 }
 
 /** The live grant for (connection, the caller's tenant id), or null. Never resolves our own ids as-is. */

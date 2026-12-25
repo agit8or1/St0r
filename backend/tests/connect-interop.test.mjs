@@ -165,6 +165,30 @@ test('customer directory export: the hub sees only what an administrator selecte
   const refused = await hub1.op('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/customer-directory` });
   assert.ok(!refused.ok || refused.result.status === 403, JSON.stringify(refused));
   await pool.query('UPDATE connect_connection SET inbound_scopes = ? WHERE id = ?', [JSON.stringify(scopes), S.a.st0r]);
+  // Deterministically remove the grant after DPoP verification, just before the
+  // resource transaction. The pre-auth snapshot still includes customers:discover.
+  const originalCheck = st0r.limits.check.bind(st0r.limits);
+  let changed = false;
+  st0r.limits.check = async (...args) => {
+    const result = await originalCheck(...args);
+    if (!changed && args[0] === 'api.connection' && args[1] === S.a.st0r) {
+      await pool.query('UPDATE connect_connection SET inbound_scopes = ? WHERE id = ?', [JSON.stringify(scopes.filter((x) => x !== 'customers:discover')), S.a.st0r]);
+      changed = true;
+    }
+    return result;
+  };
+  try {
+    const raced = await hub1.op('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/customer-directory` });
+    assert.equal(changed, true, 'the grant was removed during authentication');
+    assert.equal(raced.ok, true, JSON.stringify(raced));
+    assert.equal(raced.result.status, 403);
+    assert.equal(raced.result.body.error.code, 'insufficient_scope');
+    assert.equal(raced.result.body.customers, undefined);
+  } finally {
+    st0r.limits.check = originalCheck;
+    await pool.query('UPDATE connect_connection SET inbound_scopes = ? WHERE id = ?', [JSON.stringify(scopes), S.a.st0r]);
+  }
+  assert.equal((await read()).status, 200);
   const audit = (await pool.query('SELECT record FROM connect_audit'))[0].map((x) => x.record).join('\n');
   assert.doesNotMatch(audit, /Acme Dental|Birch Legal/);
 });
