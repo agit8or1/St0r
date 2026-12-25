@@ -436,6 +436,50 @@ test('customer directory import: preview, create, link, rename, conflicts, stale
   assert.equal(db.sql('SELECT COUNT(*) FROM customers WHERE id = 50').trim(), '1');
 });
 
+test('collection reads live grants and incident episodes in the same second have distinct IDs', { skip }, async () => {
+  const st = await import('../dist/connect/status.js');
+  const life = await import('../dist/connect/lifecycle.js');
+  const conn = await st0r.requireConnection(S.c.st0r);
+  const grants = [{ remote_tenant: 'clientst0r-1', customer_id: 3, scopes: ['events:publish'] }];
+  const asset = 'st0r:1:700';
+  const clock = st0r.now;
+  const fixed = st0r.now();
+  const client = { id: 700, name: 'pc-isolation-test', file_ok: false, image_backups_disabled: true, lastbackup: fixed * 1000 };
+  const rules = [{ type: 'backup_failure', enabled: true, threshold: null }];
+  const source = { clients: async () => [client], rules: async () => rules };
+  try {
+    st0r.now = () => fixed;
+    await life.setGrants(st0r, conn, 1, grants);
+    await st.setRoutes(st0r, conn.id, 1, { out: ['alert.raised', 'alert.updated', 'alert.resolved', 'st0r.backup.health'] });
+    await pool.query('INSERT INTO customer_clients (customer_id, server_id, client_name, client_id) VALUES (?, ?, ?, ?)', [3, 1, client.name, '700']);
+    const stale = await st.collect(st0r, { ...source, clients: async () => {
+      await life.setGrants(st0r, conn, 1, []);
+      return [client];
+    } });
+    assert.equal(stale.queued, 0, 'a grant removed during the external read is not used');
+    await life.setGrants(st0r, conn, 1, grants);
+    await st.collect(st0r, source);
+    client.file_ok = true;
+    await st.collect(st0r, source);
+    client.file_ok = false;
+    await st.collect(st0r, source);
+    const [rows] = await pool.query('SELECT incident_id, state, opened_at, customer_id FROM connect_incident WHERE connection_id = ? AND asset_id = ?', [conn.id, asset]);
+    assert.equal(rows.length, 2);
+    assert.equal(new Set(rows.map((r) => r.incident_id)).size, 2);
+    assert.deepEqual(rows.map((r) => r.state).sort(), ['open', 'resolved']);
+    assert.ok(rows.every((r) => Number(r.opened_at) === fixed && Number(r.customer_id) === 3));
+  } finally {
+    st0r.now = clock;
+    // Isolate the fixture from the following full status/outbox test; no event was delivered.
+    await pool.query('DELETE FROM connect_outbox WHERE connection_id = ?', [conn.id]);
+    await pool.query('DELETE FROM connect_incident WHERE connection_id = ? AND asset_id = ?', [conn.id, asset]);
+    await pool.query('DELETE FROM connect_asset WHERE connection_id = ? AND asset_id = ?', [conn.id, asset]);
+    await pool.query('DELETE FROM customer_clients WHERE server_id = ? AND client_name = ?', [1, client.name]);
+    await st.setRoutes(st0r, conn.id, 1, {});
+    await life.setGrants(st0r, conn, 1, []);
+  }
+});
+
 test('backup status (st0r-clientst0r/1): approved routes, health, alerts, ticket status, outbox, dead letters', { skip }, async () => {
   const st = await import('../dist/connect/status.js');
   const life = await import('../dist/connect/lifecycle.js');

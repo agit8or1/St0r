@@ -154,22 +154,29 @@ export async function collect(host: ConnectHost, source: StatusSource, o: { reco
   }
   const nowMs = host.now() * 1000;
   const byName = new Map(clients.map((c) => [c.name, c]));
-  const mapped = await host.q()(`SELECT cc.customer_id, cc.client_name, cc.client_id FROM customer_clients cc
-    JOIN customers c ON c.id = cc.customer_id AND c.is_active = 1 WHERE cc.server_id = ?`, [LOCAL_SERVER_ID]);
   for (const c of conns) {
-    const r = await withTransaction(host.pool, (q) => collectConnection(host, q, c.id, mapped, byName, rules, nowMs, !!o.reconcile));
+    const r = await withTransaction(host.pool, (q) => collectConnection(host, q, c.id, byName, rules, nowMs, !!o.reconcile));
     if (r) { result.connections++; result.assets += r.assets; result.queued += r.queued; }
   }
   return result;
 }
 
-async function collectConnection(host: ConnectHost, q: Query, connId: string, mapped: Record<string, any>[], byName: Map<string, ClientSnapshot>,
+async function collectConnection(host: ConnectHost, q: Query, connId: string, byName: Map<string, ClientSnapshot>,
   rules: AlertRule[], nowMs: number, reconcile: boolean): Promise<{ assets: number; queued: number } | null> {
-  const conn = await host.requireConnection(connId, q, true);
-  if (!usable(conn)) return null;
+  // The UrBackup snapshot is read before the transaction, but local authorization is not: serialize
+  // against kill-switch, grant and customer mapping edits before queuing anything.
+  const [installation] = await q('SELECT kill_switch FROM connect_installation WHERE id = 1 LOCK IN SHARE MODE');
+  if (!installation || Number(installation.kill_switch) !== 0) return null;
+  const conn = await host.getConnection(connId, q, true);
+  if (!conn || !usable(conn)) return null;
   const routes = await approvedRoutes(q, conn.id, 'out');
   if (!routes.size) return null;
   const grants = new Set((await q('SELECT customer_id FROM connect_tenant_grant WHERE connection_id = ? AND active = 1', [conn.id])).map((g) => Number(g.customer_id)));
+  if (!grants.size) return null;
+  const mapped = await q(`SELECT cc.customer_id, cc.client_name, cc.client_id FROM customer_clients cc
+    JOIN customers c ON c.id = cc.customer_id AND c.is_active = 1
+    JOIN connect_tenant_grant g ON g.connection_id = ? AND g.customer_id = cc.customer_id AND g.active = 1
+    WHERE cc.server_id = ? LOCK IN SHARE MODE`, [conn.id, LOCAL_SERVER_ID]);
   let assets = 0;
   let queued = 0;
   for (const m of mapped) {
@@ -233,7 +240,9 @@ async function incidents(host: ConnectHost, q: Query, conn: Connection, routes: 
   }
   for (const [condition, severity] of active) {
     if (open.some((i) => i.condition === condition)) continue;
-    const inc = { incident_id: `${asset}:${condition}:${now}`, asset_id: asset, condition, severity, state: 'open', revision: 1, updated_at: now };
+    // The primary key is installation-wide. A timestamp plus asset/condition collides across
+    // connections and during two episodes in the same second; persist a unique opaque episode id.
+    const inc = { incident_id: randomUUID(), asset_id: asset, condition, severity, state: 'open', revision: 1, updated_at: now };
     await q(`INSERT INTO connect_incident (incident_id, connection_id, asset_id, customer_id, \`condition\`, severity, state, revision, opened_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, 'open', 1, ?, ?)`, [inc.incident_id, conn.id, asset, customerId, condition, severity, now, now]);
     await send(inc);
