@@ -10,10 +10,11 @@ import {
 import { AsyncRateLimiter } from '../vendor/agit8or-connect/typescript/src/stores.ts';
 import type { GuardedTransportOptions } from '../vendor/agit8or-connect/typescript/src/transport.ts';
 import type { Catalog as ProfileCatalog } from '../vendor/agit8or-connect/typescript/src/catalog.ts';
-import { normalizeAddress, parseProxyEntry } from '../utils/transport.js';
+import { normalizeAddress } from '../utils/transport.js';
 import { parseJson, queryOn, seconds, type Query } from './db.js';
 import { auditOn, MariaDestinationStore, MariaRateLimitStore } from './stores.js';
 import type { ConnectSecrets } from './keys.js';
+import { parseConnectSource } from './config.js';
 
 export const API = '/connect/v1';
 export const WELL_KNOWN = '/.well-known/agit8or-connect';
@@ -65,7 +66,7 @@ export interface HostOptions {
   displayName?: string;
   /** host.json allowed_peers: the application types this installation may pair with. */
   allowedPeers: string[];
-  /** Addresses or CIDR blocks peers may call from (config.allowedSources); empty or absent: any. */
+  /** Addresses or CIDR blocks peers may call from (config.allowedSources); empty or absent: none. */
   allowedSources?: string[];
   /** Extensions this installation implements and advertises (a subset of host.json candidate_extensions). */
   extensions?: Extensions;
@@ -88,7 +89,7 @@ export class ConnectHost {
   appVersion: string;
   displayName: string;
   allowedPeers: string[];
-  allowedSources: BlockList | null;
+  allowedSources: BlockList;
   extensions: Extensions;
   inboundEvents: string[];
   profiles: ProfileCatalog | null;
@@ -229,20 +230,18 @@ export function requireReauth(reauthAt: number | null, now: number): void {
   }
 }
 
-function sourceList(entries: string[]): BlockList | null {
-  if (!entries.length) return null;
+function sourceList(entries: string[]): BlockList {
   const list = new BlockList();
   for (const e of entries) {
-    const p = parseProxyEntry(e);
-    if (!p) throw new Error(`not an address or CIDR block: ${e}`);
+    const p = parseConnectSource(e);
+    if (!p) throw new Error(`invalid or overly broad Connect source address/CIDR: ${e}`);
     list.addSubnet(p.address, p.prefix, p.family);
   }
   return list;
 }
 
-/** Whether a peer may call from this address (always, without an allowlist). */
+/** Whether a peer may call from this explicitly allowed address. */
 export function sourceAllowed(host: ConnectHost, source: string): boolean {
-  if (!host.allowedSources) return true;
   const a = normalizeAddress(source);
   const v = isIP(a);
   return v !== 0 && host.allowedSources.check(a, v === 4 ? 'ipv4' : 'ipv6');

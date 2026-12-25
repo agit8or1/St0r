@@ -84,8 +84,8 @@ test('Connect is off unless requested, and refused without a public HTTPS addres
   assert.equal(connectConfig({ AGIT8OR_CONNECT_ENABLED: 'false' }, 'https://stor.example.test', okKit).requested, false);
 
   const on = connectConfig({ AGIT8OR_CONNECT_ENABLED: 'true' }, 'https://stor.example.test', okKit);
-  assert.equal(on.enabled, true);
-  assert.deepEqual(on.problems, []);
+  assert.equal(on.enabled, false);
+  assert.match(on.problems.join(), /AGIT8OR_CONNECT_ALLOWED_SOURCES/);
 
   const noUrl = connectConfig({ AGIT8OR_CONNECT_ENABLED: 'true' }, null, okKit);
   assert.equal(noUrl.enabled, false);
@@ -100,9 +100,49 @@ test('Connect is off unless requested, and refused without a public HTTPS addres
   const allow = connectConfig({ AGIT8OR_CONNECT_ENABLED: 'true', AGIT8OR_CONNECT_ALLOWED_SOURCES: ' 198.51.100.0/24, 2001:db8::1 ' }, 'https://stor.example.test', okKit);
   assert.deepEqual(allow.allowedSources, ['198.51.100.0/24', '2001:db8::1']);
   assert.equal(allow.enabled, true);
+  for (const broad of ['0.0.0.0/0', '10.0.0.0/8', '::/0', '2001:db8::/24', '::ffff:192.0.2.0/120', '::/32', 'fe80::1%eth0']) {
+    const denied = connectConfig({ AGIT8OR_CONNECT_ENABLED: 'true', AGIT8OR_CONNECT_ALLOWED_SOURCES: broad }, 'https://stor.example.test', okKit);
+    assert.equal(denied.enabled, false, broad);
+    assert.deepEqual(denied.allowedSources, [], broad);
+  }
   const badAllow = connectConfig({ AGIT8OR_CONNECT_ENABLED: 'true', AGIT8OR_CONNECT_ALLOWED_SOURCES: '198.51.100.0/24,hub.example.test,10.0.0.0/33' }, 'https://stor.example.test', okKit);
   assert.equal(badAllow.enabled, false);
   assert.match(badAllow.problems.join(), /hub\.example\.test, 10\.0\.0\.0\/33/);
+});
+
+test('installation egress allowlist denies every peer-facing route before protocol authentication', async () => {
+  const { ConnectHost } = await import('../dist/connect/host.js');
+  const { handleInbound } = await import('../dist/connect/inbound.js');
+  const { connectSecrets } = await import('../dist/connect/keys.js');
+  const options = { pool: {}, publicUrl: 'https://st0r.example.test', secrets: connectSecrets('cd'.repeat(32)), appVersion: 't', allowedPeers: ['clientst0r'] };
+  const denied = new ConnectHost(options);
+  const allowed = new ConnectHost({ ...options, allowedSources: ['198.51.100.0/24', '2001:db8::/32'] });
+  const endpoints = [
+    ['GET', '/.well-known/agit8or-connect'], ['GET', '/connect/v1/health'],
+    ['POST', '/connect/v1/pairing/requests'], ['POST', '/connect/v1/token'],
+    ['GET', '/connect/v1/connections/00000000-0000-0000-0000-000000000001/jwks'],
+    ['POST', '/connect/v1/events'], ['GET', '/connect/v1/capabilities'], ['GET', '/connect/v1/test'],
+    ['GET', '/connect/v1/customer-directory'],
+  ];
+  const request = (host, method, path, source) => handleInbound(host, { method, path, url: host.url(path), headers: {}, body: Buffer.alloc(0), source });
+  for (const [method, path] of endpoints) {
+    for (const source of ['198.51.100.4', '2001:db8::1', '']) {
+      const out = await request(denied, method, path, source);
+      assert.equal(out.status, 403, path);
+      assert.equal(out.body.error.code, 'source_not_authorised');
+    }
+    for (const source of ['203.0.113.9', '127.0.0.1', '2001:db9::1', '']) {
+      const out = await request(allowed, method, path, source);
+      assert.equal(out.status, 403, path);
+      assert.equal(out.body.error.code, 'source_not_authorised');
+    }
+  }
+  for (const source of ['198.51.100.4', '::ffff:198.51.100.4', '2001:db8::1']) {
+    for (const path of ['/.well-known/agit8or-connect', '/connect/v1/health']) {
+      assert.equal((await request(allowed, 'GET', path, source)).status, 200, source);
+    }
+  }
+  assert.throws(() => new ConnectHost({ ...options, allowedSources: ['0.0.0.0/0'] }), /overly broad/);
 });
 
 test('peer-facing paths answer 404 while Connect is off; the status API is for administrators only', async () => {
@@ -114,7 +154,8 @@ test('peer-facing paths answer 404 while Connect is off; the status API is for a
     authenticate: (req, _res, next) => { req.user = JSON.parse(req.headers['x-test-user']); next(); },
   } });
   const { connectAdmin, connectInbound } = await import('../dist/connect/routes.js');
-  const rt = { config: connectConfig({}, null), host: () => null };
+  let peerHost = null;
+  const rt = { config: connectConfig({}, null), host: () => peerHost };
   const app = express();
   app.use('/.well-known/agit8or-connect', connectInbound(rt));
   app.use('/connect/v1', connectInbound(rt));
@@ -141,6 +182,22 @@ test('peer-facing paths answer 404 while Connect is off; the status API is for a
     const off = await fetch(base + '/api/connect/connections', { headers: { 'x-test-user': JSON.stringify({ userId: 1, username: 'admin', isAdmin: true }) } });
     assert.equal(off.status, 409);
     assert.equal((await off.json()).error, 'connect_disabled');
+
+    // A directly connected peer cannot spoof an allowed egress with a forwarding header.
+    // Even an oversized request from that peer is refused by the source gate before express.raw.
+    const { ConnectHost } = await import('../dist/connect/host.js');
+    const { connectSecrets } = await import('../dist/connect/keys.js');
+    peerHost = new ConnectHost({
+      pool: {}, publicUrl: 'https://st0r.example.test', secrets: connectSecrets('cd'.repeat(32)),
+      appVersion: 't', allowedPeers: ['clientst0r'], allowedSources: ['198.51.100.4/32'],
+    });
+    rt.config.enabled = true;
+    const spoofed = await fetch(base + '/.well-known/agit8or-connect', { headers: { 'X-Forwarded-For': '198.51.100.4' } });
+    assert.equal(spoofed.status, 403);
+    assert.equal((await spoofed.json()).error.code, 'source_not_authorised');
+    const large = await fetch(base + '/connect/v1/token', { method: 'POST', body: 'x'.repeat(1024 * 1024 + 1) });
+    assert.equal(large.status, 403);
+    assert.equal((await large.json()).error.code, 'source_not_authorised');
   } finally {
     server.close();
   }

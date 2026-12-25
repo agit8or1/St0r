@@ -9,8 +9,8 @@ import { authenticate, requireAdmin, type AuthRequest } from '../middleware/auth
 import { ConnectError } from '../vendor/agit8or-connect/typescript/src/index.ts';
 import type { ConnectConfig } from './config.js';
 import { CATALOG_SHA256, CATALOG_VERSION, KIT_SDK_VERSION, KIT_SOURCE_COMMIT } from './kit.js';
-import { errorText, requireReauth, type ConnectHost } from './host.js';
-import { handleInbound } from './inbound.js';
+import { errorText, requireReauth, sourceAllowed, type ConnectHost } from './host.js';
+import { deniedSource, handleInbound } from './inbound.js';
 import * as life from './lifecycle.js';
 import * as dir from './directory.js';
 import * as status from './status.js';
@@ -29,6 +29,17 @@ const notFound = (res: Response) => res.status(404).set('Cache-Control', 'no-sto
 
 export function connectInbound(rt: ConnectRuntime): Router {
   const router = Router();
+  // Refuse disabled installations and unauthorised sources before allocating a request body.
+  router.use((req: Request, res: Response, next) => {
+    const host = rt.config.enabled ? rt.host() : null;
+    if (!host) { notFound(res); return; }
+    if (!sourceAllowed(host, req.ip ?? '')) {
+      const out = deniedSource();
+      res.status(out.status).set(out.headers).json(out.body);
+      return;
+    }
+    next();
+  });
   router.use(express.raw({ type: () => true, limit: '1mb' }));
   router.use(async (req: Request, res: Response) => {
     const host = rt.config.enabled ? rt.host() : null;
