@@ -210,6 +210,49 @@ test('admin state changes recheck the locked connection and activation rechecks 
   assert.equal(queries.length, 4);
 });
 
+test('a protected resource uses locked live authorization, never a stale token snapshot', async () => {
+  const { withLiveResource } = await import('../dist/connect/inbound.js');
+  const { serveDirectory } = await import('../dist/connect/directory.js');
+  const snapshot = { id: 'one', state: 'active', tokensNotBefore: 10, inboundScopes: ['connection:read', 'customers:discover'], negotiated: { 'customer-directory': 1 } };
+  const auth = { conn: snapshot, scopes: [...snapshot.inboundScopes], issuedAt: 20 };
+  let live = { ...snapshot };
+  let reads = 0, commits = 0, rollbacks = 0, releases = 0, queries = 0;
+  const db = {
+    beginTransaction: async () => {},
+    query: async () => { queries++; return [[{ id: 1, name: 'Test customer' }]]; },
+    commit: async () => { commits++; },
+    rollback: async () => { rollbacks++; },
+    release: () => { releases++; },
+  };
+  const host = {
+    pool: { getConnection: async () => db },
+    getConnection: async (id, q, lock) => {
+      assert.equal(id, snapshot.id);
+      assert.equal(typeof q, 'function');
+      assert.equal(lock, true);
+      return live;
+    },
+  };
+  const read = (q, conn, scopes) => { reads++; return serveDirectory(q, conn, scopes); };
+  for (const stale of [null, { ...snapshot, state: 'suspended' }, { ...snapshot, state: 'revoked' }, { ...snapshot, tokensNotBefore: 21 }]) {
+    live = stale;
+    await assert.rejects(withLiveResource(host, auth, read), { code: 'invalid_token' });
+  }
+  assert.equal(reads, 0);
+  live = { ...snapshot, inboundScopes: ['connection:read', 'events:publish'] };
+  await assert.rejects(withLiveResource(host, auth, read), { code: 'insufficient_scope' });
+  assert.equal(queries, 0, 'removed scope refuses before reading any customer');
+  live = { ...snapshot, inboundScopes: [...snapshot.inboundScopes, 'events:publish'] };
+  assert.deepEqual(await withLiveResource(host, auth, async (q, conn, scopes) => {
+    assert.deepEqual(scopes, auth.scopes, 'a new grant cannot expand an already issued token');
+    return read(q, conn, scopes);
+  }), { customers: [{ id: 'st0r-customer-1', label: 'Test customer' }] });
+  assert.equal(queries, 1);
+  assert.equal(commits, 1);
+  assert.equal(rollbacks, 5);
+  assert.equal(releases, 6);
+});
+
 test('peer-facing paths answer 404 while Connect is off; the status API is for administrators only', async () => {
   process.env.JWT_SECRET ||= 'connect-kit-test-secret-0123456789abcdef';
   mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } });
