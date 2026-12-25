@@ -430,6 +430,24 @@ test('backup status (st0r-clientst0r/1): approved routes, health, alerts, ticket
   assert.equal(r.queued, 0);
   assert.equal(await count("SELECT COUNT(*) n FROM connect_incident WHERE asset_id = 'st0r:1:7'"), 1);
 
+  // Even a registered and advertised type must be explicitly implemented in the protocol dispatch.
+  const unknownType = 'clientst0r.unimplemented';
+  let unexpectedCalls = 0;
+  st0r.eventHandlers.set(unknownType, async () => { unexpectedCalls++; return 'accepted'; });
+  st0r.inboundEvents.push(unknownType);
+  try {
+    const unknownId = randomUUID();
+    const r = await hub1.ok('send_event', { connection_id: S.c.hub, type: unknownType, tenant: 'clientst0r-1', event_id: unknownId });
+    assert.equal(r.status, 403);
+    assert.equal(r.body.error.code, 'event_type_not_allowed');
+    assert.equal(unexpectedCalls, 0);
+    const [[seen]] = await pool.query('SELECT COUNT(*) n FROM connect_inbound_event WHERE connection_id = ? AND event_id = ?', [S.c.st0r, unknownId]);
+    assert.equal(Number(seen.n), 0);
+  } finally {
+    st0r.eventHandlers.delete(unknownType);
+    st0r.inboundEvents.splice(st0r.inboundEvents.indexOf(unknownType), 1);
+  }
+
   // The hub's ticket closes; the backup is still failing, and stays failing.
   const ticket = (rev, state, id = incidentId) => hub1.ok('send_event', { connection_id: S.c.hub, type: 'clientst0r.ticket.status', tenant: 'clientst0r-1',
     data: { schema: 'msp.ticket/1', revision: rev, observed_at: st0r.now(), incident_id: id, ticket_id: 'T-100', state } });

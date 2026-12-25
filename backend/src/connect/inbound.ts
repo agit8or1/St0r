@@ -8,7 +8,7 @@ import {
   verifyPairingPoll, verifyPairingRequest, buildPairingAck, publicJwk, thumbprint,
   authenticateResourceRequest,
 } from '../vendor/agit8or-connect/typescript/src/index.ts';
-import { API, WELL_KNOWN, errorText, sourceAllowed, type Connection, type ConnectHost } from './host.js';
+import { API, WELL_KNOWN, errorText, sourceAllowed, type Connection, type ConnectHost, type ResourceHandler } from './host.js';
 import { activeKey, createKey, loadKeys, publishedKeys, verifyingKeys } from './keys.js';
 import { RecordingReplay, appendAudit } from './stores.js';
 import { withTransaction, type Query } from './db.js';
@@ -69,8 +69,10 @@ async function route(host: ConnectHost, req: InboundRequest): Promise<InboundRes
   const jwks = /^\/connect\/v1\/connections\/([0-9a-f-]{36})\/jwks$/.exec(path);
   if (method === 'GET' && jwks) return publishJwks(host, jwks[1]);
   if (method === 'POST' && path === `${API}/events`) return receiveEvent(host, req);
-  const resource = host.resources.get(`${method} ${path}`);
-  if (resource || path === `${API}/capabilities` || path === `${API}/test`) return protectedResource(host, req);
+  // Match the implemented protocol route explicitly; never choose a callback by a peer-supplied key.
+  const resource = method === 'GET' && path === `${API}/customer-directory`
+    ? host.resources.get('GET /connect/v1/customer-directory') : undefined;
+  if (resource || path === `${API}/capabilities` || path === `${API}/test`) return protectedResource(host, req, resource);
   return json(404, { error: { code: 'not_found', message: 'not found', correlation_id: randomUUID() } });
 }
 
@@ -248,7 +250,7 @@ export async function authenticate(host: ConnectHost, req: InboundRequest): Prom
   }
 }
 
-async function protectedResource(host: ConnectHost, req: InboundRequest): Promise<InboundResponse> {
+async function protectedResource(host: ConnectHost, req: InboundRequest, handler: ResourceHandler | undefined): Promise<InboundResponse> {
   const { conn, scopes } = await authenticate(host, req);
   const tenant = req.headers['agit8or-tenant'] ?? '';
   if (req.path === `${API}/capabilities`) {
@@ -261,7 +263,6 @@ async function protectedResource(host: ConnectHost, req: InboundRequest): Promis
     if (tenant) out.tenant = (await resolveGrant(host.q(), conn.id, tenant)) ? 'granted' : 'tenant_not_granted';
     return json(200, out);
   }
-  const handler = host.resources.get(`${req.method} ${req.path}`);
   if (!handler) throw new ConnectError('not_found', 'not found', 404);
   const out = await handler({ host, conn, scopes, tenant, method: req.method });
   return json(out.status, out.body, out.headers);
@@ -312,9 +313,12 @@ async function receiveEvent(host: ConnectHost, req: InboundRequest): Promise<Inb
 async function acceptEvent(host: ConnectHost, conn: Connection, eventId: string, body: Buffer): Promise<InboundResponse> {
   const env = validateEnvelope(parseBody(body), eventId, conn.remoteInstallation, host.installationId);
   const connectionEvent = isConnectionEvent(env);
+  // This is the sole application event implemented by St0r. New types need explicit dispatch as well as
+  // registration, advertised capability, connection scope, tenant grant and the handler's own route approval.
+  const handler = env.type === 'clientst0r.ticket.status' ? host.eventHandlers.get('clientst0r.ticket.status') : undefined;
   // Authorise before recording the id, so a refused event does not consume it.
   if (!connectionEvent) {
-    if (!host.inboundEvents.includes(env.type) || !host.eventHandlers.has(env.type)) throw new ConnectError('event_type_not_allowed', `event type ${env.type} is not allowed`, 403);
+    if (!host.inboundEvents.includes(env.type) || !handler) throw new ConnectError('event_type_not_allowed', `event type ${env.type} is not allowed`, 403);
     if (!conn.inboundScopes.includes('events:publish')) throw new ConnectError('insufficient_scope', 'events:publish is required', 403);
     const grant = await resolveGrant(host.q(), conn.id, env.tenant);
     if (!grant) throw new ConnectError('tenant_not_granted', 'tenant not granted', 403);
@@ -328,7 +332,7 @@ async function acceptEvent(host: ConnectHost, conn: Connection, eventId: string,
     let outcome = 'accepted';
     if (env.loop) outcome = 'ignored_loop';
     else if (connectionEvent && env.type === 'connect.connection.revoked') outcome = await peerRevoked(host, q, conn);
-    else if (!connectionEvent) outcome = await (host.eventHandlers.get(env.type) as NonNullable<ReturnType<typeof host.eventHandlers.get>>)({ host, q, conn: locked, envelope: env });
+    else if (!connectionEvent && handler) outcome = await handler({ host, q, conn: locked, envelope: env });
     await q('INSERT INTO connect_inbound_event (connection_id, event_id, event_type, tenant, outcome, received_at) VALUES (?, ?, ?, ?, ?, ?)',
       [conn.id, eventId, env.type, String(env.tenant ?? '').slice(0, 128), outcome.slice(0, 16), host.now()]);
     await host.updateConnection(q, conn.id, { last_success_at: host.now() });

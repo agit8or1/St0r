@@ -145,6 +145,25 @@ test('installation egress allowlist denies every peer-facing route before protoc
   assert.throws(() => new ConnectHost({ ...options, allowedSources: ['0.0.0.0/0'] }), /overly broad/);
 });
 
+test('only implemented protocol resource routes can select a registered handler', async () => {
+  const { ConnectHost } = await import('../dist/connect/host.js');
+  const { handleInbound } = await import('../dist/connect/inbound.js');
+  const { connectSecrets } = await import('../dist/connect/keys.js');
+  const host = new ConnectHost({ pool: {}, publicUrl: 'https://st0r.example.test',
+    secrets: connectSecrets('cd'.repeat(32)), appVersion: 't', allowedPeers: ['clientst0r'], allowedSources: ['127.0.0.1'] });
+  host.killSwitch = async () => false;
+  let calls = 0;
+  const unexpected = async () => { calls++; return { status: 200, body: {} }; };
+  for (const [method, path] of [['GET', '/connect/v1/constructor'], ['GET', '/connect/v1/__proto__'],
+    ['GET', '/connect/v1/unimplemented'], ['POST', '/connect/v1/customer-directory']]) {
+    host.resources.set(`${method} ${path}`, unexpected);
+    const out = await handleInbound(host, { method, path, url: host.url(path), headers: {}, body: Buffer.alloc(0), source: '127.0.0.1' });
+    assert.equal(out.status, 404, path);
+    assert.equal(out.body.error.code, 'not_found');
+  }
+  assert.equal(calls, 0);
+});
+
 test('peer-facing paths answer 404 while Connect is off; the status API is for administrators only', async () => {
   process.env.JWT_SECRET ||= 'connect-kit-test-secret-0123456789abcdef';
   mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } });
