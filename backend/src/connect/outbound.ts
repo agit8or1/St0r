@@ -13,7 +13,7 @@ import { discoveryUrl, parseDiscoveryDocument } from '../vendor/agit8or-connect/
 import { WELL_KNOWN, type Connection, type ConnectHost } from './host.js';
 import { ACTIVE, FAILED, RETIRING, STAGED, activeKey, createKey, loadKeys, retireDue, wipeKeys } from './keys.js';
 import { appendAudit } from './stores.js';
-import { withTransaction } from './db.js';
+import { withTransaction, type Query } from './db.js';
 
 export function transportFor(host: ConnectHost, connectionId: string): GuardedTransport {
   return new GuardedTransport(host.destinations, connectionId, { totalTimeoutMs: 15000, ...host.transportOptions });
@@ -62,6 +62,24 @@ export async function discoverPeer(host: ConnectHost, connectionId: string, base
 
 export interface StartPairing { name: string; base: string; code: string; requestedScopes: string[]; adminId: number }
 
+/** A network reply is not permission to overwrite a changed connection. Pairing transitions share the
+ * installation/connection lock order with approvals and the kill switch. Do not hold it during HTTP.
+ */
+export async function withLivePairing<T>(host: ConnectHost, snapshot: Connection, state: 'pending_pairing' | 'awaiting_remote_approval',
+  write: (q: Query, live: Connection) => Promise<T>): Promise<T> {
+  return withTransaction(host.pool, async (q) => {
+    const [installation] = await q('SELECT kill_switch FROM connect_installation WHERE id = 1 LOCK IN SHARE MODE');
+    if (!installation || Number(installation.kill_switch) !== 0) throw new ConnectError('kill_switch', 'pairing is blocked while the kill switch is engaged', 503);
+    const live = await host.getConnection(snapshot.id, q, true);
+    if (!live || live.role !== 'initiator' || live.state !== state || live.tokensNotBefore !== snapshot.tokensNotBefore ||
+        (state === 'awaiting_remote_approval' && (live.requestId !== snapshot.requestId || live.requestJti !== snapshot.requestJti ||
+          live.remoteInstallation !== snapshot.remoteInstallation))) {
+      throw new ConnectError('invalid_transition', 'pairing changed; refresh the connection', 409);
+    }
+    return write(q, live);
+  });
+}
+
 /**
  * Step one on the initiating side. The connection row and its approved destination must already exist
  * (lifecycle.ts addConnection): discovery, our key, the signed request, the responder's ack and the SAS.
@@ -70,7 +88,7 @@ export async function startPairing(host: ConnectHost, conn: Connection, o: Start
   const { info, negotiated, certificate } = await discoverPeer(host, conn.id, o.base);
   const unknown = o.requestedScopes.find((s) => !info.catalog.get(s) || info.catalog.get(s)?.available === false);
   if (unknown) throw new ConnectError('invalid_scope', `the peer does not offer ${unknown}`, 400);
-  const my = await withTransaction(host.pool, async (q) => {
+  const my = await withLivePairing(host, conn, 'pending_pairing', async (q) => {
     await host.updateConnection(q, conn.id, {
       remote_installation: info.installationId, remote_app_type: info.appType, remote_display_name: info.displayName,
       remote_version: info.appVersion, remote_endpoints: info.endpoints, negotiated, requested_scopes: o.requestedScopes,
@@ -95,7 +113,8 @@ export async function startPairing(host: ConnectHost, conn: Connection, o: Start
     requestJws: jws, requestJti: String(claims.jti), initiatorInstallation: host.installationId, initiatorJkt: thumbprint(my),
     responderInstallation: info.installationId, responderJkt: String(jwk.kid),
   }));
-  await withTransaction(host.pool, async (q) => {
+  await withLivePairing(host, conn, 'pending_pairing', async (q, live) => {
+    if (live.remoteInstallation !== info.installationId) throw new ConnectError('invalid_transition', 'pairing identity changed', 409);
     await q('INSERT INTO connect_remote_key (connection_id, kid, jwk) VALUES (?, ?, ?)', [conn.id, jwk.kid, JSON.stringify(jwk)]);
     await host.updateConnection(q, conn.id, {
       state: 'awaiting_remote_approval', remote_connection_id: String(ack.connection_id).slice(0, 128), request_id: String(data.request_id).slice(0, 36),
@@ -120,7 +139,7 @@ export async function pollPairing(host: ConnectHost, conn: Connection): Promise<
   const res = verifyPairingResult(String(data.result ?? ''), responderKey, {
     initiatorInstallation: host.installationId, responderInstallation: conn.remoteInstallation, requestJti: conn.requestJti, now: host.now(),
   });
-  return withTransaction(host.pool, async (q) => {
+  return withLivePairing(host, conn, 'awaiting_remote_approval', async (q) => {
     if (res.status === 'rejected') {
       await host.updateConnection(q, conn.id, { state: 'failed', result_jws: String(data.result), last_error: 'rejected_by_peer', last_error_at: host.now() });
       await wipeKeys(q, conn.id);
