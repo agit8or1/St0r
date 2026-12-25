@@ -326,6 +326,54 @@ test('token issuance is serialized with live connection and kill-switch authoriz
   assert.equal(rollbacks, 10);
 });
 
+test('in-flight pairing replies cannot replace a revoked or already decided connection', async () => {
+  const { withLivePairing } = await import('../dist/connect/outbound.js');
+  const snapshot = { id: 'one', role: 'initiator', state: 'awaiting_remote_approval', tokensNotBefore: 0,
+    requestId: 'request', requestJti: 'jti', remoteInstallation: 'peer' };
+  let live = { ...snapshot }, kill = 0, writes = 0, commits = 0, rollbacks = 0;
+  const db = {
+    beginTransaction: async () => {},
+    query: async (sql) => {
+      assert.match(sql, /^SELECT kill_switch .* LOCK IN SHARE MODE$/);
+      return [[{ kill_switch: kill }]];
+    },
+    commit: async () => { commits++; },
+    rollback: async () => { rollbacks++; },
+    release: () => {},
+  };
+  const host = {
+    pool: { getConnection: async () => db },
+    getConnection: async (id, q, lock) => {
+      assert.equal(id, snapshot.id);
+      assert.equal(typeof q, 'function');
+      assert.equal(lock, true);
+      return live;
+    },
+  };
+  const write = async (q, current) => { assert.equal(typeof q, 'function'); assert.equal(current, live); writes++; return 'ok'; };
+  for (const stale of [null, { ...snapshot, state: 'revoked' }, { ...snapshot, state: 'active' },
+    { ...snapshot, state: 'awaiting_local_approval' }, { ...snapshot, state: 'failed' },
+    { ...snapshot, requestId: 'different' }, { ...snapshot, requestJti: 'different' },
+    { ...snapshot, remoteInstallation: 'different' }, { ...snapshot, tokensNotBefore: 1 }, { ...snapshot, role: 'responder' }]) {
+    live = stale;
+    await assert.rejects(withLivePairing(host, snapshot, 'awaiting_remote_approval', write), { code: 'invalid_transition' });
+  }
+  live = { ...snapshot };
+  kill = 1;
+  await assert.rejects(withLivePairing(host, snapshot, 'awaiting_remote_approval', write), { code: 'kill_switch' });
+  kill = 0;
+  assert.equal(writes, 0, 'no stale network reply mutates connection state');
+  assert.equal(await withLivePairing(host, snapshot, 'awaiting_remote_approval', write), 'ok');
+  const pending = { ...snapshot, state: 'pending_pairing' };
+  live = { ...pending, state: 'revoked' };
+  await assert.rejects(withLivePairing(host, pending, 'pending_pairing', write), { code: 'invalid_transition' });
+  live = pending;
+  assert.equal(await withLivePairing(host, pending, 'pending_pairing', write), 'ok');
+  assert.equal(writes, 2);
+  assert.equal(commits, 2);
+  assert.equal(rollbacks, 12);
+});
+
 test('peer-facing paths answer 404 while Connect is off; the status API is for administrators only', async () => {
   process.env.JWT_SECRET ||= 'connect-kit-test-secret-0123456789abcdef';
   mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } });

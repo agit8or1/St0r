@@ -184,6 +184,7 @@ export async function pairWithCode(host: ConnectHost, adminId: number, input: Pa
   const url = checkedDiscoveryUrl(input.base);
   const id = randomUUID();
   await withTransaction(host.pool, async (q) => {
+    await requireActivationAllowed(q);
     await q(`INSERT INTO connect_connection (id, name, role, state, remote_installation, remote_base, discovery_url, remote_endpoints, negotiated,
       inbound_scopes, outbound_scopes, requested_scopes, peer_requested_scopes, proposed_tenants, created_by, created_at, updated_at)
       VALUES (?, ?, 'initiator', 'pending_pairing', ?, ?, ?, '{}', '{}', '[]', '[]', '[]', '[]', '[]', ?, ?, ?)`,
@@ -196,6 +197,9 @@ export async function pairWithCode(host: ConnectHost, adminId: number, input: Pa
     return await startPairing(host, conn, { name, base: url, code: String(input.code ?? ''), requestedScopes: scopes, adminId });
   } catch (e) {
     await withTransaction(host.pool, async (q) => {
+      // A failed in-flight pairing request must not overwrite an administrator's revocation or later decision.
+      const live = await host.getConnection(id, q, true);
+      if (!live || live.state !== 'pending_pairing') return;
       await host.updateConnection(q, id, { state: 'failed', last_error: e instanceof ConnectError ? e.code : 'internal_error', last_error_at: host.now() });
       await wipeKeys(q, id);
       await appendAudit(q, { op: 'pairing.start', connection: id, actor: adminId, result: 'failed', error_code: e instanceof ConnectError ? e.code : 'error' });
