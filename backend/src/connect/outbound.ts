@@ -230,24 +230,79 @@ export async function sendEvent(host: ConnectHost, conn: Connection, env: Envelo
 
 // --- rotation (PROTOCOL.md §11) -------------------------------------------------------------------
 
+// Staging must survive a slow or interrupted HTTP exchange without allowing concurrent rotations to
+// promote different keys. An abandoned stage can be replaced after five minutes (the transport has a
+// much shorter deadline); its late reply cannot promote it because the stage must still be live.
+const ROTATION_STAGE_TTL = 300;
+
+function sameActiveConnection(live: Connection | null, snapshot: Connection): live is Connection {
+  return !!live && live.state === 'active' && live.tokensNotBefore === snapshot.tokensNotBefore &&
+    live.remoteInstallation === snapshot.remoteInstallation && live.remoteConnectionId === snapshot.remoteConnectionId &&
+    live.remoteEndpoints.token === snapshot.remoteEndpoints.token;
+}
+
+async function rotationAllowed(q: Query): Promise<boolean> {
+  const [installation] = await q('SELECT kill_switch FROM connect_installation WHERE id = 1 LOCK IN SHARE MODE');
+  return !!installation && Number(installation.kill_switch) === 0;
+}
+
+/** Reserve exactly one staged key under the same locks used by connection lifecycle operations. */
+export async function stageRotation(host: ConnectHost, conn: Connection): Promise<{ key: KeyObject; previousKid: string }> {
+  return withTransaction(host.pool, async (q) => {
+    if (!await rotationAllowed(q)) throw new ConnectError('kill_switch', 'rotation is blocked while the kill switch is engaged', 503);
+    const live = await host.getConnection(conn.id, q, true);
+    if (!sameActiveConnection(live, conn)) throw new ConnectError('invalid_transition', 'the connection changed; refresh before rotating', 409);
+    const now = host.now();
+    const rows = await q('SELECT kid, state, created_at, private_key_enc IS NOT NULL AS has_private FROM connect_key WHERE connection_id = ? FOR UPDATE', [conn.id]);
+    const active = rows.filter((r) => r.state === ACTIVE);
+    if (active.length !== 1 || Number(active[0].has_private) !== 1) throw new ConnectError('connection_inactive', 'expected one active signing key', 409);
+    if (rows.some((r) => r.state === STAGED && Number(r.created_at) > now - ROTATION_STAGE_TTL)) {
+      throw new ConnectError('invalid_transition', 'a key rotation is already in progress', 409);
+    }
+    await q('UPDATE connect_key SET state = ?, private_key_enc = NULL WHERE connection_id = ? AND state = ?', [FAILED, conn.id, STAGED]);
+    return { key: await createKey(q, host.secrets, conn.id, STAGED, now), previousKid: String(active[0].kid) };
+  });
+}
+
+/** Apply the peer's decision only if the connection, active key and reserved stage are still current. */
+export async function finishRotation(host: ConnectHost, conn: Connection, previousKid: string, kid: string, accepted: boolean, overlap: number, errorCode?: string): Promise<boolean> {
+  return withTransaction(host.pool, async (q) => {
+    const allowed = await rotationAllowed(q);
+    const live = await host.getConnection(conn.id, q, true);
+    if (!live) return false;
+    const rows = await q('SELECT kid, state, created_at, private_key_enc IS NOT NULL AS has_private FROM connect_key WHERE connection_id = ? FOR UPDATE', [conn.id]);
+    const active = rows.filter((r) => r.state === ACTIVE);
+    const stage = rows.find((r) => r.kid === kid && r.state === STAGED && Number(r.has_private) === 1);
+    const now = host.now();
+    const ok = allowed && sameActiveConnection(live, conn) && accepted && active.length === 1 &&
+      Number(active[0].has_private) === 1 && active[0].kid === previousKid && !!stage && Number(stage.created_at) > now - ROTATION_STAGE_TTL;
+    if (!ok) {
+      // Revocation may already have wiped the stage. Never change any retired key or a newer stage.
+      await q('UPDATE connect_key SET state = ?, private_key_enc = NULL WHERE connection_id = ? AND kid = ? AND state = ?', [FAILED, conn.id, kid, STAGED]);
+      await appendAudit(q, { op: 'key.rotate', connection: conn.id, result: 'failed', error_code: errorCode ?? 'rotation_state_changed' });
+      return false;
+    }
+    await q('UPDATE connect_key SET state = ?, retire_after = ? WHERE connection_id = ? AND kid = ? AND state = ?', [RETIRING, now + overlap, conn.id, previousKid, ACTIVE]);
+    await q('UPDATE connect_key SET state = ?, activated_at = ? WHERE connection_id = ? AND kid = ? AND state = ?', [ACTIVE, now, conn.id, kid, STAGED]);
+    await appendAudit(q, { op: 'key.rotate', connection: conn.id, result: 'ok' });
+    return true;
+  });
+}
+
 /** Stages a new key, proves the peer accepts it (a token signed with it), then promotes it. */
 export async function rotateKeys(host: ConnectHost, conn: Connection, overlap = 86400): Promise<boolean> {
-  const staged = await withTransaction(host.pool, (q) => createKey(q, host.secrets, conn.id, STAGED, host.now()));
-  const kid = thumbprint(staged);
+  const { key, previousKid } = await stageRotation(host, conn);
+  const kid = thumbprint(key);
+  let accepted = false;
+  let errorCode: string | undefined;
   try {
-    await getToken(host, conn, staged);
+    await getToken(host, conn, key);
+    accepted = true;
   } catch (e) {
-    await withTransaction(host.pool, async (q) => {
-      await q('UPDATE connect_key SET state = ?, private_key_enc = NULL WHERE connection_id = ? AND kid = ?', [FAILED, conn.id, kid]);
-      await appendAudit(q, { op: 'key.rotate', connection: conn.id, result: 'failed', error_code: e instanceof ConnectError ? e.code : 'error' });
-    });
-    return false;
+    // Keep the existing key; the final transaction wipes only this stage. Do not persist the peer's message.
+    errorCode = e instanceof ConnectError ? e.code : 'error';
   }
-  await withTransaction(host.pool, async (q) => {
-    await q('UPDATE connect_key SET state = ?, retire_after = ? WHERE connection_id = ? AND state = ?', [RETIRING, host.now() + overlap, conn.id, ACTIVE]);
-    await q('UPDATE connect_key SET state = ?, activated_at = ? WHERE connection_id = ? AND kid = ?', [ACTIVE, host.now(), conn.id, kid]);
-    await appendAudit(q, { op: 'key.rotate', connection: conn.id, result: 'ok' });
-  });
+  const ok = await finishRotation(host, conn, previousKid, kid, accepted, overlap, errorCode);
   host.tokenCache.delete(conn.id);
-  return true;
+  return ok;
 }
