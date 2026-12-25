@@ -253,6 +253,79 @@ test('a protected resource uses locked live authorization, never a stale token s
   assert.equal(releases, 6);
 });
 
+test('token issuance is serialized with live connection and kill-switch authorization', async () => {
+  const { issueLiveToken } = await import('../dist/connect/inbound.js');
+  const { connectSecrets, createKey } = await import('../dist/connect/keys.js');
+  const { generatePrivateKey, thumbprint, verifyAccessToken } = await import('../dist/vendor/agit8or-connect/typescript/src/index.js');
+  const secrets = connectSecrets('cd'.repeat(32));
+  const snapshot = { id: 'one', state: 'active', tokensNotBefore: 10, inboundScopes: ['connection:read', 'customers:discover'] };
+  const peerKey = generatePrivateKey();
+  const jkt = thumbprint(peerKey);
+  let keyRow;
+  const signingKey = await createKey(async (_sql, args) => {
+    keyRow = { kid: args[1], state: args[2], private_key_enc: args[3], retire_after: null };
+    return [];
+  }, secrets, snapshot.id, 'active', 10);
+  let live = { ...snapshot }, kill = 0, peerTrusted = true;
+  let commits = 0, rollbacks = 0, keyReads = 0;
+  const db = {
+    beginTransaction: async () => {},
+    query: async (sql) => {
+      if (sql.includes('connect_installation')) {
+        assert.match(sql, /LOCK IN SHARE MODE$/);
+        return [[{ kill_switch: kill }]];
+      }
+      assert.match(sql, /^SELECT kid, state, private_key_enc, retire_after FROM connect_key/);
+      keyReads++;
+      return [[keyRow]];
+    },
+    commit: async () => { commits++; },
+    rollback: async () => { rollbacks++; },
+    release: () => {},
+  };
+  const host = {
+    pool: { getConnection: async () => db },
+    secrets, installationId: 'installation', now: () => 30,
+    getConnection: async (id, q, lock) => {
+      assert.equal(id, snapshot.id);
+      assert.equal(typeof q, 'function');
+      assert.equal(lock, true);
+      return live;
+    },
+    remoteKeys: async (q, id) => {
+      assert.equal(typeof q, 'function');
+      assert.equal(id, snapshot.id);
+      return peerTrusted ? new Map([[jkt, peerKey]]) : new Map();
+    },
+  };
+  const issue = (scopes = [], assertionIat = 20, proofIat = 20) => issueLiveToken(host, snapshot, scopes, jkt, assertionIat, proofIat);
+  for (const stale of [null, { ...snapshot, state: 'suspended' }, { ...snapshot, state: 'revoked' }, { ...snapshot, tokensNotBefore: 25 }]) {
+    live = stale;
+    await assert.rejects(issue(), { code: 'invalid_client' });
+  }
+  live = { ...snapshot };
+  await assert.rejects(issue([], 9, 20), { code: 'invalid_client' });
+  await assert.rejects(issue([], 20, 9), { code: 'invalid_client' });
+  kill = 1;
+  await assert.rejects(issue(), { code: 'kill_switch' });
+  kill = 0;
+  peerTrusted = false;
+  await assert.rejects(issue(), { code: 'invalid_client' });
+  peerTrusted = true;
+  live = { ...snapshot, inboundScopes: ['connection:read', 'events:publish'] };
+  await assert.rejects(issue(['customers:discover']), { code: 'invalid_scope' });
+  await assert.rejects(issue(['events:publish']), { code: 'invalid_scope' });
+  assert.equal(keyReads, 0, 'denied requests never load a private signing key');
+  const issued = await issue();
+  assert.equal(issued.scope, 'connection:read');
+  const claims = verifyAccessToken(issued.access_token, new Map([[thumbprint(signingKey), signingKey]]), { issuer: host.installationId, now: 30 });
+  assert.equal(claims.client_id, snapshot.id);
+  assert.equal(claims.cnf.jkt, jkt);
+  assert.equal(claims.scope, 'connection:read');
+  assert.equal(commits, 1);
+  assert.equal(rollbacks, 10);
+});
+
 test('peer-facing paths answer 404 while Connect is off; the status API is for administrators only', async () => {
   process.env.JWT_SECRET ||= 'connect-kit-test-secret-0123456789abcdef';
   mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } });

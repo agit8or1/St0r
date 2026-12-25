@@ -150,6 +150,8 @@ export async function refreshRemoteKeys(host: ConnectHost, conn: Connection): Pr
   const ring = verifyEndorsedJwks(doc, await host.remoteKeys(host.q(), conn.id), conn.remoteInstallation, conn.remoteConnectionId, host.now());
   const exp = Number(unverifiedPayload(String(doc.endorsement)).exp);
   await withTransaction(host.pool, async (q) => {
+    const live = await host.getConnection(conn.id, q, true);
+    if (!live || live.state !== 'active' || live.tokensNotBefore !== conn.tokensNotBefore) return;
     await q('DELETE FROM connect_remote_key WHERE connection_id = ?', [conn.id]);
     for (const [kid, key] of ring) await q('INSERT INTO connect_remote_key (connection_id, kid, jwk) VALUES (?, ?, ?)', [conn.id, kid, JSON.stringify(publicJwk(key))]);
     await host.updateConnection(q, conn.id, { remote_keys_expire_at: exp });
