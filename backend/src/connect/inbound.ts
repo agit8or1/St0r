@@ -42,13 +42,17 @@ function parseBody(body: Buffer): Record<string, any> {
   throw new ConnectError('invalid_request', 'body must be a JSON object');
 }
 
+export function deniedSource(): InboundResponse {
+  return protocolError(new ConnectError('source_not_authorised', 'requests from this address are not accepted', 403));
+}
+
 export async function handleInbound(host: ConnectHost, req: InboundRequest): Promise<InboundResponse> {
   try {
     const { method, path } = req;
+    // Installation-layer authorization is required even for discovery, health and unauthenticated pairing.
+    if (!sourceAllowed(host, req.source)) return deniedSource();
     if (method === 'GET' && path === WELL_KNOWN) return json(200, host.document());
     if (method === 'GET' && path === `${API}/health`) return json(200, host.health());
-    // Discovery and health stay public; everything else only from the allowed source addresses, if any are set.
-    if (!sourceAllowed(host, req.source)) throw new ConnectError('source_not_allowed', 'requests from this address are not accepted', 403);
     if (await host.killSwitch()) throw new ConnectError('kill_switch', 'Agit8or Connect is stopped on this installation', 503);
     return await route(host, req);
   } catch (e) {

@@ -6,7 +6,8 @@ authoritative for backup data. St0r connects only to ClientSt0r, never directly 
 
 **Status:** the connection layer, the customer directory and backup status work and are tested against
 upstream's independent reference peer. They are managed under **Settings → Integrations** (Connected
-Applications). ClientSt0r does not implement Connect yet. The protocol is a draft that has not been independently reviewed.
+Applications). ClientSt0r has a hub implementation, but real product-to-product staging remains unverified.
+The protocol is a draft that has not been independently reviewed.
 Roadmap items: INTG-5, INTG-6, INTG-7, INTG-4.
 
 ## Turning it on
@@ -17,14 +18,15 @@ Connect is **off** by default. While it is off, St0r answers 404 on every Connec
    Connect refuses plain HTTP.
 2. `APP_SECRET_KEY` must be set in `backend/.env`; Connect derives the key that encrypts its signing keys from it.
    Changing `APP_SECRET_KEY` makes every existing connection unusable (revoke them first, pair again afterwards).
-3. Add `AGIT8OR_CONNECT_ENABLED=true` to `backend/.env` and restart St0r. `GET /api/connect/status` reports
-   whether it is on and, if not, why.
-4. Optional: `AGIT8OR_CONNECT_ALLOWED_SOURCES`, a comma-separated list of addresses or CIDR blocks (for example
-   the ClientSt0r server's address), limits who may call St0r's Connect API. Requests from anywhere else are
-   refused with `403 source_not_allowed` before any other check; the discovery document and health stay
-   public. Behind a reverse proxy St0r sees the client address the trusted proxy reports, so set
-   `TRUSTED_PROXIES` correctly first. An entry that is not an address or CIDR block keeps Connect off, with the
-   reason in the status.
+3. Required before Connect can start: `AGIT8OR_CONNECT_ALLOWED_SOURCES`, a comma-separated list of explicit
+   approved hub egress IP addresses or CIDR blocks. Every peer-facing route, including discovery, health and
+   pairing, refuses other addresses with `403 source_not_authorised` before authentication or body processing.
+   Empty, malformed or overly broad rules (IPv4 shorter than /16 or IPv6 shorter than /32) keep Connect off.
+   Behind a reverse proxy set `ST0R_TRUSTED_PROXIES` correctly. Existing enabled installations must designate
+   their approved hub egress addresses before this host change is deployed. This is an installation-level rule;
+   the separate per-connection source-policy layer and reviewed temporary pairing rules remain outstanding.
+4. Only after reviewing the allowlist, add `AGIT8OR_CONNECT_ENABLED=true` to `backend/.env` and restart St0r.
+   `GET /api/connect/status` reports whether it is on and, if not, why.
 
 **Existing installations:** the updater does not rewrite the nginx site. New installs get these two locations
 automatically; an existing install adds them by hand, inside the `server` block before the `location /` block,
