@@ -374,6 +374,75 @@ test('in-flight pairing replies cannot replace a revoked or already decided conn
   assert.equal(rollbacks, 12);
 });
 
+test('rotation only promotes its live reservation on the unchanged connection', async () => {
+  const { stageRotation, finishRotation } = await import('../dist/connect/outbound.js');
+  const { connectSecrets } = await import('../dist/connect/keys.js');
+  const { thumbprint } = await import('../dist/vendor/agit8or-connect/typescript/src/index.js');
+  const snapshot = { id: 'one', state: 'active', tokensNotBefore: 0, remoteInstallation: 'peer',
+    remoteConnectionId: 'remote', remoteEndpoints: { token: 'https://peer.example.test/token' } };
+  let live = { ...snapshot }, kill = 0, now = 1000;
+  const keys = [{ kid: 'original', state: 'active', created_at: 10, has_private: 1 }];
+  const db = {
+    beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {},
+    query: async (sql, args) => {
+      if (sql.includes('connect_installation')) {
+        assert.match(sql, /LOCK IN SHARE MODE$/);
+        return [[{ kill_switch: kill }]];
+      }
+      if (sql.startsWith('SELECT kid')) {
+        assert.match(sql, /FOR UPDATE$/);
+        return [keys.map((k) => ({ ...k }))];
+      }
+      if (sql.startsWith('INSERT INTO connect_key')) {
+        keys.push({ kid: args[1], state: args[2], created_at: args[5], has_private: 1 });
+      } else if (sql.startsWith('UPDATE connect_key')) {
+        if (sql.includes('private_key_enc = NULL')) {
+          const staged = keys.filter((k) => k.state === args.at(-1) && (args.length === 3 || k.kid === args[2]));
+          for (const k of staged) { k.state = args[0]; k.has_private = 0; }
+        } else {
+          const k = keys.find((k) => k.kid === args[3] && k.state === args[4]);
+          assert.ok(k);
+          k.state = args[0];
+        }
+      } else assert.match(sql, /connect_audit/);
+      return [[]];
+    },
+  };
+  const host = {
+    pool: { getConnection: async () => db }, secrets: connectSecrets('cd'.repeat(32)), now: () => now,
+    getConnection: async (id, q, lock) => { assert.equal(id, snapshot.id); assert.equal(typeof q, 'function'); assert.equal(lock, true); return live; },
+  };
+  kill = 1;
+  await assert.rejects(stageRotation(host, snapshot), { code: 'kill_switch' });
+  kill = 0;
+  live = { ...snapshot, state: 'revoked' };
+  await assert.rejects(stageRotation(host, snapshot), { code: 'invalid_transition' });
+  live = snapshot;
+  const stage = await stageRotation(host, snapshot);
+  const kid = thumbprint(stage.key);
+  await assert.rejects(stageRotation(host, snapshot), { code: 'invalid_transition' });
+  now += 301;
+  const next = await stageRotation(host, snapshot);
+  const nextKid = thumbprint(next.key);
+  const finish = (s, k, accepted = true) => finishRotation(host, snapshot, s.previousKid, k, accepted, 86400);
+  assert.equal(await finish(stage, kid), false);
+  assert.equal(keys.find((k) => k.kid === nextKid).state, 'staged');
+  live = { ...snapshot, tokensNotBefore: 1 };
+  assert.equal(await finish(next, nextKid), false);
+  assert.equal(keys.find((k) => k.kid === nextKid).has_private, 0);
+  live = snapshot;
+  const third = await stageRotation(host, snapshot);
+  kill = 1;
+  assert.equal(await finish(third, thumbprint(third.key)), false);
+  kill = 0;
+  const fourth = await stageRotation(host, snapshot);
+  assert.equal(await finish(fourth, thumbprint(fourth.key), false), false);
+  const fifth = await stageRotation(host, snapshot);
+  assert.equal(await finish(fifth, thumbprint(fifth.key)), true);
+  assert.deepEqual(keys.filter((k) => k.state === 'active').map((k) => k.kid), [thumbprint(fifth.key)]);
+  assert.equal(keys.find((k) => k.kid === 'original').state, 'retiring');
+});
+
 test('peer-facing paths answer 404 while Connect is off; the status API is for administrators only', async () => {
   process.env.JWT_SECRET ||= 'connect-kit-test-secret-0123456789abcdef';
   mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } });

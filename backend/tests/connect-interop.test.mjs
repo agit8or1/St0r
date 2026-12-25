@@ -139,6 +139,34 @@ test('rotation on both sides: the peer fetches the endorsed JWKS and accepts the
   assert.equal((await hub1.ok('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/test` })).status, 200);
 });
 
+test('key rotation reservations serialize and stale decisions cannot reactivate keys', { skip }, async () => {
+  const { stageRotation, finishRotation } = await import('../dist/connect/outbound.js');
+  const { thumbprint } = await import('../dist/vendor/agit8or-connect/typescript/src/index.js');
+  const life = await import('../dist/connect/lifecycle.js');
+  const conn = await st0r.requireConnection(S.a.st0r);
+  const keys = async () => (await pool.query('SELECT kid, state, private_key_enc IS NOT NULL AS has_private FROM connect_key WHERE connection_id = ?', [conn.id]))[0];
+  const [one, two] = await Promise.allSettled([stageRotation(st0r, conn), stageRotation(st0r, conn)]);
+  const winner = [one, two].find((r) => r.status === 'fulfilled').value;
+  assert.equal([one, two].filter((r) => r.status === 'fulfilled').length, 1);
+  assert.equal([one, two].find((r) => r.status === 'rejected').reason.code, 'invalid_transition');
+  const kid = thumbprint(winner.key);
+  assert.equal((await keys()).filter((k) => k.state === 'staged').length, 1);
+  // A crash can leave a stage; after its deadline a new reservation wipes it, even if an old reply arrives.
+  await pool.query('UPDATE connect_key SET created_at = ? WHERE connection_id = ? AND kid = ?', [st0r.now() - 301, conn.id, kid]);
+  const next = await stageRotation(st0r, conn);
+  const nextKid = thumbprint(next.key);
+  assert.equal(await finishRotation(st0r, conn, winner.previousKid, kid, true, 86400), false);
+  assert.ok((await keys()).some((k) => k.kid === kid && k.state === 'failed' && Number(k.has_private) === 0));
+  assert.ok((await keys()).some((k) => k.kid === nextKid && k.state === 'staged'));
+  // Suspension while the exchange is in flight refuses the reply and destroys just that stage.
+  await life.suspend(st0r, conn, 1);
+  assert.equal(await finishRotation(st0r, conn, next.previousKid, nextKid, true, 86400), false);
+  assert.ok((await keys()).some((k) => k.kid === nextKid && k.state === 'failed' && Number(k.has_private) === 0));
+  assert.deepEqual((await keys()).filter((k) => k.state === 'active').map((k) => k.kid), [winner.previousKid]);
+  await assert.rejects(stageRotation(st0r, conn), { code: 'invalid_transition' });
+  await life.resume(st0r, await st0r.requireConnection(conn.id), 1);
+});
+
 test('customer directory export: the hub sees only what an administrator selected, fresh on every read', { skip }, async () => {
   const dir = await import('../dist/connect/directory.js');
   const read = () => hub1.ok('call', { connection_id: S.a.hub, url: `${st0r.base}/connect/v1/customer-directory` });
