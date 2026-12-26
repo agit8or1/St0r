@@ -1,7 +1,7 @@
 {
   "schema": "st0r-dev-status/2",
   "product": "St0r",
-  "updated": "2026-12-22",
+  "updated": "2026-12-26",
   "source": "docs/roadmap.json",
   "method": {
     "scope": "Indicators cover current-release items only. Future items are listed but excluded. Percentages are rounded down.",

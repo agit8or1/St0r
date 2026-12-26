@@ -7,8 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.166] - 2026-12-26
+
+Agit8or Connect hardening. Connect is off by default; installations that have not turned it on are unaffected.
+No database migrations and no dependency changes.
+
+### Changed
+- **Action needed if Agit8or Connect is on:** `AGIT8OR_CONNECT_ALLOWED_SOURCES` is now required. Set it in
+  `backend/.env` to the addresses or CIDR blocks the approved ClientSt0r hub connects from **before updating**. If it is
+  empty, malformed or too broad (IPv4 wider than /16, IPv6 wider than /32), Connect stays off and its status says why.
+  The list now also covers discovery and health, and other addresses are refused before the request body is read
+  (`403 source_not_authorised`, previously `source_not_allowed`) (INTG-5, #142).
+- Connect only runs the protocol routes and event types St0r implements, chosen explicitly (INTG-5, #143).
+
 ### Fixed
-- Serialize Agit8or Connect authorization and administrative state transitions (INTG-5).
+- Agit8or Connect re-checks the live connection, its grants and the kill switch, under a database lock, before it acts.
+  A pause, revocation, grant change or kill switch that lands while a request is in progress is no longer missed or
+  overwritten when issuing tokens, reading the customer directory, receiving events, pairing, rotating keys or
+  collecting backup status (INTG-4, INTG-5, INTG-6, #144-#149).
+- Backup incidents sent over Connect have unique IDs. Two connections reporting the same problem, or two incidents in
+  the same second, could collide (INTG-4, #149).
+
+### Documentation
+- Added the security assurance standard (`SECURITY-ASSURANCE.md`), with source evidence and OpenSSF Scorecard
+  workflows (#141).
 
 ## [3.2.165] - 2026-12-22
 
