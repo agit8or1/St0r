@@ -468,6 +468,25 @@ test('collection reads live grants and incident episodes in the same second have
     assert.equal(new Set(rows.map((r) => r.incident_id)).size, 2);
     assert.deepEqual(rows.map((r) => r.state).sort(), ['open', 'resolved']);
     assert.ok(rows.every((r) => Number(r.opened_at) === fixed && Number(r.customer_id) === 3));
+    // Both customer grants remain active; removing a client mapping must still stop queued
+    // events immediately, even before the next snapshot updates the asset's owner.
+    await life.setGrants(st0r, conn, 1, [...grants, { remote_tenant: 'private', customer_id: 1, scopes: ['events:publish'] }]);
+    const [oldQueued] = await pool.query("SELECT id FROM connect_outbox WHERE connection_id = ? AND state = 'pending'", [conn.id]);
+    assert.ok(oldQueued.length > 0);
+    await pool.query('DELETE FROM customer_clients WHERE server_id = ? AND client_name = ?', [1, client.name]);
+    await pool.query('INSERT INTO customer_clients (customer_id, server_id, client_name, client_id) VALUES (?, ?, ?, ?)', [1, 1, client.name, '700']);
+    const rejected = await st.deliver(st0r);
+    assert.equal(rejected.sent, 0);
+    assert.equal(rejected.dead, oldQueued.length, 'the stale assignment is rejected despite the old customer grant');
+    const transferred = await st.collect(st0r, source);
+    assert.equal(transferred.queued, 2, 'same health state gets a fresh snapshot and incident for the new tenant');
+    const [fresh] = await pool.query("SELECT envelope FROM connect_outbox WHERE connection_id = ? AND state = 'pending'", [conn.id]);
+    assert.equal(fresh.length, 2);
+    const events = fresh.map((r) => JSON.parse(r.envelope));
+    assert.ok(events.every((e) => e.tenant === 'st0r-customer-1'));
+    const newIncident = events.find((e) => e.type === 'alert.raised').data.incident_id;
+    assert.ok(!rows.some((r) => r.incident_id === newIncident), 'never reuse an incident from a different tenant');
+
   } finally {
     st0r.now = clock;
     // Isolate the fixture from the following full status/outbox test; no event was delivered.

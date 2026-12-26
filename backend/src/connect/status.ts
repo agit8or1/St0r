@@ -103,12 +103,12 @@ const usable = (conn: Connection) => conn.state === 'active' && conn.negotiated[
 // --- outbox ---------------------------------------------------------------------------------------
 
 /** Validates the data strictly against the catalog schema and queues the event in the caller's transaction. */
-async function enqueue(host: ConnectHost, q: Query, conn: Connection, type: string, customerId: number, subject: string, data: Record<string, unknown>) {
+async function enqueue(host: ConnectHost, q: Query, conn: Connection, type: string, customerId: number, assignmentId: number, subject: string, data: Record<string, unknown>) {
   const errors = host.profiles ? host.profiles.validateEventData(PROFILE_ID, type, data) : ['no catalog'];
   if (errors.length) throw new Error(`St0r built an invalid ${type}: ${errors.join('; ')}`);
   const env = envelope(host, type, tenantIdOf(customerId), data, randomUUID(), host.now());
-  await q(`INSERT INTO connect_outbox (connection_id, event_id, event_type, subject, envelope, next_attempt_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [conn.id, env.id, type, subject, canonicalJson(env), host.now(), host.now()]);
+  await q(`INSERT INTO connect_outbox (connection_id, event_id, event_type, subject, envelope, next_attempt_at, created_at, assignment_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [conn.id, env.id, type, subject, canonicalJson(env), host.now(), host.now(), assignmentId]);
 }
 
 async function pendingCount(q: Query, connId: string): Promise<number> {
@@ -125,10 +125,10 @@ function alertData(inc: Record<string, any>) {
 const alertType = (inc: Record<string, any>) => (inc.state === 'resolved' ? 'alert.resolved' : Number(inc.revision) === 1 ? 'alert.raised' : 'alert.updated');
 
 /** A health snapshot supersedes any older one still waiting for the same asset (coalescing). */
-async function enqueueHealth(host: ConnectHost, q: Query, conn: Connection, customerId: number, asset: string, revision: number, state: string, observedAt: number) {
+async function enqueueHealth(host: ConnectHost, q: Query, conn: Connection, customerId: number, assignmentId: number, asset: string, revision: number, state: string, observedAt: number) {
   await q("DELETE FROM connect_outbox WHERE connection_id = ? AND subject = ? AND event_type = 'st0r.backup.health' AND state = 'pending' AND attempts = 0", [conn.id, asset]);
   if (await pendingCount(q, conn.id) >= MAX_PENDING) return false;
-  await enqueue(host, q, conn, 'st0r.backup.health', customerId, asset, healthData(asset, revision, state, observedAt));
+  await enqueue(host, q, conn, 'st0r.backup.health', customerId, assignmentId, asset, healthData(asset, revision, state, observedAt));
   return true;
 }
 
@@ -173,7 +173,7 @@ async function collectConnection(host: ConnectHost, q: Query, connId: string, by
   if (!routes.size) return null;
   const grants = new Set((await q('SELECT customer_id FROM connect_tenant_grant WHERE connection_id = ? AND active = 1', [conn.id])).map((g) => Number(g.customer_id)));
   if (!grants.size) return null;
-  const mapped = await q(`SELECT cc.customer_id, cc.client_name, cc.client_id FROM customer_clients cc
+  const mapped = await q(`SELECT cc.id AS assignment_id, cc.customer_id, cc.client_name, cc.client_id FROM customer_clients cc
     JOIN customers c ON c.id = cc.customer_id AND c.is_active = 1
     JOIN connect_tenant_grant g ON g.connection_id = ? AND g.customer_id = cc.customer_id AND g.active = 1
     WHERE cc.server_id = ? LOCK IN SHARE MODE`, [conn.id, LOCAL_SERVER_ID]);
@@ -181,6 +181,7 @@ async function collectConnection(host: ConnectHost, q: Query, connId: string, by
   let queued = 0;
   for (const m of mapped) {
     const customerId = Number(m.customer_id);
+    const assignmentId = Number(m.assignment_id);
     if (!grants.has(customerId)) continue;
     const client = byName.get(String(m.client_name));
     // customer_clients matches by name; a recorded client id must agree, so a reused name is not taken for the client.
@@ -189,43 +190,43 @@ async function collectConnection(host: ConnectHost, q: Query, connId: string, by
     if (!cls) continue;
     assets++;
     const asset = assetIdOf(LOCAL_SERVER_ID, Number(client.id));
-    queued += await updateAsset(host, q, conn, routes, asset, Number(client.id), customerId, cls.health, reconcile);
-    queued += await incidents(host, q, conn, routes, asset, customerId, cls.conditions, reconcile);
+    queued += await updateAsset(host, q, conn, routes, asset, Number(client.id), customerId, assignmentId, cls.health, reconcile);
+    queued += await incidents(host, q, conn, routes, asset, customerId, assignmentId, cls.conditions, reconcile);
   }
   return { assets, queued };
 }
 
 /** Records one asset's health; a new revision only when the state changes (the daily reconciliation re-sends it). */
 async function updateAsset(host: ConnectHost, q: Query, conn: Connection, routes: Set<string>, asset: string, clientId: number,
-  customerId: number, health: Health, reconcile: boolean): Promise<number> {
+  customerId: number, assignmentId: number, health: Health, reconcile: boolean): Promise<number> {
   const now = host.now();
   const [row] = await q('SELECT * FROM connect_asset WHERE connection_id = ? AND asset_id = ? FOR UPDATE', [conn.id, asset]);
   if (!row) {
-    await q('INSERT INTO connect_asset (connection_id, asset_id, server_id, client_id, customer_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-      [conn.id, asset, LOCAL_SERVER_ID, clientId, customerId, now]);
-  } else if (Number(row.customer_id) !== customerId) {
-    await q('UPDATE connect_asset SET customer_id = ? WHERE connection_id = ? AND asset_id = ?', [customerId, conn.id, asset]);
+    await q('INSERT INTO connect_asset (connection_id, asset_id, server_id, client_id, customer_id, created_at, assignment_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [conn.id, asset, LOCAL_SERVER_ID, clientId, customerId, now, assignmentId]);
+  } else if (Number(row.customer_id) !== customerId || Number(row.assignment_id) !== assignmentId) {
+    await q('UPDATE connect_asset SET customer_id = ?, assignment_id = ? WHERE connection_id = ? AND asset_id = ?', [customerId, assignmentId, conn.id, asset]);
   }
   let revision = Number(row?.health_revision ?? 0);
   let changedAt = Number(row?.health_changed_at ?? now);
-  const changed = row?.health_state !== health;
+  const changed = row?.health_state !== health || Number(row?.customer_id) !== customerId || Number(row?.assignment_id) !== assignmentId;
   if (changed) {
     revision++;
     changedAt = now;
     await q('UPDATE connect_asset SET health_state = ?, health_revision = ?, health_changed_at = ? WHERE connection_id = ? AND asset_id = ?', [health, revision, now, conn.id, asset]);
   }
   if (!(changed || reconcile) || !routes.has('st0r.backup.health')) return 0;
-  return await enqueueHealth(host, q, conn, customerId, asset, revision, health, changedAt) ? 1 : 0;
+  return await enqueueHealth(host, q, conn, customerId, assignmentId, asset, revision, health, changedAt) ? 1 : 0;
 }
 
-async function incidents(host: ConnectHost, q: Query, conn: Connection, routes: Set<string>, asset: string, customerId: number,
+async function incidents(host: ConnectHost, q: Query, conn: Connection, routes: Set<string>, asset: string, customerId: number, assignmentId: number,
   active: Map<Condition, Severity>, reconcile: boolean): Promise<number> {
   const now = host.now();
   let queued = 0;
   const send = async (inc: Record<string, any>) => {
-    if (routes.has(alertType(inc))) { await enqueue(host, q, conn, alertType(inc), customerId, inc.incident_id, alertData(inc)); queued++; }
+    if (routes.has(alertType(inc))) { await enqueue(host, q, conn, alertType(inc), customerId, assignmentId, inc.incident_id, alertData(inc)); queued++; }
   };
-  const open = await q("SELECT * FROM connect_incident WHERE connection_id = ? AND asset_id = ? AND state = 'open' FOR UPDATE", [conn.id, asset]);
+  const open = await q("SELECT * FROM connect_incident WHERE connection_id = ? AND asset_id = ? AND customer_id = ? AND assignment_id = ? AND state = 'open' FOR UPDATE", [conn.id, asset, customerId, assignmentId]);
   for (const inc of open) {
     const severity = active.get(inc.condition as Condition);
     if (!severity) {
@@ -243,8 +244,8 @@ async function incidents(host: ConnectHost, q: Query, conn: Connection, routes: 
     // The primary key is installation-wide. A timestamp plus asset/condition collides across
     // connections and during two episodes in the same second; persist a unique opaque episode id.
     const inc = { incident_id: randomUUID(), asset_id: asset, condition, severity, state: 'open', revision: 1, updated_at: now };
-    await q(`INSERT INTO connect_incident (incident_id, connection_id, asset_id, customer_id, \`condition\`, severity, state, revision, opened_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, 'open', 1, ?, ?)`, [inc.incident_id, conn.id, asset, customerId, condition, severity, now, now]);
+    await q(`INSERT INTO connect_incident (incident_id, connection_id, asset_id, customer_id, \`condition\`, severity, state, revision, opened_at, updated_at, assignment_id)
+      VALUES (?, ?, ?, ?, ?, ?, 'open', 1, ?, ?, ?)`, [inc.incident_id, conn.id, asset, customerId, condition, severity, now, now, assignmentId]);
     await send(inc);
   }
   return queued;
@@ -267,18 +268,17 @@ export interface DeliverResult { sent: number; retried: number; dead: number; he
 export async function deliver(host: ConnectHost): Promise<DeliverResult> {
   const out: DeliverResult = { sent: 0, retried: 0, dead: 0, held: 0 };
   if (await host.killSwitch()) return out;
-  const rows = await host.q()(`SELECT id, connection_id, event_type, envelope, attempts FROM connect_outbox
+  const rows = await host.q()(`SELECT id, connection_id, event_type, envelope, attempts, assignment_id FROM connect_outbox
     WHERE state = 'pending' AND next_attempt_at <= ? ORDER BY id LIMIT ${BATCH}`, [host.now()]);
   const stopped = new Set<string>();
-  const conns = new Map<string, Connection | null>();
   for (const row of rows) {
     if (stopped.has(row.connection_id)) { out.held++; continue; }
-    if (!conns.has(row.connection_id)) conns.set(row.connection_id, await host.getConnection(row.connection_id));
-    const conn = conns.get(row.connection_id) ?? null;
+    if (await host.killSwitch()) { out.held++; continue; }
+    const conn = await host.getConnection(row.connection_id);
     if (!conn || ['revoked', 'failed'].includes(conn.state)) { await finish(host, row.id, 'dead', 'the connection has ended'); out.dead++; continue; }
     if (conn.state !== 'active') { stopped.add(row.connection_id); out.held++; continue; }
     const env = JSON.parse(row.envelope) as Envelope;
-    const why = await stillApproved(host, conn, env);
+    const why = await stillApproved(host, conn, env, Number(row.assignment_id));
     if (why) { await finish(host, row.id, 'dead', why); out.dead++; continue; }
     const { outcome, stop } = await attempt(host, conn, env, Number(row.id), Number(row.attempts));
     out[outcome]++;
@@ -320,12 +320,26 @@ async function attempt(host: ConnectHost, conn: Connection, env: Envelope, id: n
   return { outcome: 'retried', stop: true };
 }
 
-async function stillApproved(host: ConnectHost, conn: Connection, env: Envelope): Promise<string | null> {
+async function stillApproved(host: ConnectHost, conn: Connection, env: Envelope, assignmentId: number): Promise<string | null> {
   if (!usable(conn)) return 'the connection no longer carries this profile';
   if (!(await approvedRoutes(host.q(), conn.id, 'out')).has(env.type)) return `${env.type} is no longer approved on this connection`;
   const m = /^st0r-customer-(\d{1,10})$/.exec(env.tenant);
   const [g] = m ? await host.q()('SELECT 1 AS ok FROM connect_tenant_grant WHERE connection_id = ? AND customer_id = ? AND active = 1', [conn.id, Number(m[1])]) : [];
-  return g ? null : 'the customer is no longer mapped on this connection';
+  if (!g) return 'the customer is no longer mapped on this connection';
+  if (!Number.isSafeInteger(assignmentId) || assignmentId <= 0 || typeof env.data.asset_id !== 'string') return 'the event has no verified client assignment';
+  const [asset] = await host.q()(`SELECT 1 AS ok FROM connect_asset a
+    JOIN customers c ON c.id = a.customer_id AND c.is_active = 1
+    JOIN customer_clients cc ON cc.id = a.assignment_id AND cc.customer_id = a.customer_id AND cc.server_id = a.server_id
+    WHERE a.connection_id = ? AND a.asset_id = ? AND a.customer_id = ? AND a.assignment_id = ?
+    AND (cc.client_id IS NULL OR cc.client_id = '' OR cc.client_id = CAST(a.client_id AS CHAR))`,
+    [conn.id, env.data.asset_id, Number(m![1]), assignmentId]);
+  if (!asset) return 'the client assignment is no longer current';
+  if (env.type.startsWith('alert.')) {
+    const [incident] = await host.q()('SELECT 1 AS ok FROM connect_incident WHERE connection_id = ? AND asset_id = ? AND incident_id = ? AND customer_id = ? AND assignment_id = ?',
+      [conn.id, env.data.asset_id, env.data.incident_id, Number(m![1]), assignmentId]);
+    if (!incident) return 'the incident is no longer mapped to this client assignment';
+  }
+  return null;
 }
 
 async function finish(host: ConnectHost, id: number, state: 'sent' | 'dead', error: string | null) {
