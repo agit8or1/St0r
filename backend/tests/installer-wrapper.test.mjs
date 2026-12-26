@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { linuxWrapperHeader, windowsWrapperScript, nsisString, buildWindowsWrapper, readInstaller, MAX_INSTALLER_BYTES } from '../dist/services/installerWrapper.js';
+import { linuxWrapperHeader, windowsWrapperScript, nsisString, buildWindowsWrapper, readInstaller, MAX_INSTALLER_BYTES, DESKTOP_UI_EXE } from '../dist/services/installerWrapper.js';
 
 test('the Linux header removes the old client settings and runs the installer that follows it', () => {
   const dir = mkdtempSync(join(tmpdir(), 'st0r-wrap-'));
@@ -78,6 +78,33 @@ test('the Windows wrapper builds and carries the original installer unchanged', 
     await built.cleanup();
   }
   assert.ok(!existsSync(built.path), 'temp files removed');
+});
+
+test('the St0r Desktop UI is only in the installer that asks for it, and has its own uninstaller', () => {
+  const plain = windowsWrapperScript('PC', '/tmp/in.exe', '/tmp/out.exe');
+  assert.doesNotMatch(plain, /St0r-Desktop|St0r Desktop UI|WriteUninstaller|Section "Uninstall"/);
+
+  const nsi = windowsWrapperScript('PC', '/tmp/in.exe', '/tmp/out.exe', '/srv/St0r-Desktop.exe');
+  assert.match(nsi, /File "\/oname=St0r-Desktop\.exe" "\/srv\/St0r-Desktop\.exe"/);
+  // After the UrBackup client is in place, never instead of it.
+  assert.ok(nsi.indexOf('File "/oname=St0r-Desktop.exe"') > nsi.indexOf('UrBackupClientSetup.exe" /S'));
+  // Its uninstaller removes its own files by name, not a folder tree, and leaves UrBackup alone.
+  const uninstall = nsi.slice(nsi.indexOf('Section "Uninstall"'));
+  assert.doesNotMatch(uninstall, /RMDir \/r|UrBackup/);
+});
+
+test('the installer with the St0r Desktop UI builds and carries both programs', { skip: !hasMakensis && 'makensis not installed' }, async () => {
+  const inner = Buffer.from('MZ fake UrBackup installer');
+  const desktop = readFileSync(DESKTOP_UI_EXE);
+  assert.equal(desktop.subarray(0, 2).toString(), 'MZ');
+  const built = await buildWindowsWrapper(inner, 'jens house', DESKTOP_UI_EXE);
+  try {
+    const exe = readFileSync(built.path);
+    assert.ok(exe.includes(inner), 'UrBackup installer included');
+    assert.ok(exe.includes(desktop), 'Desktop UI included');
+  } finally {
+    await built.cleanup();
+  }
 });
 
 test('a short installer download is an error, not a broken installer', async () => {

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Windows + St0r Desktop (preview)**, a second Windows download on an endpoint's page: UrBackup's client
+  with the endpoint's settings, plus a native St0r app for status, backups, restore, logs and settings. The standard
+  Windows download is unchanged. The app needs 64-bit Windows, has its own uninstaller, and is not code-signed, like
+  St0r's other Windows installers. Contributed by Dezperados (EP-10, #112).
+
 ## [3.2.166] - 2026-12-26
 
 Agit8or Connect hardening. Connect is off by default; installations that have not turned it on are unaffected.

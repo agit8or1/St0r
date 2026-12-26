@@ -101,3 +101,22 @@ test('non-JSON bodies come back as text, network failures as an error', async ()
   assert.equal(err.message, 'Network Error');
   assert.equal(err.response, undefined);
 });
+
+test('the Windows installer with the St0r Desktop UI asks for it and is saved under its own name', async () => {
+  const saved = [];
+  const { document } = globalThis;
+  const { createObjectURL, revokeObjectURL } = URL;
+  globalThis.document = { createElement: () => ({ click() { saved.push(this.download); } }) };
+  URL.createObjectURL = () => 'blob:x';
+  URL.revokeObjectURL = () => {};
+  try {
+    await api.downloadWindowsDesktopInstaller('7');
+    assert.deepEqual(requests.at(-1).query, { clientid: '7', desktop: '1' });
+    await api.downloadWindowsInstaller(undefined, '7');
+    assert.deepEqual(requests.at(-1).query, { clientid: '7' });
+    assert.deepEqual(saved, ['UrBackupClient-7-St0r-Desktop.exe', 'UrBackupClient-7.exe']);
+  } finally {
+    globalThis.document = document;
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+  }
+});

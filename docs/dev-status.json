@@ -86,26 +86,26 @@
     "development": {
       "label": "Development completion",
       "percent": 99.1,
-      "credit": 86.25,
-      "of": 87
+      "credit": 87.25,
+      "of": 88
     },
     "testing": {
       "label": "Testing & validation",
       "percent": 96.5,
-      "count": 84,
-      "of": 87
+      "count": 85,
+      "of": 88
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 70.1,
+      "percent": 69.3,
       "count": 61,
-      "of": 87
+      "of": 88
     }
   },
-  "items_current": 87,
-  "items_future": 22,
+  "items_current": 88,
+  "items_future": 21,
   "implementation": {
-    "complete": 86,
+    "complete": 87,
     "substantial": 0,
     "partial": 0,
     "early": 1,
@@ -113,10 +113,10 @@
   },
   "states": {
     "validated": 61,
-    "tested": 23,
+    "tested": 24,
     "untested": 2,
     "in_development": 1,
-    "future": 22
+    "future": 21
   },
   "capabilities": [
     {
@@ -252,17 +252,17 @@
     {
       "id": "endpoints",
       "title": "Endpoint management",
-      "current": 9,
-      "future": 1,
+      "current": 10,
+      "future": 0,
       "development": 100,
-      "testing": 88.8,
-      "readiness": 66.6,
+      "testing": 90,
+      "readiness": 60,
       "states": {
         "validated": 6,
-        "tested": 2,
+        "tested": 3,
         "untested": 1,
         "in_development": 0,
-        "future": 1
+        "future": 0
       }
     },
     {
@@ -787,13 +787,13 @@
       "id": "EP-10",
       "category": "endpoints",
       "title": "Native St0r desktop UI for the Windows UrBackup client",
-      "release": "future",
-      "implementation": "early",
-      "credit": 0.25,
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
       "requires": "production",
-      "tested": false,
+      "tested": true,
       "validated": false,
-      "state": "future"
+      "state": "tested"
     },
     {
       "id": "RES-1",

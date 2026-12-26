@@ -10,7 +10,7 @@ import os from 'os';
 import { existsSync, createReadStream } from 'fs';
 import { stat } from 'fs/promises';
 import { streamFetchBody, streamToResponse } from '../utils/streamResponse.js';
-import { buildWindowsWrapper, hasMakensis, linuxWrapperHeader, readInstaller } from '../services/installerWrapper.js';
+import { buildWindowsWrapper, DESKTOP_UI_EXE, hasMakensis, linuxWrapperHeader, readInstaller } from '../services/installerWrapper.js';
 
 const router = Router();
 
@@ -151,6 +151,44 @@ async function fetchWholeInstaller(
   }
 }
 
+// Builds St0r's Windows installer around UrBackup's and sends it. With `desktop`, it
+// also installs the St0r Desktop UI.
+async function sendWindowsWrapper(clientId: string, desktop: boolean, res: ExpressResponse): Promise<void> {
+  const { inner, clientName } = await fetchWholeInstaller(clientId, 'windows');
+  const built = await buildWindowsWrapper(inner, clientName, desktop ? DESKTOP_UI_EXE : undefined);
+  try {
+    const { size } = await stat(built.path);
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="UrBackupClient-${clientId}${desktop ? '-St0r-Desktop' : ''}.exe"`);
+    res.setHeader('Content-Length', String(size));
+    await streamToResponse(createReadStream(built.path), res);
+  } finally {
+    await built.cleanup();
+  }
+}
+
+// The Windows client with the St0r Desktop UI. Unlike the plain installer there is no
+// fallback: anything else would silently leave the Desktop UI out.
+async function sendDesktopInstaller(clientId: string, res: ExpressResponse): Promise<void> {
+  if (!existsSync(DESKTOP_UI_EXE) || !(await hasMakensis())) {
+    res.status(503).json({
+      error: 'The installer with the St0r Desktop UI is not available on this server',
+      hint: 'It needs the nsis package on the St0r server (apt install nsis, then restart St0r). The standard Windows client is still available.',
+    });
+    return;
+  }
+  try {
+    await sendWindowsWrapper(clientId, true, res);
+  } catch (error) {
+    logger.error('Failed to build the Windows installer with the St0r Desktop UI:', error);
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    res.status(502).json({ error: 'Could not build the Windows installer with the St0r Desktop UI for this client' });
+  }
+}
+
 // Stream a fetch Response body out through Express without buffering it in
 // memory: honours backpressure and stops reading when the client disconnects.
 async function streamResponse(response: Response, res: ExpressResponse): Promise<void> {
@@ -200,21 +238,16 @@ router.get('/windows', authenticate, async (req: AuthRequest, res: ExpressRespon
 
     logger.info(`Windows client installer download for client ID: ${clientId}`);
 
+    if (req.query.desktop === '1') {
+      await sendDesktopInstaller(String(clientId), res);
+      return;
+    }
+
     try {
       // Wrapped so an existing client is removed first; otherwise it keeps its
       // old name and key (see services/installerWrapper.ts).
       if (await hasMakensis()) {
-        const { inner, clientName } = await fetchWholeInstaller(String(clientId), 'windows');
-        const built = await buildWindowsWrapper(inner, clientName);
-        res.setHeader('Content-Type', 'application/octet-stream');
-        res.setHeader('Content-Disposition', `attachment; filename="UrBackupClient-${clientId}.exe"`);
-        try {
-          const { size } = await stat(built.path);
-          res.setHeader('Content-Length', String(size));
-          await streamToResponse(createReadStream(built.path), res);
-        } finally {
-          await built.cleanup();
-        }
+        await sendWindowsWrapper(String(clientId), false, res);
         return;
       }
 

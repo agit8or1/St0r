@@ -2,6 +2,7 @@ import { execFile } from 'child_process';
 import { mkdtemp, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { fileURLToPath } from 'url';
 import { promisify } from 'util';
 import { logger } from '../utils/logger.js';
 
@@ -24,7 +25,72 @@ export function nsisString(s: string): string {
   return s.replace(/[\r\n"`]/g, ' ').replace(/\$/g, '$$$$');
 }
 
-export function windowsWrapperScript(clientName: string, innerPath: string, outPath: string): string {
+/**
+ * The St0r Desktop UI (desktop/), built from source by the Desktop UI workflow, which also checks that this file is
+ * exactly what the source builds. It lives under backend/ because that is what existing updaters copy.
+ */
+export const DESKTOP_UI_EXE = fileURLToPath(new URL('../../assets/St0r-Desktop.exe', import.meta.url));
+const DESKTOP_UI_VERSION = '0.4';
+const DESKTOP_UI_DIR = '$PROGRAMFILES64\\St0r Desktop UI';
+const DESKTOP_UI_REG = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\St0r Desktop UI';
+
+/**
+ * Adds the St0r Desktop UI after the UrBackup client is in place. It gets its own folder and uninstaller: UrBackup's
+ * uninstaller wipes the UrBackup folder. If it cannot be installed, the backup client still is.
+ */
+function desktopUiInstall(desktopExe: string): string {
+  return `
+  \${If} \${RunningX64}
+    DetailPrint "Installing the St0r Desktop UI..."
+    nsExec::Exec 'taskkill.exe /F /IM St0r-Desktop.exe'
+    Pop $0
+    Sleep 500
+    ClearErrors
+    SetOutPath "${DESKTOP_UI_DIR}"
+    File "/oname=St0r-Desktop.exe" "${nsisString(desktopExe)}"
+    \${If} \${Errors}
+      DetailPrint "The St0r Desktop UI could not be installed. The UrBackup client is installed."
+      MessageBox MB_ICONEXCLAMATION "The UrBackup client is installed, but the St0r Desktop UI could not be." /SD IDOK
+    \${Else}
+      WriteUninstaller "${DESKTOP_UI_DIR}\\Uninstall.exe"
+      SetShellVarContext all
+      CreateShortcut "$SMPROGRAMS\\St0r Desktop UI.lnk" "${DESKTOP_UI_DIR}\\St0r-Desktop.exe"
+      WriteRegStr HKLM "${DESKTOP_UI_REG}" "DisplayName" "St0r Desktop UI (preview)"
+      WriteRegStr HKLM "${DESKTOP_UI_REG}" "DisplayVersion" "${DESKTOP_UI_VERSION}"
+      WriteRegStr HKLM "${DESKTOP_UI_REG}" "Publisher" "St0r"
+      WriteRegStr HKLM "${DESKTOP_UI_REG}" "UninstallString" '"${DESKTOP_UI_DIR}\\Uninstall.exe"'
+      WriteRegStr HKLM "${DESKTOP_UI_REG}" "QuietUninstallString" '"${DESKTOP_UI_DIR}\\Uninstall.exe" /S'
+      WriteRegDWORD HKLM "${DESKTOP_UI_REG}" "NoModify" 1
+      WriteRegDWORD HKLM "${DESKTOP_UI_REG}" "NoRepair" 1
+      DetailPrint "The St0r Desktop UI is in the Start menu."
+    \${EndIf}
+    SetOutPath "$TEMP"
+  \${Else}
+    DetailPrint "The St0r Desktop UI needs 64-bit Windows; only the UrBackup client was installed."
+  \${EndIf}`;
+}
+
+const DESKTOP_UI_UNINSTALL = `
+UninstPage uninstConfirm
+UninstPage instfiles
+
+; Removes only the St0r Desktop UI; the UrBackup client stays.
+Section "Uninstall"
+  SetRegView 64
+  SetShellVarContext all
+  nsExec::Exec 'taskkill.exe /F /IM St0r-Desktop.exe'
+  Pop $0
+  Sleep 500
+  Delete "$SMPROGRAMS\\St0r Desktop UI.lnk"
+  Delete "$INSTDIR\\St0r-Desktop.exe"
+  Delete "$INSTDIR\\Uninstall.exe"
+  RMDir "$INSTDIR"
+  DeleteRegKey HKLM "${DESKTOP_UI_REG}"
+SectionEnd
+`;
+
+/** `desktopExe`: also install this St0r Desktop UI program. */
+export function windowsWrapperScript(clientName: string, innerPath: string, outPath: string, desktopExe?: string): string {
   const name = nsisString(clientName);
   return `Unicode true
 ManifestDPIAware true
@@ -100,9 +166,9 @@ Section
     MessageBox MB_ICONSTOP "The UrBackup client could not be installed (exit code $0)."
     Abort
   \${EndIf}
-  DetailPrint "The UrBackup client is installed. It connects to the server within a minute or two."
+  DetailPrint "The UrBackup client is installed. It connects to the server within a minute or two."${desktopExe ? desktopUiInstall(desktopExe) : ''}
 SectionEnd
-`;
+${desktopExe ? DESKTOP_UI_UNINSTALL : ''}`;
 }
 
 let makensisAvailable: boolean | null = null;
@@ -161,7 +227,7 @@ export async function readInstaller(response: Response, maxBytes = MAX_INSTALLER
  * Builds the Windows wrapper around UrBackup's preconfigured installer.
  * The caller streams `path` and then calls `cleanup`.
  */
-export async function buildWindowsWrapper(inner: Buffer, clientName: string): Promise<{ path: string; cleanup: () => Promise<void> }> {
+export async function buildWindowsWrapper(inner: Buffer, clientName: string, desktopExe?: string): Promise<{ path: string; cleanup: () => Promise<void> }> {
   const dir = await mkdtemp(join(tmpdir(), 'st0r-installer-'));
   const cleanup = () => rm(dir, { recursive: true, force: true });
   try {
@@ -169,7 +235,7 @@ export async function buildWindowsWrapper(inner: Buffer, clientName: string): Pr
     const outPath = join(dir, 'setup.exe');
     const scriptPath = join(dir, 'setup.nsi');
     await writeFile(innerPath, inner);
-    await writeFile(scriptPath, windowsWrapperScript(clientName, innerPath, outPath), 'utf8');
+    await writeFile(scriptPath, windowsWrapperScript(clientName, innerPath, outPath, desktopExe), 'utf8');
     await execFileAsync('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', scriptPath], { timeout: 120_000, maxBuffer: 4 * 1024 * 1024 });
     return { path: outPath, cleanup };
   } catch (err) {
