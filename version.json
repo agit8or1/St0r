@@ -1,8 +1,9 @@
 {
-  "version": "3.2.165",
-  "releaseDate": "2026-12-22",
+  "version": "3.2.166",
+  "releaseDate": "2026-12-26",
   "changelog": [
-    "desktop/ (preview source of the Windows client desktop UI, not built or installed): stack protection on, and \"Install here\" hidden until the program is code-signed.",
-    "No change to the server application: no migrations, no configuration or dependency changes."
+    "Agit8or Connect hardening (Connect is off by default): permissions, pauses, revocations and the kill switch are re-checked under a lock before each action, and backup incidents have unique IDs.",
+    "Action needed only if Connect is on: AGIT8OR_CONNECT_ALLOWED_SOURCES is now required; set it in backend/.env before updating, or Connect stays off.",
+    "No database migrations and no dependency changes."
   ]
 }
