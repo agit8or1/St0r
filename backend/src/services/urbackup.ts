@@ -55,10 +55,6 @@ export function resetUrBackupSessionCache(): void {
   shared.statusInFlight = null;
 }
 
-// Serialising whole API payloads for debug lines costs a JSON.stringify of every
-// status response even when debug logging is off; only do it when it is on.
-const debugOn = (): boolean => (logger as { isDebugEnabled?: () => boolean }).isDebugEnabled?.() === true;
-
 export class UrBackupService {
   private dbService: UrBackupDbService;
   private readonly STATUS_TTL = 15_000; // 15 seconds
@@ -160,7 +156,7 @@ export class UrBackupService {
         const loginUrl = `${URBACKUP_API_URL}?a=login&username=${encodeURIComponent(URBACKUP_USERNAME)}&password=${encodeURIComponent(URBACKUP_PASSWORD)}`;
         const loginResponse = await fetch(loginUrl);
         const loginData: any = JSON.parse(await loginResponse.text());
-        logger.debug(`[UrBackup API] Simple login ${loginData.success ? 'succeeded' : `failed (error ${loginData.error})`}`);
+        logger.debug(loginData.success ? '[UrBackup API] Simple login succeeded' : '[UrBackup API] Simple login failed');
         if (!loginData.success) {
           // Salt endpoint reported no-password mode, but login was still rejected.
           // Most commonly this means the account actually has a password set —
@@ -191,7 +187,7 @@ export class UrBackupService {
       let finalPassword: string;
       if (saltData.pbkdf2_rounds) {
         // Use PBKDF2 for newer UrBackup versions
-        logger.info(`[UrBackup API] Using session-based auth with PBKDF2 (${saltData.pbkdf2_rounds} rounds)`);
+        logger.info('[UrBackup API] Using session-based auth with PBKDF2');
 
         // Step 2a: MD5(salt + password) as binary
         const md5Binary = crypto.createHash('md5')
@@ -253,7 +249,7 @@ export class UrBackupService {
           : code === 1 ? 'unknown username'
           : code !== undefined ? `error ${code}`
           : 'credentials rejected';
-        logger.error(`[UrBackup API] Login failed (${reason}) for the account in URBACKUP_USERNAME`);
+        logger.error('[UrBackup API] Login failed for the account in URBACKUP_USERNAME');
         throw new Error(
           `UrBackup rejected the St0r login for the account in URBACKUP_USERNAME (${reason}). ` +
           'Check URBACKUP_USERNAME / URBACKUP_PASSWORD in the backend .env match a valid UrBackup admin account.'
@@ -267,7 +263,7 @@ export class UrBackupService {
       logger.info('[UrBackup API] Authenticated');
       return this.sessionId;
     } catch (error: any) {
-      logger.error('[UrBackup API] Failed to login to UrBackup server:', error);
+      logger.error('[UrBackup API] Failed to login to UrBackup server');
       // Preserve the underlying reason (wrong password, missing password, network,
       // etc.) so the UI shows something actionable instead of a generic message.
       const detail = error?.message ? `: ${error.message}` : '';
@@ -339,7 +335,8 @@ export class UrBackupService {
    * Make an authenticated API call to UrBackup
    */
   private async apiCall(action: string, params: Record<string, any> = {}): Promise<any> {
-    if (debugOn()) logger.debug(`[UrBackup API] ==> apiCall: action='${action}', params=`, JSON.stringify(params));
+    // Even debug output must exclude session URLs, form fields and upstream payloads.
+    logger.debug('[UrBackup API] Preparing API request');
 
     // Actions that REQUIRE a session - always get session first
     const requiresSession = ['start_backup', 'stop_backup', 'start_incr_file_backup', 'start_full_file_backup',
@@ -351,7 +348,7 @@ export class UrBackupService {
 
     if (requiresSession.includes(action)) {
       // Get session first for actions that require it
-      logger.debug(`[UrBackup API] Action '${action}' requires session - getting session first`);
+      logger.debug('[UrBackup API] Request requires a session');
       const session = await this.login();
       sessionForUrl = session;
       queryParams = new URLSearchParams({
@@ -373,8 +370,7 @@ export class UrBackupService {
         : `${URBACKUP_API_URL}?a=${action}`;
       const body = queryParams.toString();
 
-      logger.debug(`[UrBackup API] POST ${url}`);
-      logger.debug(`[UrBackup API] Body: ${body}`);
+      logger.debug('[UrBackup API] Sending POST request');
 
       // UrBackup API requires POST requests, not GET!
       let response = await fetch(url, {
@@ -386,20 +382,18 @@ export class UrBackupService {
         body: body
       });
 
-      logger.debug(`[UrBackup API] Response: ${response.status} ${response.statusText}`);
+      logger.debug(`[UrBackup API] Response status: ${response.status}`);
 
       // Get response text first to check if it's empty
       const responseText = await response.text();
-      logger.debug(`[UrBackup API] Response body: '${responseText}' (${responseText.length} bytes)`);
 
       let result: any;
 
       try {
         // Try to parse as JSON
         result = responseText ? JSON.parse(responseText) : {};
-        if (debugOn()) logger.debug(`[UrBackup API] Parsed result:`, JSON.stringify(result));
       } catch (parseError) {
-        logger.warn(`[UrBackup API] JSON parse error: ${parseError}`);
+        logger.warn('[UrBackup API] JSON parse error');
         // If parsing fails and status is 200, treat as success
         if (response.status === 200 || response.status === 204) {
           logger.info(`[UrBackup API] <== Empty response, treating as success`);
@@ -410,7 +404,7 @@ export class UrBackupService {
 
       // If a session-required action returns error:1, our cached session is stale — re-login and retry once
       if (result.error === 1 && requiresSession.includes(action)) {
-        logger.warn(`[UrBackup API] Session expired for '${action}', clearing cache and re-authenticating`);
+        logger.warn('[UrBackup API] Session expired, clearing cache and re-authenticating');
         this.invalidateSession(sessionForUrl);
         const freshSession = await this.login();
         const retryParams = new URLSearchParams({ ...params, a: action, ses: freshSession });
@@ -422,7 +416,6 @@ export class UrBackupService {
         });
         const retryText = await retryResp.text();
         result = retryText ? JSON.parse(retryText) : {};
-        if (debugOn()) logger.debug(`[UrBackup API] Re-auth retry result:`, JSON.stringify(result));
       }
 
       // If we get an error AND we didn't already use a session, try with session
@@ -441,8 +434,7 @@ export class UrBackupService {
           const retryUrl = `${URBACKUP_API_URL}?a=${action}&ses=${session}`;
           const retryBody = queryParams.toString();
 
-          logger.debug(`[UrBackup API] Retry POST ${retryUrl}`);
-          logger.debug(`[UrBackup API] Retry Body: ${retryBody}`);
+          logger.debug('[UrBackup API] Retrying POST request');
 
           response = await fetch(retryUrl, {
             method: 'POST',
@@ -453,30 +445,28 @@ export class UrBackupService {
             body: retryBody
           });
 
-          logger.debug(`[UrBackup API] Retry Response: ${response.status} ${response.statusText}`);
+          logger.debug(`[UrBackup API] Retry status: ${response.status}`);
 
           const authResponseText = await response.text();
-          logger.debug(`[UrBackup API] Retry Response body: '${authResponseText}' (${authResponseText.length} bytes)`);
 
           try {
             result = authResponseText ? JSON.parse(authResponseText) : {};
-            if (debugOn()) logger.debug(`[UrBackup API] Retry Parsed result:`, JSON.stringify(result));
           } catch (parseError) {
-            logger.warn(`[UrBackup API] Retry JSON parse error: ${parseError}`);
+            logger.warn('[UrBackup API] Retry JSON parse error');
             if (response.status === 200 || response.status === 204) {
               logger.info(`[UrBackup API] <== Retry empty response, treating as success`);
               return { success: true };
             }
             throw new Error(`Invalid JSON response: ${authResponseText}`, { cause: parseError });
           }
-        } catch (authError) {
-          logger.warn('[UrBackup API] Authentication failed, using unauthenticated request:', authError);
+        } catch {
+          logger.warn('[UrBackup API] Session retry failed, using original response');
         }
       }
 
       // Check for API errors
       if (result.error) {
-        logger.error(`[UrBackup API] API returned error: ${result.error}`);
+        logger.error('[UrBackup API] API returned an error');
         throw new Error(`UrBackup API error: ${result.error}`);
       }
 
@@ -486,10 +476,9 @@ export class UrBackupService {
         return { success: true };
       }
 
-      if (debugOn()) logger.debug(`[UrBackup API] <== Returning result:`, JSON.stringify(result));
       return result;
     } catch (error) {
-      logger.error(`API call failed for action ${action}:`, error);
+      logger.error('[UrBackup API] Request failed');
       throw error;
     }
   }
@@ -929,9 +918,9 @@ export class UrBackupService {
 
   // ========== WRITE OPERATIONS (Using Direct API Calls) ==========
 
-  async startFullFileBackup(clientName: string, clientId?: string | number) {
+  async startFullFileBackup(_clientName: string, clientId?: string | number) {
     try {
-      logger.info(`Starting full file backup for client: ${clientName} (ID: ${clientId})`);
+      logger.info('Starting full file backup');
 
       const params: any = {};
       if (clientId) {
@@ -946,17 +935,17 @@ export class UrBackupService {
         start_type: 'full_file'
       });
 
-      logger.info(`Full file backup started successfully for ${clientName}:`, result);
+      logger.info('Full file backup request completed');
       return result;
     } catch (error: any) {
-      logger.error(`Failed to start full file backup for ${clientName}:`, error.message);
+      logger.error('Failed to start full file backup');
       throw new Error(`Failed to start full file backup: ${error.message}`, { cause: error });
     }
   }
 
-  async startIncrementalFileBackup(clientName: string, clientId?: string | number) {
+  async startIncrementalFileBackup(_clientName: string, clientId?: string | number) {
     try {
-      logger.info(`Starting incremental file backup for client: ${clientName} (ID: ${clientId})`);
+      logger.info('Starting incremental file backup');
 
       const params: any = {};
       if (clientId) {
@@ -971,17 +960,17 @@ export class UrBackupService {
         start_type: 'incr_file'
       });
 
-      logger.info(`Incremental file backup started successfully for ${clientName}:`, result);
+      logger.info('Incremental file backup request completed');
       return result;
     } catch (error: any) {
-      logger.error(`Failed to start incremental file backup for ${clientName}:`, error.message);
+      logger.error('Failed to start incremental file backup');
       throw new Error(`Failed to start incremental file backup: ${error.message}`, { cause: error });
     }
   }
 
-  async startFullImageBackup(clientName: string, clientId?: string | number) {
+  async startFullImageBackup(_clientName: string, clientId?: string | number) {
     try {
-      logger.info(`Starting full image backup for client: ${clientName} (ID: ${clientId})`);
+      logger.info('Starting full image backup');
 
       const params: any = {};
       if (clientId) {
@@ -994,17 +983,17 @@ export class UrBackupService {
         start_type: 'full_image'
       });
 
-      logger.info(`Full image backup started successfully for ${clientName}:`, result);
+      logger.info('Full image backup request completed');
       return result;
     } catch (error: any) {
-      logger.error(`Failed to start full image backup for ${clientName}:`, error.message);
+      logger.error('Failed to start full image backup');
       throw new Error(`Failed to start full image backup: ${error.message}`, { cause: error });
     }
   }
 
-  async startIncrementalImageBackup(clientName: string, clientId?: string | number) {
+  async startIncrementalImageBackup(_clientName: string, clientId?: string | number) {
     try {
-      logger.info(`Starting incremental image backup for client: ${clientName} (ID: ${clientId})`);
+      logger.info('Starting incremental image backup');
 
       const params: any = {};
       if (clientId) {
@@ -1017,10 +1006,10 @@ export class UrBackupService {
         start_type: 'incr_image'
       });
 
-      logger.info(`Incremental image backup started successfully for ${clientName}:`, result);
+      logger.info('Incremental image backup request completed');
       return result;
     } catch (error: any) {
-      logger.error(`Failed to start incremental image backup for ${clientName}:`, error.message);
+      logger.error('Failed to start incremental image backup');
       throw new Error(`Failed to start incremental image backup: ${error.message}`, { cause: error });
     }
   }
@@ -1474,7 +1463,7 @@ export class UrBackupService {
       const result: any = await response.json();
       return { success: result?.saved_ok === true };
     } catch (error) {
-      logger.error('Failed to set client settings:', error);
+      logger.error('Failed to set client settings');
       throw error;
     }
   }
@@ -1604,7 +1593,7 @@ export class UrBackupService {
 
   async addClient(clientName: string) {
     try {
-      logger.info(`Adding new client via UrBackup API: ${clientName}`);
+      logger.info('Adding client via UrBackup API');
 
       // Use UrBackup's add_client API — it generates the correct internet_authkey
       // and stores it properly in the settings DB
@@ -1620,14 +1609,14 @@ export class UrBackupService {
         throw new Error(result.already_exists ? 'Client already exists' : 'Failed to add client via UrBackup API');
       }
 
-      logger.info(`Client ${String(clientName).replace(/[\r\n]/g, " ")} added with ID ${result.new_clientid}`); // never its auth key
+      logger.info('UrBackup client added');
       return {
         success: true,
         clientid: result.new_clientid,
         authkey: result.new_authkey
       };
     } catch (error: any) {
-      logger.error(`Failed to add client ${clientName}:`, error.message);
+      logger.error('Failed to add UrBackup client');
       throw new Error(`Failed to add client: ${error.message}`, { cause: error });
     }
   }
@@ -1663,31 +1652,31 @@ export class UrBackupService {
 
   async getClientAuthkey(clientId: string | number) {
     try {
-      logger.info(`Getting authentication key for client ID: ${clientId}`);
+      logger.info('Getting client authentication key');
       const numericId = typeof clientId === 'string' ? parseInt(clientId) : clientId;
       const authkey = await this.dbService.getClientAuthkey(numericId);
       return authkey;
     } catch (error: any) {
-      logger.error(`Failed to get auth key for client ${clientId}:`, error.message);
+      logger.error('Failed to get client authentication key');
       throw new Error(`Failed to get client authentication key: ${error.message}`, { cause: error });
     }
   }
 
   async updateClientName(clientId: string | number, newName: string) {
     try {
-      logger.info(`Updating client ${clientId} name to: ${newName}`);
+      logger.info('Updating client name');
       const numericId = typeof clientId === 'string' ? parseInt(clientId) : clientId;
       await this.setClientSettings(String(numericId), { name: newName });
       return { success: true };
     } catch (error: any) {
-      logger.error(`Failed to update client name:`, error.message);
+      logger.error('Failed to update client name');
       throw new Error(`Failed to update client name: ${error.message}`, { cause: error });
     }
   }
 
   async regenerateClientAuthkey(clientId: string | number): Promise<string> {
     try {
-      logger.info(`Regenerating authentication key for client ID: ${clientId}`);
+      logger.info('Regenerating client authentication key');
       const numericId = typeof clientId === 'string' ? parseInt(clientId) : clientId;
 
       // A new 64-character hex authentication key from the operating system's CSPRNG.
@@ -1696,10 +1685,10 @@ export class UrBackupService {
 
       await this.setClientSettings(String(numericId), { internet_authkey: newAuthkey });
 
-      logger.info(`Authentication key regenerated for client ${clientId}`);
+      logger.info('Client authentication key regenerated');
       return newAuthkey;
     } catch (error: any) {
-      logger.error(`Failed to regenerate auth key for client ${clientId}:`, error.message);
+      logger.error('Failed to regenerate client authentication key');
       throw new Error(`Failed to regenerate client authentication key: ${error.message}`, { cause: error });
     }
   }
