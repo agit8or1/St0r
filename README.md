@@ -66,7 +66,7 @@ Validated **61** · Implemented, tested **24** · Implemented, untested **2** ·
 
 </details>
 
-[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-26
+[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-27
 <!-- dev-status:end -->
 
 ---

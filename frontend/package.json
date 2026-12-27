@@ -1,6 +1,6 @@
 {
   "name": "urbackup-gui-frontend",
-  "version": "3.2.166",
+  "version": "3.2.167",
   "license": "MIT",
   "type": "module",
   "scripts": {
