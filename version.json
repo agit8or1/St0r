@@ -4,6 +4,7 @@
   "changelog": [
     "New on an endpoint's page: Windows + St0r Desktop (preview), UrBackup's Windows client with the endpoint's settings plus a native St0r app. The standard Windows download is unchanged. 64-bit Windows, not code-signed.",
     "The About page no longer scrolls sideways on phones.",
-    "No database migrations and no dependency changes."
+    "Agit8or Connect (off by default): waiting backup events are no longer sent under an endpoint's old customer after it moves.",
+    "One small database migration (016), applied automatically. No dependency changes."
   ]
 }

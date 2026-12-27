@@ -9,7 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.2.167] - 2026-12-27
 
-A second, optional Windows download that adds St0r's own desktop app. No database migrations and no dependency changes.
+A second, optional Windows download that adds St0r's own desktop app. One small database migration (016), which the
+updater applies automatically, and no dependency changes.
+
+*Corrected after release: these notes first said there were no database migrations, and left out #150.*
 
 ### Added
 - **Windows + St0r Desktop (preview)**, a second Windows download on an endpoint's page: UrBackup's client
@@ -20,6 +23,10 @@ A second, optional Windows download that adds St0r's own desktop app. No databas
 
 ### Fixed
 - The About page no longer scrolls sideways at phone widths when an update or a long version is shown (#152).
+- Agit8or Connect: queued backup events are tied to the endpoint's customer assignment, so after an endpoint moves to
+  another customer its waiting events are no longer sent under the old one (#150). Migration 016 adds an empty
+  `assignment_id` column to three Connect tables. If Connect is on, backup events still waiting when you update are
+  dropped, and the next collection sends each endpoint's current status. Connect is off by default.
 
 ### Security
 - Demo setup uses direct database client calls and passes SQL on standard input. Only a separate
