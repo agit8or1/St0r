@@ -7,11 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.167] - 2026-12-27
+
+A second, optional Windows download that adds St0r's own desktop app. No database migrations and no dependency changes.
+
 ### Added
 - **Windows + St0r Desktop (preview)**, a second Windows download on an endpoint's page: UrBackup's client
   with the endpoint's settings, plus a native St0r app for status, backups, restore, logs and settings. The standard
   Windows download is unchanged. The app needs 64-bit Windows, has its own uninstaller, and is not code-signed, like
-  St0r's other Windows installers. Contributed by Dezperados (EP-10, #112).
+  St0r's other Windows installers. Contributed by Dezperados (EP-10, #112, #154).
+  Starting, pausing and resuming backups from the app has not been tested against a server yet.
+
+### Fixed
+- The About page no longer scrolls sideways at phone widths when an update or a long version is shown (#152).
 
 ### Security
 - Demo setup uses direct database client calls and passes SQL on standard input. Only a separate

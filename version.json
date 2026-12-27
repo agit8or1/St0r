@@ -1,9 +1,9 @@
 {
-  "version": "3.2.166",
-  "releaseDate": "2026-12-26",
+  "version": "3.2.167",
+  "releaseDate": "2026-12-27",
   "changelog": [
-    "Agit8or Connect hardening (Connect is off by default): permissions, pauses, revocations and the kill switch are re-checked under a lock before each action, and backup incidents have unique IDs.",
-    "Action needed only if Connect is on: AGIT8OR_CONNECT_ALLOWED_SOURCES is now required; set it in backend/.env before updating, or Connect stays off.",
+    "New on an endpoint's page: Windows + St0r Desktop (preview), UrBackup's Windows client with the endpoint's settings plus a native St0r app. The standard Windows download is unchanged. 64-bit Windows, not code-signed.",
+    "The About page no longer scrolls sideways on phones.",
     "No database migrations and no dependency changes."
   ]
 }
