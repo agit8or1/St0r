@@ -412,6 +412,10 @@
             {
               "kind": "test",
               "ref": "backend/tests/installer-wrapper.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/installer-privacy.test.mjs"
             }
           ],
           "refs": [
@@ -429,6 +433,10 @@
             {
               "kind": "test",
               "ref": "backend/tests/installer-wrapper.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/installer-privacy.test.mjs"
             }
           ],
           "notes": "Serves UrBackup's own installer; the reporter of #19 has not confirmed the fix on Debian 12/13.",
@@ -549,6 +557,10 @@
             {
               "kind": "test",
               "ref": "backend/tests/installer-wrapper.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/installer-privacy.test.mjs"
             }
           ],
           "refs": [
@@ -1299,9 +1311,13 @@
             {
               "kind": "test",
               "ref": "backend/tests/log-redaction.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/installer-privacy.test.mjs"
             }
           ],
-          "notes": "The logger masks session ids, salts, nonces, password hashes, client auth keys and prefixed fields such as `urbackup_password` and `pushover_api_token` on every line. The UrBackup client no longer logs them, its request and response dumps are debug-level, and the settings save logs field names only.",
+          "notes": "The logger masks session ids, salts, nonces, password hashes, client auth keys and prefixed fields such as `urbackup_password` and `pushover_api_token` on every line. The UrBackup client no longer logs them, its request and response dumps are debug-level, and the settings save logs field names only. Installer routes log numeric client IDs and fixed failure messages. Upstream error bodies are discarded before retrying.",
           "refs": [
             "PR #54"
           ]
