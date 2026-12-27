@@ -7,12 +7,12 @@ badges and the block in the README are all generated from [`docs/roadmap.json`](
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 99.1%, testing and validation 96.5%, production readiness 70.1%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 99.1%, testing and validation 96.5%, production readiness 69.3%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 99.1%** · **Testing & validation 96.5%** · **Production readiness 70.1%**. These measure different things and are never combined; they cover the 87 current-release items, and 22 future items are listed but not counted.
+**Development completion 99.1%** · **Testing & validation 96.5%** · **Production readiness 69.3%**. These measure different things and are never combined; they cover the 88 current-release items, and 21 future items are listed but not counted.
 
-Validated **61** · Implemented, tested **23** · Implemented, untested **2** · In development **1** · Future **22**.
+Validated **61** · Implemented, tested **24** · Implemented, untested **2** · In development **1** · Future **21**.
 
 ## What St0r can and cannot do today
 
@@ -84,7 +84,7 @@ do not lower an item's level; they show up in the other two indicators.
 | [UrBackup integration](#urbackup) | 7 | 1 | 100% | 85.7% | 57.1% |
 | [Backup management and scheduling](#scheduling) | 4 | 1 | 100% | 100% | 100% |
 | [File and image backup management](#file-image) | 5 | 0 | 100% | 100% | 60% |
-| [Endpoint management](#endpoints) | 9 | 1 | 100% | 88.8% | 66.6% |
+| [Endpoint management](#endpoints) | 10 | 0 | 100% | 90% | 60% |
 | [Backup restoration and recovery](#restore) | 4 | 1 | 81.2% | 75% | 50% |
 | [Offsite replication](#replication) | 4 | 1 | 100% | 100% | 0% |
 | [Recovery verification and automated restore testing](#verification) | 5 | 2 | 100% | 100% | 60% |
@@ -147,7 +147,7 @@ Current release: 5 items, development 100%, testing & validation 100%, productio
 
 ## Endpoint management
 
-Current release: 9 items, development 100%, testing & validation 88.8%, production readiness 66.6%. 1 future item.
+Current release: 10 items, development 100%, testing & validation 90%, production readiness 60%.
 
 | ID | Item | Implementation | State | Evidence and notes |
 |---|---|---|---|---|
@@ -160,7 +160,7 @@ Current release: 9 items, development 100%, testing & validation 88.8%, producti
 | EP-7 | Managed mode: lock the endpoint's tray settings | Implemented | Implemented, tested | Awaiting a production check. · Test: [`backend/tests/endpoint-state.test.mjs`](backend/tests/endpoint-state.test.mjs) · Hides settings and disables exit/start buttons through capability bits, but only while the endpoint holds a persistent command channel (internet_connect_always). UrBackup cannot lock the tray password from the server. Not in use on the reference installation (no managed endpoints), so not observed there. · 2026-11-30: Partially implemented → Implemented: Reassessed against the code: St0r applies every lock UrBackup supports and turns on internet_connect_always itself so the lock holds between backups. The tray password cannot be set from any server; that is a UrBackup limitation, not missing St0r functionality. |
 | EP-8 | Assign endpoints to customers in bulk | Implemented | Validated | Reference installation, 2026-11-30: Endpoints are assigned to a customer on the reference installation. · [#8](https://github.com/agit8or1/St0r/issues/8) |
 | EP-9 | Per-endpoint storage quotas | Implemented | Implemented, untested | No test or production check recorded. · Implemented (migration 004); no test and no recorded quota enforcement in production. |
-| EP-10 | Native St0r desktop UI for the Windows UrBackup client | Early implementation | Future | Preview 0.4 source in desktop/, contributed under MIT in #112 (generated with ChatGPT; provenance checked against UrBackup's client source, see desktop/README.md). Shows status, starts and pauses backups, lists paths and logs, opens UrBackup's own dialogs, and respects the server's capability bits. Contributor confirmed no third-party source on 2026-12-19. Compiled on every change by the Desktop UI build workflow (not run, not signed, not published). Stack protection on (own guard and __fastfail handler, checked in CI, not yet run on Windows); "Install here" hidden until signed. Missing before it can ship: a full code review, tests on Windows, code signing, delivery to endpoints. Not in releases. · [#112](https://github.com/agit8or1/St0r/issues/112) |
+| EP-10 | Native St0r desktop UI for the Windows UrBackup client | Implemented | Implemented, tested | Awaiting a production check. · Test: [`backend/tests/desktop-installer.test.mjs`](backend/tests/desktop-installer.test.mjs) · Test: [`backend/tests/installer-wrapper.test.mjs`](backend/tests/installer-wrapper.test.mjs) · Version 0.4 in desktop/, contributed under MIT in #112 (generated with ChatGPT; provenance checked against UrBackup's client source, see desktop/README.md; no third-party source, confirmed 2026-12-19). Optional second Windows download on an endpoint's page: UrBackup's client plus this app, in its own folder with its own uninstaller; the standard download is unchanged. Shows status, starts and pauses backups, lists paths and logs, opens UrBackup's own dialogs, and respects the server's capability bits. The shipped program is checked in CI to be exactly what the source builds; CI also installs, runs and removes it on Windows with UrBackup's real client, but without a server, so starting and pausing backups from it is untested. Preview: not code-signed, and not yet used on a real endpoint with a server. · [#112](https://github.com/agit8or1/St0r/issues/112) |
 
 <a id="restore"></a>
 

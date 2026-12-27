@@ -29,12 +29,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 99.1%, testing and validation 96.5%, production readiness 70.1%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 99.1%, testing and validation 96.5%, production readiness 69.3%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 99.1%** · **Testing & validation 96.5%** · **Production readiness 70.1%**. These measure different things and are never combined; they cover the 87 current-release items, and 22 future items are listed but not counted.
+**Development completion 99.1%** · **Testing & validation 96.5%** · **Production readiness 69.3%**. These measure different things and are never combined; they cover the 88 current-release items, and 21 future items are listed but not counted.
 
-Validated **61** · Implemented, tested **23** · Implemented, untested **2** · In development **1** · Future **22**.
+Validated **61** · Implemented, tested **24** · Implemented, untested **2** · In development **1** · Future **21**.
 
 | Capability | State |
 |---|---|
@@ -50,7 +50,7 @@ Validated **61** · Implemented, tested **23** · Implemented, untested **2** ·
 | UrBackup integration | 7 | 1 | 100% | 85.7% | 57.1% |
 | Backup management and scheduling | 4 | 1 | 100% | 100% | 100% |
 | File and image backup management | 5 | 0 | 100% | 100% | 60% |
-| Endpoint management | 9 | 1 | 100% | 88.8% | 66.6% |
+| Endpoint management | 10 | 0 | 100% | 90% | 60% |
 | Backup restoration and recovery | 4 | 1 | 81.2% | 75% | 50% |
 | Offsite replication | 4 | 1 | 100% | 100% | 0% |
 | Recovery verification and automated restore testing | 5 | 2 | 100% | 100% | 60% |

@@ -543,6 +543,16 @@ class ApiService {
     );
   }
 
+  // The Windows client with the St0r Desktop UI (preview) alongside UrBackup's own tray.
+  async downloadWindowsDesktopInstaller(clientId: string, onProgress?: InstallerProgressFn): Promise<void> {
+    await this.downloadInstaller(
+      '/api/client-installer/windows',
+      `UrBackupClient-${clientId}-St0r-Desktop.exe`,
+      { clientid: clientId, desktop: '1' },
+      onProgress
+    );
+  }
+
   async downloadLinuxInstaller(authKey?: string, clientId?: string, clientName?: string, onProgress?: InstallerProgressFn): Promise<void> {
     await this.downloadInstaller(
       '/api/client-installer/linux',

@@ -6,9 +6,20 @@ for paths, settings, restore and Windows components. It talks only to the local 
 the client, its service and its backup engine untouched. Actions the server has locked (UrBackup's capability bits,
 St0r's managed mode) are shown as unavailable.
 
-**Status: preview, not part of St0r releases.** This is version 0.4 of a prototype contributed in
-[issue #112](https://github.com/agit8or1/St0r/issues/112). CI compiles it on every change (see *Building*), but it
-is not run or signed there, not included in release tarballs, and not installed on endpoints. Roadmap item EP-10 tracks what is missing before it can ship.
+**Status: preview, optional.** This is version 0.4 of a prototype contributed in
+[issue #112](https://github.com/agit8or1/St0r/issues/112). An endpoint's page in St0r offers it as an alternative
+Windows download, *Windows + St0r Desktop*. The standard Windows client is unchanged. Roadmap item EP-10
+tracks what is still missing.
+
+## Installing it
+
+That download is UrBackup's own client, configured for the endpoint, plus this program. It needs 64-bit Windows. The
+backup client, its service and its tray icon are the same as with the standard download; this adds a window to them.
+The program goes into `Program Files\St0r Desktop UI` with a Start menu entry. It does not start with Windows, and it
+has its own entry in Windows' installed apps, so it can be removed without touching the UrBackup client.
+
+The installer and the program are not code-signed, so Windows warns when the downloaded installer is run, as it does
+for St0r's standard Windows installer.
 
 ## Source and licence
 
@@ -49,6 +60,7 @@ redistributed; a build for users must come from reviewed source.
 | `src/pages.h` | The five pages: Overview, Backups, Restore, Logs, Settings |
 | `src/St0rLogo.h`, `src/St0rLogo.svg` | St0r's logo, as an embedded PNG and as SVG |
 | `src/make.sh` | Build script |
+| `tests/windows-smoke.ps1` | Installs, runs and removes it on Windows (CI only) |
 
 ## Building
 
@@ -56,9 +68,17 @@ redistributed; a build for users must come from reviewed source.
 `as` and `ld` with PE support (`ld -V` lists `i386pep`) and `g++`; it writes import stubs for the Windows DLLs from
 the declarations in `desktop.cpp`. The *Desktop UI build* workflow (`.github/workflows/desktop.yml`) builds it on
 every change to `desktop/`, fails on compiler warnings, and checks the result is a 64-bit Windows GUI program with the
-expected imports. It does not run it, sign it or publish it.
+expected imports. The compiler is a container pinned by digest, so a given source always builds the same bytes.
 
-## Before it can ship
+St0r ships the program as `backend/assets/St0r-Desktop.exe`, built by that workflow, which fails if the file is not
+byte for byte what `desktop/src` builds. After changing the source, commit the workflow's `st0r-desktop` artifact there.
+
+The workflow then puts it in St0r's installer with UrBackup's real client and runs `tests/windows-smoke.ps1` on
+Windows. That checks installing (clean, and over an existing client), the connection to the UrBackup service, every
+page, dark mode, the tray, a single running copy, and uninstalling. Its screenshots are the
+`desktop-screenshots` artifact.
+
+## Still open
 
 - A full code review. A first review (in #112) found the local protocol handling sound: it connects only to the local
   service, checks that the connection's other end is the `UrBackupClientBackend` service before sending the
@@ -67,11 +87,11 @@ expected imports. It does not run it, sign it or publish it.
   and the Restore page says "View backups" when the server has turned file restore off.
 - "Install here", which copies the program into the UrBackup folder in Program Files, is hidden until the program is
   signed (the Settings page says "Install: needs a signed build"). The copy code is kept in `shell.h` for then.
-- Tests that run it on Windows (CI only compiles it).
+- Use on real endpoints: connected to a server, with backups running and with the server's restrictions on. The
+  automated test's client has no server, so it cannot start, pause or resume a backup.
 - Stack protection is on (`-fstack-protector-strong -mstack-protector-guard=global`). With no C runtime,
   `desktop.cpp` supplies the guard, which `start()` fills from `RtlGenRandom` before anything else runs, and the
-  failure handler, which ends the process with `__fastfail` as MSVC's `/GS` does. CI checks it is compiled in; it has
-  not yet been run on Windows. Building needs GCC 11 or later (for `no_stack_protector` on `start()`).
+  failure handler, which ends the process with `__fastfail` as MSVC's `/GS` does. CI checks it is compiled in and
+  runs the result on Windows. Building needs GCC 11 or later (for `no_stack_protector` on `start()`).
 - Code signing: Windows warns before running unsigned programs, and St0r's release signature does not cover Windows
   executables.
-- A way to deliver it to endpoints, for example through St0r's installer wrapper.

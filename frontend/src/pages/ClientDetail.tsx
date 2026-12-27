@@ -50,7 +50,7 @@ export function ClientDetail() {
   const [authKeyError, setAuthKeyError] = useState<string | null>(null);
   const [serverInfo, setServerInfo] = useState<{ serverIP: string; serverPort: string; serverUrl: string } | null>(null);
   const [backupMessage, setBackupMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [installerBuild, setInstallerBuild] = useState<{ platform: 'windows' | 'linux'; progress: InstallerProgress } | null>(null);
+  const [installerBuild, setInstallerBuild] = useState<{ platform: InstallerPlatform; progress: InstallerProgress } | null>(null);
   const [installerMessage, setInstallerMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [deletingBackupId, setDeletingBackupId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
@@ -178,7 +178,7 @@ export function ClientDetail() {
     }
   };
 
-  const handleDownloadInstaller = async (platform: 'windows' | 'linux') => {
+  const handleDownloadInstaller = async (platform: InstallerPlatform) => {
     if (installerBuild) return;
     setInstallerMessage(null);
     const onProgress = (progress: InstallerProgress) => setInstallerBuild({ platform, progress });
@@ -196,6 +196,12 @@ export function ClientDetail() {
         setInstallerMessage({
           type: 'success',
           text: `Installer downloaded. Run UrBackupClient-${client.id}.exe on the Windows computer as an administrator. It removes any UrBackup client already there, with its old settings, and installs this one.`,
+        });
+      } else if (platform === 'windows-desktop') {
+        await api.downloadWindowsDesktopInstaller(client.id.toString(), onProgress);
+        setInstallerMessage({
+          type: 'success',
+          text: `Installer downloaded. Run UrBackupClient-${client.id}-St0r-Desktop.exe on the Windows computer as an administrator. It replaces any UrBackup client already there and adds the St0r Desktop UI to the Start menu.`,
         });
       } else {
         await api.downloadLinuxInstaller(undefined, client.id.toString(), clientName, onProgress);
@@ -483,6 +489,20 @@ export function ClientDetail() {
                 <p className="text-xs text-gray-500 dark:text-gray-400">Manual config needed</p>
               </div>
             </a>
+            <button
+              onClick={() => handleDownloadInstaller('windows-desktop')}
+              disabled={!!installerBuild}
+              aria-busy={installerBuild?.platform === 'windows-desktop'}
+              className="flex items-center gap-3 p-4 rounded-lg bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-700 hover:border-green-500 dark:hover:border-green-400 disabled:opacity-60 disabled:cursor-wait transition-colors group"
+            >
+              {installerBuild?.platform === 'windows-desktop'
+                ? <Loader2 className="h-8 w-8 text-green-600 dark:text-green-400 animate-spin" />
+                : <Monitor className="h-8 w-8 text-gray-600 dark:text-gray-400 group-hover:text-green-600 dark:group-hover:text-green-400 group-hover:scale-110 transition-all" />}
+              <div className="text-left">
+                <p className="font-semibold text-gray-900 dark:text-gray-100">Windows + St0r Desktop</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Preview: adds St0r's own app</p>
+              </div>
+            </button>
           </div>
         </div>
 
@@ -877,13 +897,15 @@ export function ClientDetail() {
   );
 }
 
+type InstallerPlatform = 'windows' | 'windows-desktop' | 'linux';
+
 function formatMB(bytes: number): string {
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
 /** Shown while UrBackup builds the installer (which can take a while) and while it downloads. */
-function InstallerBuildStatus({ platform, progress }: { platform: 'windows' | 'linux'; progress: InstallerProgress }) {
-  const name = platform === 'windows' ? 'Windows' : 'Linux';
+function InstallerBuildStatus({ platform, progress }: { platform: InstallerPlatform; progress: InstallerProgress }) {
+  const name = platform === 'linux' ? 'Linux' : 'Windows';
   const pct = progress.phase === 'downloading' && progress.total
     ? Math.min(100, Math.round((progress.received / progress.total) * 100))
     : null;

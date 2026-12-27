@@ -1,21 +1,26 @@
 name: Desktop UI build
 
-# Builds the St0r Desktop UI preview (desktop/, roadmap EP-10) from source with desktop/src/make.sh, so every
-# change to it is at least compiled. The runner's own g++ and binutils are enough: the program is freestanding
-# (no C runtime, no outside libraries) and make.sh writes the Windows import stubs itself.
+# Builds the St0r Desktop UI (desktop/, roadmap EP-10) from source with desktop/src/make.sh, checks that the copy St0r
+# ships (backend/assets/St0r-Desktop.exe) is exactly that build, puts it in St0r's Windows installer together with
+# UrBackup's own client, and runs both on Windows (desktop/tests/windows-smoke.ps1).
 #
-# This only proves it compiles and links into a 64-bit Windows program. It does not run it (there is no Windows
-# test yet), it is not signed, and nothing is uploaded or released: the preview is not distributed.
+# The compiler is a container pinned by digest, so the same source always gives the same bytes. After changing
+# desktop/src or the container, download the "st0r-desktop" artifact and commit it as backend/assets/St0r-Desktop.exe.
+# The program is not code-signed.
 
 on:
   push:
     branches: ['**']
     paths:
       - 'desktop/**'
+      - 'backend/assets/**'
+      - 'backend/src/services/installerWrapper.ts'
       - '.github/workflows/desktop.yml'
   pull_request:
     paths:
       - 'desktop/**'
+      - 'backend/assets/**'
+      - 'backend/src/services/installerWrapper.ts'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
@@ -30,7 +35,11 @@ jobs:
   build:
     name: Desktop UI build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    container: gcc:15@sha256:d7ba5f5bf309d1cc95c1b9513ed347af37cc999388ec0834e323a3390d27a356
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,3 +76,73 @@ jobs:
           echo "Functions checking the stack guard: $checks" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$checks" -ge 5 ] || { echo "::error::stack protection is not applied (only $checks checks)"; exit 1; }
           echo "Built $(stat -c %s "$exe") bytes, sha256 $(sha256sum "$exe" | cut -d' ' -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: st0r-desktop
+          path: desktop/src/St0r-Desktop.exe
+          if-no-files-found: error
+
+      - name: The shipped copy is this build
+        run: |
+          cmp desktop/src/St0r-Desktop.exe backend/assets/St0r-Desktop.exe || {
+            echo "::error::backend/assets/St0r-Desktop.exe is not what desktop/src builds; commit the st0r-desktop artifact of this run"
+            exit 1
+          }
+
+  installer:
+    name: Desktop UI installer
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build backend
+        working-directory: backend
+        run: |
+          npm ci --include=dev --no-audit --no-fund
+          npm run build
+      - name: Build the installer around UrBackup's own client
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends nsis
+          curl -fsSL --retry 3 -o client.exe 'https://hndl.urbackup.org/Client/2.5.32/UrBackup%20Client%202.5.32.exe'
+          echo '4f531d823db8ccaa384d383d26baab050c3739ae7f9b2e34566f4ca0466bf90a  client.exe' | sha256sum -c
+          node --input-type=module -e '
+            import { copyFileSync, readFileSync } from "node:fs";
+            import { buildWindowsWrapper, DESKTOP_UI_EXE } from "./backend/dist/services/installerWrapper.js";
+            const built = await buildWindowsWrapper(readFileSync("client.exe"), "CI smoke test", DESKTOP_UI_EXE);
+            copyFileSync(built.path, "setup.exe");
+            await built.cleanup();'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: setup.exe
+          retention-days: 1
+          if-no-files-found: error
+
+  windows:
+    name: Desktop UI on Windows
+    needs: installer
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+      - name: Install, run and uninstall it
+        shell: pwsh
+        run: ./desktop/tests/windows-smoke.ps1 -Setup setup.exe -Shots shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: desktop-screenshots
+          path: shots

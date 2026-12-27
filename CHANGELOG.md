@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Windows + St0r Desktop (preview)**, a second Windows download on an endpoint's page: UrBackup's client
+  with the endpoint's settings, plus a native St0r app for status, backups, restore, logs and settings. The standard
+  Windows download is unchanged. The app needs 64-bit Windows, has its own uninstaller, and is not code-signed, like
+  St0r's other Windows installers. Contributed by Dezperados (EP-10, #112).
+
 ### Security
 - Demo setup uses direct database client calls and passes SQL on standard input. Only a separate
   demo database can be reset. The capture environment quotes values and is created with mode 0600.
