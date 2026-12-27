@@ -16,7 +16,9 @@
  *
  * See scripts/demo/README.md for the full capture workflow.
  */
-import { execFileSync } from 'child_process';
+import { execFileSync } from 'node:child_process';
+import { parseEnv } from 'node:util';
+import { demoDatabase, environmentLine } from './database.mjs';
 import { mkdirSync, writeFileSync, readFileSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -29,27 +31,19 @@ const args = Object.fromEntries(
   process.argv.slice(2).flatMap((a, i, all) => (a.startsWith('--') ? [[a.slice(2), all[i + 1]]] : []))
 );
 const OUT = prepareOutDir(args.out, 'st0r-demo');
-const DB_NAME = args.db || 'st0r_demo';
-const URBACKUP_DB = args['urbackup-db'] || '/var/urbackup/backup_server.db';
+const DB_NAME = Object.hasOwn(args, 'db') ? args.db : 'st0r_demo';
+const URBACKUP_DB = resolve(args['urbackup-db'] || '/var/urbackup/backup_server.db');
 
 // Credentials for the demo database come from the backend .env, so this script
 // does not carry any of its own.
-const env = Object.fromEntries(
-  readFileSync(join(REPO, 'backend/.env'), 'utf8')
-    .split('\n')
-    .filter((l) => l.includes('=') && !l.trim().startsWith('#'))
-    .map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()])
-);
+const env = parseEnv(readFileSync(join(REPO, 'backend/.env'), 'utf8'));
 
-const sh = (cmd, cmdArgs, opts = {}) =>
-  execFileSync(cmd, cmdArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts });
-const mysqlDemo = (sql) =>
-  sh('mysql', ['-u', env.DB_USER, `-p${env.DB_PASSWORD}`, DB_NAME, '-e', sql], { stdio: ['ignore', 'pipe', 'ignore'] });
-// Seed SQL runs to hundreds of KB, past the argv limit — piped to sqlite3's stdin (no shell, no temp file).
-const sqlite = (file, sql) => {
-  return sh('sqlite3', [file], { input: sql, stdio: ['pipe', 'pipe', 'ignore'] });
-};
-const sqliteQuery = (file, sql) => sh('sqlite3', [file, sql], { stdio: ['ignore', 'pipe', 'ignore'] });
+const { initialize, query: mysqlDemo } = demoDatabase(DB_NAME, env);
+const options = { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] };
+const schemaOf = (file) => execFileSync('sudo', ['-n', 'sqlite3', '-readonly', file, '.schema'], options);
+const sqlite = (file, sql) => execFileSync('sqlite3', [file], {
+  ...options, input: sql, stdio: ['pipe', 'pipe', 'ignore'],
+});
 
 const now = Math.floor(Date.now() / 1000);
 const ts = (secs) => new Date(secs * 1000).toISOString().slice(0, 19).replace('T', ' ');
@@ -78,12 +72,12 @@ const demoSettingsDb = join(OUT, 'backup_server_settings.db');
 const storage = join(OUT, 'storage');
 
 console.log('  copying UrBackup schema (read-only) …');
-const schema = sh('sudo', ['-n', 'sqlite3', URBACKUP_DB, '.schema'], { stdio: ['ignore', 'pipe', 'ignore'] });
-const settingsSchema = sh('sudo', ['-n', 'sqlite3', URBACKUP_DB.replace('backup_server.db', 'backup_server_settings.db'), '.schema'], { stdio: ['ignore', 'pipe', 'ignore'] });
+const schema = schemaOf(URBACKUP_DB);
+const settingsSchema = schemaOf(URBACKUP_DB.replace('backup_server.db', 'backup_server_settings.db'));
 writeFileSync(join(OUT, 'schema.sql'), schema);
 writeFileSync(join(OUT, 'settings-schema.sql'), settingsSchema);
-sh('bash', ['-c', `sqlite3 "${demoDb}" < "${join(OUT, 'schema.sql')}"`]);
-sh('bash', ['-c', `sqlite3 "${demoSettingsDb}" < "${join(OUT, 'settings-schema.sql')}"`]);
+sqlite(demoDb, schema);
+sqlite(demoSettingsDb, settingsSchema);
 
 console.log('  seeding endpoints, backups and job logs …');
 const stmts = [];
@@ -155,7 +149,8 @@ sqlite(demoSettingsDb, Object.entries(settings)
 
 /* -------------------------------------------------------------- storage tree */
 console.log('  creating demo backup storage tree …');
-const latest = sqliteQuery(demoDb, `SELECT path FROM backups WHERE clientid=3 ORDER BY backuptime DESC LIMIT 1;`).trim();
+const latest = sqlite(demoDb, `SELECT path FROM backups WHERE clientid=3 ORDER BY backuptime DESC LIMIT 1;`).trim();
+if (!/^\d{6}-\d{4}$/.test(latest)) throw new Error('Unexpected demo backup path');
 const base = join(storage, 'SRV-FILES-03', latest);
 const files = {
   'Projects/2026-Q3/site-survey-notes.docx': 48213,
@@ -177,11 +172,7 @@ for (const [rel, size] of Object.entries(files)) {
 
 /* ------------------------------------------------------- demo app database */
 console.log('  creating demo application database …');
-sh('sudo', ['-n', 'mysql', '-e',
-  `DROP DATABASE IF EXISTS ${DB_NAME}; CREATE DATABASE ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO '${env.DB_USER}'@'localhost'; FLUSH PRIVILEGES;`], { stdio: 'ignore' });
-sh('bash', ['-c', `mysql -u ${env.DB_USER} -p'${env.DB_PASSWORD}' ${DB_NAME} < ${join(REPO, 'database/init/01_schema.sql')} 2>/dev/null`]);
-sh('bash', ['-c', `for m in ${join(REPO, 'database/migrations')}/*.sql; do mysql -u ${env.DB_USER} -p'${env.DB_PASSWORD}' ${DB_NAME} < "$m" 2>/dev/null; done`]);
+initialize(join(REPO, 'database'));
 
 // bcrypt hash of the demo password below — a throwaway credential for a
 // throwaway database, never used by any real installation.
@@ -261,7 +252,7 @@ writeFileSync(join(OUT, 'demo.env'), [
   `ST0R_DISK_GUARD_ENABLED=1`,
   `NODE_ENV=production`,
   '',
-].join('\n'));
+].map(environmentLine).join('\n'), { flag: 'wx', mode: 0o600 });
 
 console.log(`
 Demo environment ready.
