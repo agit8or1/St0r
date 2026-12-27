@@ -19,7 +19,7 @@ const helper = join(repo, 'setup/st0r-helper.sh');
 const serviceLib = join(repo, 'setup/service-user.sh');
 const work = realpathSync(mkdtempSync(join(tmpdir(), 'stor-priv-test-')));
 after(() => rmSync(work, { recursive: true, force: true }));
-const bash = (script, env = {}) => spawnSync('bash', ['-c', script], { env: { ...process.env, ...env }, encoding: 'utf-8' });
+const bash = (script, args = [], env = {}) => spawnSync('bash', ['-s', '--', ...args], { input: script, env: { ...process.env, ...env }, encoding: 'utf-8' });
 
 // ── The backend has no general sudo ─────────────────────────────────────────
 test('the backend runs sudo only for the launcher, the helper, and the one-time legacy update', () => {
@@ -51,12 +51,20 @@ writeFileSync(join(storage, 'clientA', '261107-2000_Image_C', 'Image_C.vhdz'), '
 mkdirSync(join(work, 'elsewhere', 'x'), { recursive: true });
 symlinkSync(join(work, 'elsewhere', 'x'), join(storage, 'clientA', 'escape'));
 function helperRun(...args) {
-  const quoted = args.map((a) => `'${a.replace(/'/g, `'\\''`)}'`).join(' ');
-  return bash(`source "${helper}"; id() { echo 0; }; backup_folder() { printf '%s\\n' "${storage}"; }; main ${quoted}`);
+  return bash(`source "$1"; storage="$2"; shift 2; id() { echo 0; }; backup_folder() { printf '%s\\n' "$storage"; }; main "$@"`,
+    [helper, storage, ...args]);
 }
 
+test('shell fixture passes unusual paths as literal data', () => {
+  const path = `--fixture ' " $HOME & spaces`;
+  const result = bash('printf "%s" "$1"', [path]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, path);
+});
+
 test('helper: delete-backup accepts only a backup inside the storage folder', () => {
-  const ok = bash(`source "${helper}"; backup_folder() { printf '%s\\n' "${storage}"; }; inside_storage "${storage}/clientA/261107-2000"`);
+  const ok = bash(`source "$1"; storage="$2"; backup_folder() { printf '%s\\n' "$storage"; }; inside_storage "$storage/clientA/261107-2000"`,
+    [helper, storage]);
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(ok.stdout.trim(), `${storage}/clientA/261107-2000`);
   for (const bad of [
@@ -133,18 +141,18 @@ test('st0r_migrate hands the install, its backups and the unit to the new accoun
   writeFileSync(join(t, 'unit'), '[Service]\nUser=administrator\nGroup=administrator\nExecStart=/usr/bin/node x\n');
   // find -exec runs chown from PATH, so the stand-in is an executable.
   mkdirSync(join(t, 'bin'));
-  writeFileSync(join(t, 'bin', 'chown'), `#!/bin/sh\necho "chown $*" >> "${t}/calls"\n`, { mode: 0o755 });
+  writeFileSync(join(t, 'bin', 'chown'), `#!/bin/sh\necho "chown $*" >> "$FIXTURE_ROOT/calls"\n`, { mode: 0o755 });
   const r = bash(`
-    source "${serviceLib}"
-    ST0R_INSTALL_DIR="${t}/opt/urbackup-gui"; ST0R_BACKUP_PREFIX="${t}/opt/urbackup-gui-backup-"
-    ST0R_UNIT_FILE="${t}/unit"; ST0R_ROOT_LOGS=()
+    source "$1"
+    ST0R_INSTALL_DIR="$FIXTURE_ROOT/opt/urbackup-gui"; ST0R_BACKUP_PREFIX="$FIXTURE_ROOT/opt/urbackup-gui-backup-"
+    ST0R_UNIT_FILE="$FIXTURE_ROOT/unit"; ST0R_ROOT_LOGS=()
     id() { echo st0r; }
-    systemctl() { echo "systemctl $*" >> "${t}/calls"; }
-    st0r_migrate administrator st0r`, { PATH: `${join(t, 'bin')}:${process.env.PATH}` });
+    systemctl() { echo "systemctl $*" >> "$FIXTURE_ROOT/calls"; }
+    st0r_migrate administrator st0r`, [serviceLib], { FIXTURE_ROOT: t, PATH: `${join(t, 'bin')}:${process.env.PATH}` });
   assert.equal(r.status, 0, r.stderr);
   const calls = readFileSync(join(t, 'calls'), 'utf-8');
   for (const p of ['opt/urbackup-gui', 'opt/urbackup-gui/backend/.env', 'opt/urbackup-gui-backup-20261110-133357']) {
-    assert.match(calls, new RegExp(`chown -h st0r:st0r .*${t}/${p}( |$)`, 'm'), p);
+    assert.match(calls, new RegExp(`chown -h st0r:st0r .*${escapeRegExp(t)}/${p}( |$)`, 'm'), p);
   }
   assert.match(calls, /systemctl daemon-reload/);
   const unit = readFileSync(join(t, 'unit'), 'utf-8');
@@ -155,17 +163,17 @@ test('st0r_migrate hands the install, its backups and the unit to the new accoun
 
 test('st0r_preflight refuses a Node.js the service account could modify', () => {
   const r = bash(`
-    source "${serviceLib}"
+    source "$1"
     st0r_backup_folder() { :; }
     runuser() { shift 3; if [ "$1" = test ] && [ "$2" = -w ]; then [ "$3" = /opt/node/bin/node ]; return; fi; return 0; }
-    st0r_preflight st0r /opt/node/bin/node`);
+    st0r_preflight st0r /opt/node/bin/node`, [serviceLib]);
   assert.notEqual(r.status, 0);
   assert.match(r.stdout, /could modify \/opt\/node\/bin\/node/);
   const ok = bash(`
-    source "${serviceLib}"
+    source "$1"
     st0r_backup_folder() { :; }
     runuser() { shift 3; if [ "$1" = test ] && [ "$2" = -w ]; then return 1; fi; return 0; }
-    st0r_preflight st0r /usr/bin/node`);
+    st0r_preflight st0r /usr/bin/node`, [serviceLib]);
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
 });
 
@@ -221,13 +229,13 @@ function fakeSqliteTree(binary) {
   execFileSync('tar', ['czf', join(t, 'srv', 'v6.0.1', name), '-C', join(t, 'asset'), 'build']);
   // curl stand-in: "downloads" from the local srv directory.
   mkdirSync(join(t, 'bin'));
-  writeFileSync(join(t, 'bin', 'curl'), `#!/bin/bash\nout=""; url=""\nwhile [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2;; --proto|--max-time) shift 2;; -*) shift;; *) url="$1"; shift;; esac; done\necho "$url" >> "${t}/urls"\ncp "${t}/srv/\${url#file://srv/}" "$out"\n`, { mode: 0o755 });
+  writeFileSync(join(t, 'bin', 'curl'), `#!/bin/bash\nout=""; url=""\nwhile [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2;; --proto|--max-time) shift 2;; -*) shift;; *) url="$1"; shift;; esac; done\necho "$url" >> "$FIXTURE_ROOT/urls"\ncp "$FIXTURE_ROOT/srv/\${url#file://srv/}" "$out"\n`, { mode: 0o755 });
   return { t, backend, name, digest: createHash('sha256').update(readFileSync(join(t, 'srv', 'v6.0.1', name))).digest('hex') };
 }
 function installSqlite(f, sum) {
   writeFileSync(join(f.t, 'sums'), `# test\n${sum}  ${f.name}\n`);
   return spawnSync('bash', [join(repo, 'setup/install-sqlite3.sh'), f.backend], {
-    env: { ...process.env, PATH: `${join(f.t, 'bin')}:${process.env.PATH}`, ST0R_SQLITE3_SUMS: join(f.t, 'sums'), ST0R_SQLITE3_BASE_URL: 'file://srv' },
+    env: { ...process.env, FIXTURE_ROOT: f.t, PATH: `${join(f.t, 'bin')}:${process.env.PATH}`, ST0R_SQLITE3_SUMS: join(f.t, 'sums'), ST0R_SQLITE3_BASE_URL: 'file://srv' },
     encoding: 'utf-8',
   });
 }

@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Windows download is unchanged. The app needs 64-bit Windows, has its own uninstaller, and is not code-signed, like
   St0r's other Windows installers. Contributed by Dezperados (EP-10, #112).
 
+### Security
+- Demo setup uses direct database client calls and passes SQL on standard input. Only a separate
+  demo database can be reset. The capture environment quotes values and is created with mode 0600.
+- Privilege tests pass temporary paths and arguments as data to fixed shell scripts.
+
 ## [3.2.166] - 2026-12-26
 
 Agit8or Connect hardening. Connect is off by default; installations that have not turned it on are unaffected.
