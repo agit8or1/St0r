@@ -46,8 +46,8 @@ async function getClientFacingServer(): Promise<{ address: string; port: string 
     if (address) {
       return { address, port: port || '55415' };
     }
-  } catch (error) {
-    logger.warn(`Could not read internet_server from UrBackup settings, falling back to configuration: ${error}`);
+  } catch {
+    logger.warn('Could not read internet_server from UrBackup settings, falling back to configuration');
   }
 
   return {
@@ -93,7 +93,7 @@ async function resolveClient(clientId: string): Promise<{ name: string; authkey:
 
   const name = settings?.clientname ? String(settings.clientname).trim() : '';
   if (!name) {
-    throw new Error(`No client with id ${clientId} exists in UrBackup`);
+    throw new Error('Client missing from UrBackup');
   }
 
   const rawAuthkey = settings?.internet_authkey;
@@ -116,19 +116,16 @@ async function fetchPreconfiguredInstaller(
   const urbackupApiUrl = process.env.URBACKUP_API_URL || 'http://localhost:55414/x';
   const downloadUrl = `${urbackupApiUrl}?a=download_client&clientid=${encodeURIComponent(clientId)}&os=${targetOs}&authkey=${encodeURIComponent(authkey)}`;
 
-  logger.info(`Fetching pre-configured ${targetOs} installer from UrBackup for client ${clientId}`);
+  logger.info(`Fetching pre-configured ${targetOs} installer from UrBackup for client ${Number(clientId)}`);
 
   const response = await fetch(downloadUrl);
 
-  if (!response.ok) {
-    throw new Error(`UrBackup returned ${response.status}`);
-  }
-
-  // UrBackup reports failures as a text/html or text/plain body rather than an HTTP error
-  const contentType = response.headers.get('content-type') || '';
-  if (contentType.includes('text/html') || contentType.includes('text/plain')) {
-    const errorText = await response.text();
-    throw new Error(errorText.includes('ERROR') ? errorText : `Unexpected response from UrBackup: ${errorText.slice(0, 200)}`);
+  // Some upstream failures arrive as text with status 200. Do not buffer
+  // or propagate their contents; they may include the authenticated URL.
+  const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
+  if (!response.ok || contentType.includes('text/html') || contentType.includes('text/plain')) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error('UrBackup did not return an installer');
   }
 
   return { response, clientName: name };
@@ -146,7 +143,7 @@ async function fetchWholeInstaller(
       return { inner: await readInstaller(response), clientName };
     } catch (err) {
       if (attempt >= 2) throw err;
-      logger.warn(`Installer download from UrBackup failed, retrying: ${err instanceof Error ? err.message : String(err)}`);
+      logger.warn('Installer download from UrBackup failed, retrying');
     }
   }
 }
@@ -179,8 +176,8 @@ async function sendDesktopInstaller(clientId: string, res: ExpressResponse): Pro
   }
   try {
     await sendWindowsWrapper(clientId, true, res);
-  } catch (error) {
-    logger.error('Failed to build the Windows installer with the St0r Desktop UI:', error);
+  } catch {
+    logger.error('Failed to build the Windows installer with the St0r Desktop UI');
     if (res.headersSent) {
       res.destroy();
       return;
@@ -209,8 +206,8 @@ router.get('/server-info', authenticate, async (req: Request, res: ExpressRespon
       // is what the installer is configured with.
       serverUrl: `${address}:${port}`
     });
-  } catch (error) {
-    logger.error('Failed to get server info:', error);
+  } catch {
+    logger.error('Failed to get server info');
     res.status(500).json({ error: 'Failed to get server information' });
   }
 });
@@ -229,17 +226,17 @@ router.get('/windows', authenticate, async (req: AuthRequest, res: ExpressRespon
       return;
     }
 
-    if (!/^[0-9]{1,10}$/.test(String(clientId))) {
+    if (typeof clientId !== 'string' || !/^[0-9]{1,10}$/.test(clientId)) {
       res.status(400).json({ error: 'Invalid clientId: must be numeric' });
       return;
     }
 
-    if (!(await assertClientAccess(req, res, { id: String(clientId) }))) return;
+    if (!(await assertClientAccess(req, res, { id: clientId }))) return;
 
-    logger.info(`Windows client installer download for client ID: ${clientId}`);
+    logger.info(`Windows client installer download for client ID: ${Number(clientId)}`);
 
     if (req.query.desktop === '1') {
-      await sendDesktopInstaller(String(clientId), res);
+      await sendDesktopInstaller(clientId, res);
       return;
     }
 
@@ -247,11 +244,11 @@ router.get('/windows', authenticate, async (req: AuthRequest, res: ExpressRespon
       // Wrapped so an existing client is removed first; otherwise it keeps its
       // old name and key (see services/installerWrapper.ts).
       if (await hasMakensis()) {
-        await sendWindowsWrapper(String(clientId), false, res);
+        await sendWindowsWrapper(clientId, false, res);
         return;
       }
 
-      const { response } = await fetchPreconfiguredInstaller(String(clientId), 'windows');
+      const { response } = await fetchPreconfiguredInstaller(clientId, 'windows');
       res.setHeader('Content-Type', 'application/octet-stream');
       res.setHeader('Content-Disposition', `attachment; filename="UrBackupClient-${clientId}.exe"`);
       const contentLength = response.headers.get('content-length');
@@ -259,8 +256,8 @@ router.get('/windows', authenticate, async (req: AuthRequest, res: ExpressRespon
         res.setHeader('Content-Length', contentLength);
       }
       await streamResponse(response, res);
-    } catch (error) {
-      logger.error('Failed to fetch pre-configured installer:', error);
+    } catch {
+      logger.error('Failed to fetch pre-configured installer');
       if (res.headersSent) {
         res.destroy();
         return;
@@ -276,8 +273,8 @@ router.get('/windows', authenticate, async (req: AuthRequest, res: ExpressRespon
         res.status(500).json({ error: 'Installer not available' });
       }
     }
-  } catch (error) {
-    logger.error('Failed to serve Windows client installer:', error);
+  } catch {
+    logger.error('Failed to serve Windows client installer');
     res.status(500).json({ error: 'Failed to serve installer' });
   }
 });
@@ -293,17 +290,17 @@ router.get('/linux', authenticate, async (req: AuthRequest, res: ExpressResponse
     return;
   }
 
-  if (!/^[0-9]{1,10}$/.test(String(clientId))) {
+  if (typeof clientId !== 'string' || !/^[0-9]{1,10}$/.test(clientId)) {
     res.status(400).json({ error: 'Invalid clientId: must be numeric' });
     return;
   }
 
-  if (!(await assertClientAccess(req, res, { id: String(clientId) }))) return;
+  if (!(await assertClientAccess(req, res, { id: clientId }))) return;
 
-  logger.info(`Linux client installer download for client ID: ${clientId}`);
+  logger.info(`Linux client installer download for client ID: ${Number(clientId)}`);
 
   try {
-    const { inner, clientName } = await fetchWholeInstaller(String(clientId), 'linux');
+    const { inner, clientName } = await fetchWholeInstaller(clientId, 'linux');
 
     // Removes an existing client's settings before UrBackup's installer runs
     // (see services/installerWrapper.ts).
@@ -317,12 +314,11 @@ router.get('/linux', authenticate, async (req: AuthRequest, res: ExpressResponse
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Length', String(body.length));
     res.end(body);
-  } catch (error) {
-    logger.error('Failed to generate Linux client installer:', error);
-    const detail = error instanceof Error ? error.message : String(error);
+  } catch {
+    logger.error('Failed to generate Linux client installer');
     res.status(502).json({
       error: 'Could not build the Linux installer for this client',
-      detail,
+      detail: 'The installer could not be retrieved or prepared.',
       hint: 'UrBackup must be reachable and the client must have an internet authkey. Check that the urbackupsrv service is running and that this client exists in UrBackup.'
     });
   }
@@ -340,8 +336,8 @@ router.get('/downloads/UrBackupClient.exe', async (req: Request, res: ExpressRes
 
     res.setHeader('Content-Type', 'application/octet-stream');
     res.sendFile(installerPath);
-  } catch (error) {
-    logger.error('Failed to serve raw installer:', error);
+  } catch {
+    logger.error('Failed to serve raw installer');
     res.status(500).send('Failed to serve installer');
   }
 });
