@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, existsSync, fstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { demoDatabase, environmentLine } from './demo/database.mjs';
@@ -42,9 +42,14 @@ test('schema and migrations use stdin in order and credentials stay private', (t
     assert.match(args[0], /^--defaults-file=/);
     const file = args[0].slice('--defaults-file='.length);
     files.push(file);
-    assert.equal(statSync(file).mode & 0o777, 0o600);
-    const line = readFileSync(file, 'utf8').split('\n')[2];
-    assert.equal(line.slice(10, -1).replaceAll('\\"', '"').replaceAll('\\\\', '\\'), env.DB_PASSWORD);
+    const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW);
+    try {
+      assert.equal(fstatSync(fd).mode & 0o777, 0o600);
+      const line = readFileSync(fd, 'utf8').split('\n')[2];
+      assert.equal(line.slice(10, -1).replaceAll('\\"', '"').replaceAll('\\\\', '\\'), env.DB_PASSWORD);
+    } finally {
+      closeSync(fd);
+    }
     inputs.push(String(options.input));
   });
   db.initialize(dir);

@@ -19,7 +19,7 @@ const helper = join(repo, 'setup/st0r-helper.sh');
 const serviceLib = join(repo, 'setup/service-user.sh');
 const work = realpathSync(mkdtempSync(join(tmpdir(), 'stor-priv-test-')));
 after(() => rmSync(work, { recursive: true, force: true }));
-const bash = (script, args = [], env = {}) => spawnSync('bash', ['-c', script, 'fixture', ...args], { env: { ...process.env, ...env }, encoding: 'utf-8' });
+const bash = (script, args = [], env = {}) => spawnSync('bash', ['-s', '--', ...args], { input: script, env: { ...process.env, ...env }, encoding: 'utf-8' });
 
 // ── The backend has no general sudo ─────────────────────────────────────────
 test('the backend runs sudo only for the launcher, the helper, and the one-time legacy update', () => {
@@ -56,7 +56,7 @@ function helperRun(...args) {
 }
 
 test('shell fixture passes unusual paths as literal data', () => {
-  const path = `fixture ' " $HOME & spaces`;
+  const path = `--fixture ' " $HOME & spaces`;
   const result = bash('printf "%s" "$1"', [path]);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, path);
