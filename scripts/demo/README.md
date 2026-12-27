@@ -34,6 +34,12 @@ directory (mode 0700, printed at the end; below it is `$DEMO`), plus the `st0r_d
 directory is created with mode 0700 if missing; an existing one must be a real directory you own (not a symbolic
 link), because the script empties it first.
 
+The builder resets the demo database. Use the default name or `--db st0r_demo_<suffix>` with
+lowercase letters, digits and underscores. The name must differ from the configured application
+database. The builder reads `backend/.env` using Node's environment file parser, passes SQL on
+standard input, and removes its private database client option file after each command.
+Keep `demo.env` private. It contains credentials and is written with owner-only permissions.
+
 ## 2. Start the demo instance
 
 ```bash
