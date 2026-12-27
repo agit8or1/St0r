@@ -86,6 +86,17 @@ test('St0r on phones, tablets and desktops', { skip, timeout: 600_000 }, async (
         await ready(page, path);
         const sw = await page.evaluate(() => document.documentElement.scrollWidth);
         if (sw > width + 1) wide.push(`${path} is ${sw} px wide`);
+        if (path === '/about') {
+          // A long build identifier must wrap without pushing the update controls off screen.
+          const expanded = await page.getByTestId('st0r-version').evaluate((el) => {
+            const original = el.textContent;
+            try {
+              el.textContent = '3.2.157-development-0123456789abcdef0123456789abcdef';
+              return document.documentElement.scrollWidth;
+            } finally { el.textContent = original; }
+          });
+          if (expanded > width + 1) wide.push(`/about with a long version is ${expanded} px wide`);
+        }
       }
       assert.deepEqual(wide, []);
       assert.deepEqual(page.problems, []);
