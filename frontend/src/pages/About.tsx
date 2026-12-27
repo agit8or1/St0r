@@ -315,7 +315,7 @@ export function About() {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 max-lg:[overflow-wrap:anywhere]">
         {/* Header */}
         <div className="flex items-center gap-3">
           <Info className="h-8 w-8 text-primary-600 dark:text-primary-400" />
@@ -326,9 +326,9 @@ export function About() {
 
         {/* Main About Card */}
         <div className="card">
-          <div className="p-8 bg-linear-to-br from-primary-50 to-blue-50 dark:from-primary-900/20 dark:to-blue-900/20 rounded-lg border border-primary-200 dark:border-primary-800">
+          <div className="p-4 lg:p-8 bg-linear-to-br from-primary-50 to-blue-50 dark:from-primary-900/20 dark:to-blue-900/20 rounded-lg border border-primary-200 dark:border-primary-800">
             <div className="flex items-start gap-6">
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <div className="mb-3">
                   <Logo size="lg" showText={true} />
                 </div>
@@ -374,7 +374,7 @@ export function About() {
         </div>
 
         {/* Features Grid */}
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Key Features */}
           <div className="card">
             <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
@@ -467,7 +467,7 @@ export function About() {
           <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
             System Information
           </h3>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">License</p>
               <p className="text-base font-medium text-gray-900 dark:text-gray-100">MIT</p>
@@ -501,10 +501,10 @@ export function About() {
           </h3>
 
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between max-lg:flex-wrap max-lg:gap-3">
               <div>
                 <p className="text-base font-medium text-gray-900 dark:text-gray-100">
-                  Current version: <span className="text-blue-600 dark:text-blue-400">{currentVersion}</span>
+                  Current version: <span data-testid="st0r-version" className="text-blue-600 dark:text-blue-400">{currentVersion}</span>
                 </p>
                 {latestVersion && (
                   <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
@@ -538,7 +538,7 @@ export function About() {
 
                 {updateAvailable && (
                   confirmingUpdate ? (
-                    <div className="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-300 dark:border-blue-700 rounded-lg px-3 py-1.5">
+                    <div className="flex items-center gap-2 max-lg:flex-wrap bg-blue-50 dark:bg-blue-900/20 border border-blue-300 dark:border-blue-700 rounded-lg px-3 py-1.5">
                       <span className="text-sm text-blue-800 dark:text-blue-200 font-medium">Service will restart — confirm?</span>
                       <button onClick={() => { setConfirmingUpdate(false); triggerUpdate(false); }} className="btn btn-primary btn-sm flex items-center gap-1">
                         <Download className="h-3 w-3" /> Yes, Update
@@ -553,7 +553,7 @@ export function About() {
                 )}
 
                 {confirmingReinstall ? (
-                  <div className="flex items-center gap-2 bg-orange-50 dark:bg-orange-900/20 border border-orange-300 dark:border-orange-700 rounded-lg px-3 py-1.5">
+                  <div className="flex items-center gap-2 max-lg:flex-wrap bg-orange-50 dark:bg-orange-900/20 border border-orange-300 dark:border-orange-700 rounded-lg px-3 py-1.5">
                     <span className="text-sm text-orange-800 dark:text-orange-200 font-medium">Reinstall current version?</span>
                     <button onClick={() => { setConfirmingReinstall(false); triggerUpdate(true); }} className="btn btn-sm flex items-center gap-1 bg-orange-500 text-white hover:bg-orange-600 border-orange-500">
                       <Download className="h-3 w-3" /> Yes, Reinstall
@@ -633,7 +633,7 @@ export function About() {
                 </button>
                 {ubVersion?.updateAvailable && (
                   ubConfirming ? (
-                    <div className="flex items-center gap-2 bg-orange-50 dark:bg-orange-900/20 border border-orange-300 dark:border-orange-700 rounded-lg px-3 py-1.5">
+                    <div className="flex items-center gap-2 max-lg:flex-wrap bg-orange-50 dark:bg-orange-900/20 border border-orange-300 dark:border-orange-700 rounded-lg px-3 py-1.5">
                       <span className="text-sm text-orange-800 dark:text-orange-200 font-medium">Update UrBackup server?</span>
                       <button onClick={() => { setUbConfirming(false); triggerUrBackupUpdate(); }} className="btn btn-primary btn-sm flex items-center gap-1">
                         <Download className="h-3 w-3" /> Yes, Update

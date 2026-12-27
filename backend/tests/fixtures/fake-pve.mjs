@@ -17,9 +17,18 @@ export function makeCert(dir) {
   return { key: readFileSync(key), cert: readFileSync(crt), fingerprint: fp.trim() };
 }
 
-function download(url) {
+// Only the server bound by the test can supply a disk. Neither the host
+// nor the port of the outbound request comes from the submitted form.
+export async function downloadArtifact(url, server) {
+  const bound = server?.address();
+  if (!bound || bound.address !== '127.0.0.1') throw new Error('Artifact server must listen on loopback');
+  const base = `http://127.0.0.1:${bound.port}`;
+  const path = typeof url === 'string' ? url.slice(base.length) : '';
+  if (typeof url !== 'string' || !url.startsWith(base) || !/^\/api\/recovery\/artifacts\/[0-9a-f]{64}\/st0r-drill-[0-9a-f]{12}-a[0-9]+\.(raw|qcow2)$/.test(path)) {
+    throw new Error('Unexpected drill artifact URL');
+  }
   return new Promise((resolve, reject) => {
-    httpGet(url, (res) => {
+    httpGet({ hostname: '127.0.0.1', port: bound.port, path, agent: false }, (res) => {
       if (res.statusCode !== 200) { reject(new Error(`download HTTP ${res.statusCode}`)); res.resume(); return; }
       const chunks = []; res.on('data', (c) => chunks.push(c)); res.on('end', () => resolve(Buffer.concat(chunks)));
     }).on('error', reject);
@@ -27,8 +36,8 @@ function download(url) {
 }
 
 export class FakePve {
-  constructor({ key, cert, token, dir }) {
-    Object.assign(this, { key, cert, token, dir });
+  constructor({ key, cert, token, dir, artifactServer }) {
+    Object.assign(this, { key, cert, token, dir, artifactServer });
     this.vms = new Map();           // vmid -> { name, tags, params, running }
     this.volumes = new Map();       // volid -> Buffer
     this.tasks = new Map();
@@ -74,7 +83,7 @@ export class FakePve {
       if (req.method === 'GET' && (m = p.match(/^\/nodes\/pve\/tasks\/([^/]+)\/status$/))) return send(200, this.tasks.get(decodeURIComponent(m[1])));
       if (req.method === 'POST' && (m = p.match(/^\/nodes\/pve\/storage\/([^/]+)\/download-url$/))) {
         if (form.get('content') !== 'import') return send(400, null, 'content must be import');
-        const data = await download(form.get('url'));
+        const data = await downloadArtifact(form.get('url'), this.artifactServer);
         const sha = createHash('sha256').update(data).digest('hex');
         if (form.get('checksum-algorithm') !== 'sha256' || form.get('checksum') !== sha) return send(200, this.task(false, 'checksum mismatch'));
         const volid = `${m[1]}:import/${form.get('filename')}`;

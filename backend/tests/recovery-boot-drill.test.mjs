@@ -78,7 +78,7 @@ before(async () => {
   const certDir = mkdtempSync(join(root, 'pve-'));
   const c = makeCert(certDir);
   pin = c.fingerprint;
-  pve = new FakePve({ key: c.key, cert: c.cert, token: `${TOKEN}=${SECRET}`, dir: certDir });
+  pve = new FakePve({ key: c.key, cert: c.cert, token: `${TOKEN}=${SECRET}`, dir: certDir, artifactServer });
   await pve.listen();
   convert = await qemuImgConverter();
 });
