@@ -66,14 +66,6 @@
       "owner": "agit8or1", "expires": "2027-12-13"
     },
     {
-      "ruleId": "js/request-forgery",
-      "file": "backend/tests/fixtures/fake-pve.mjs",
-      "fingerprint": "29395305a2cf5772:1",
-      "line": 22,
-      "reason": "Reviewed 2026-12-13: a test fixture (fake Proxmox API used by the recovery-drill tests) that forwards requests to a local test server; it is not part of the product.",
-      "owner": "agit8or1", "expires": "2027-12-13"
-    },
-    {
       "ruleId": "js/polynomial-redos",
       "file": "backend/src/vendor/agit8or-connect/typescript/src/host.ts",
       "fingerprint": "8cb7701a0cc4836e:1",
