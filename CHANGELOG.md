@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Updated Nodemailer to 11.2.0. A malformed quoted recipient can now be rejected before SMTP delivery.
+  Replication alerts keep recipient addresses, webhook URLs and raw transport errors out of the service log.
+
 ## [3.2.168] - 2026-12-28
 
 A privacy release: St0r's service log keeps far less about endpoints, users and requests, and no longer quotes
