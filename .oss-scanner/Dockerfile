@@ -6,7 +6,7 @@
 # Nothing in this image is a real deployment: the database password, JWT secret and encryption key below are
 # throwaway values generated at build time, and UrBackup itself is replaced by the repository's own mock API.
 # Pin the multi-platform index so the same Dockerfile works on x86 and ARM.
-FROM node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
+FROM node:26-bookworm@sha256:46b1474ea201f33d5e7e48161021d9951de265d886ec0e638ebfb430ac3e84be
 ENV DEBIAN_FRONTEND=noninteractive \
     CI=true \
     HUSKY=0
