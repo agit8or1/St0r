@@ -19,6 +19,7 @@ public static class Win {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string cls, string title);
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern uint ExtractIconExW(string file, int index, IntPtr[] large, IntPtr[] small, uint n);
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
@@ -40,7 +41,7 @@ function Wait-For([scriptblock]$test, [string]$what, [int]$seconds = 60) {
   throw "FAILED: $what (waited $seconds s)"
 }
 # [NullString]: PowerShell passes `$null` to a string parameter as an empty string, which matches no window title.
-function Window { [Win]::FindWindowW('St0rDesktopPreview04', [NullString]::Value) }
+function Window { [Win]::FindWindowW('St0rDesktopUI', [NullString]::Value) }
 function Shot([string]$name) {
   $h = Window; $r = New-Object Win+RECT; $p = New-Object Win+POINT
   [void][Win]::SetForegroundWindow($h); Start-Sleep -Milliseconds 700
@@ -85,6 +86,9 @@ function Install([string]$when) {
   Wait-For { (Get-Service UrBackupClientBackend -ErrorAction SilentlyContinue).Status -eq 'Running' } 'the UrBackup service runs'
   Check (Test-Path $exe) 'the Desktop UI is installed'
   Check (Test-Path $link) 'the Start menu entry exists'
+  Check ([Win]::ExtractIconExW($exe, -1, $null, $null, 0) -eq 1) 'the program has an icon for the Start menu'
+  # UrBackup's own tray program asks the user before a restore overwrites files, so it must stay.
+  Check ($null -ne (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run').UrBackupClient) "UrBackup's own tray program still starts with Windows"
   Check ((Get-ItemProperty $reg).UninstallString -eq "`"$dir\Uninstall.exe`"") 'it is listed in Installed apps'
 }
 
@@ -119,7 +123,17 @@ $b.Dispose()
 Click 400 237
 Check ([Win]::FindWindowW('#32770', 'Full file backup') -eq [IntPtr]::Zero) 'clicking an unavailable backup does nothing'
 
-[void][Win]::PostMessageW((Window), 0x10, [IntPtr]0, [IntPtr]0); Start-Sleep -Seconds 1
+# Closing ends the app by default, so that UrBackup's is the only tray icon; "Close to tray" keeps it running.
+function Close-Window { [void][Win]::PostMessageW((Window), 0x10, [IntPtr]0, [IntPtr]0); Start-Sleep -Seconds 1 }
+Close-Window
+Wait-For { $null -eq (Get-Process St0r-Desktop -ErrorAction SilentlyContinue) } 'closing the window ends the app' 10
+Start-Process $exe
+Wait-For { (Window) -ne [IntPtr]::Zero } 'the app opens again' 20
+Start-Sleep -Seconds 3
+Click 100 358
+Click 805 237
+$b = Shot '8-close-to-tray'; $b.Dispose()
+Close-Window
 Alive 'in the tray after closing the window'
 Check (-not [Win]::IsWindowVisible((Window))) 'closing hides the window'
 Start-Process $exe; Start-Sleep -Seconds 2

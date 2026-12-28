@@ -9,7 +9,7 @@ static int command,requestedPage,selectedLog,offset,requestedLog;
 static bool network;
 struct Data{
  bool ok;int caps,active,percent,kind,rows,logid;
- wchar_t server[160],last[48],action[100],lines[250][256];
+ wchar_t server[160],last[64],when[48];char action[32];wchar_t lines[250][256];
  int ids[250]; W error,result;
 };
 static Data buffers[2];static Data *live=buffers,*pending=buffers+1;
@@ -25,6 +25,7 @@ void utf(wchar_t*d,int size,const char*s,int n){
  while(n>0&&!(k=MultiByteToWideChar(65001,0,s,n,d,size-1))){--n;while(n>0&&(s[n]&0xC0)==0x80)--n;}
  d[k]=0;
 }
+#include "format.h"
 bool peer(I sock,Addr remote){
  Addr local{};int sz=16;if(getsockname(sock,&local,&sz))return false;
  H mgr=OpenSCManagerW(nullptr,nullptr,1);if(!mgr)return false;
@@ -90,9 +91,8 @@ void decode(wchar_t*d,int max,const char*p){
  d[n]=0;}
 }
 void date(wchar_t*d,I stamp){
- if(stamp<=0||stamp>32503680000LL){append(d,L"None reported");return;}
- I utc=(stamp+11644473600LL)*10000000LL,local;Time t{};
- if(!FileTimeToLocalFileTime(&utc,&local)||!FileTimeToSystemTime(&local,&t))return;
+ I utc=(stamp+11644473600LL)*10000000LL;Time u{},t{};
+ if(!FileTimeToSystemTime(&utc,&u)||!SystemTimeToTzSpecificLocalTime(nullptr,&u,&t))return;
  number(d,t.d);append(d,L"/");number(d,t.m);append(d,L"/");number(d,t.y);append(d,L"   ");
  if(t.h<10)append(d,L"0");
  number(d,t.h);append(d,L":");if(t.min<10)append(d,L"0");number(d,t.min);
@@ -109,11 +109,15 @@ U worker(H){
  if(!request("STATUS DETAIL")||!skip(response))return 0;
  I bits=numeric(field(response,"capability_bits"));if(bits<0||bits>2147483647)return 0;
  d.caps=bits;d.ok=true;d.error=nullptr;
- date(d.last,numeric(field(response,"last_backup_time")));
+ // Set when the server reports a finished file backup. It starts empty after (re)installing the client, while the web
+ // interface still knows earlier backups; image backups are not recorded here.
+ I last=numeric(field(response,"last_backup_time"));
+ if(last>0&&last<32503680000LL){I now;GetSystemTimeAsFileTime(&now);ago(d.last,now/10000000LL-11644473600LL-last);date(d.when,last);}
+ else append(d.last,L"None since installation");
  const char*server=first(field(response,"servers"));decode(d.server,160,field(server,"name"));
- if(!d.server[0])append(d.server,L"None reported");
+ if(!d.server[0]){auto net=field(response,"internet_connected");append(d.server,net&&*net=='t'?L"Connected":L"Not connected");}
  for(auto p=first(field(response,"running_processes"));p;p=next(p)){
- if(!d.active){decode(d.action,100,field(p,"action"));d.percent=numeric(field(p,"percent_done"));}
+ if(!d.active){auto a=field(p,"action");if(a&&*a=='"')for(int i=0;i<31&&a[i+1]&&a[i+1]!='"';i++)d.action[i]=a[i+1];d.percent=numeric(field(p,"percent_done"));}
  ++d.active;}
  if(command>=20&&command<=25){
  if(!permitted(d.caps,command)||(command>=24&&!d.active))d.result=L"Action currently unavailable.";

@@ -30,7 +30,7 @@ export function nsisString(s: string): string {
  * exactly what the source builds. It lives under backend/ because that is what existing updaters copy.
  */
 export const DESKTOP_UI_EXE = fileURLToPath(new URL('../../assets/St0r-Desktop.exe', import.meta.url));
-const DESKTOP_UI_VERSION = '0.4';
+const DESKTOP_UI_VERSION = '0.5';
 const DESKTOP_UI_DIR = '$PROGRAMFILES64\\St0r Desktop UI';
 const DESKTOP_UI_REG = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\St0r Desktop UI';
 
@@ -55,13 +55,16 @@ function desktopUiInstall(desktopExe: string): string {
       WriteUninstaller "${DESKTOP_UI_DIR}\\Uninstall.exe"
       SetShellVarContext all
       CreateShortcut "$SMPROGRAMS\\St0r Desktop UI.lnk" "${DESKTOP_UI_DIR}\\St0r-Desktop.exe"
-      WriteRegStr HKLM "${DESKTOP_UI_REG}" "DisplayName" "St0r Desktop UI (preview)"
+      WriteRegStr HKLM "${DESKTOP_UI_REG}" "DisplayName" "St0r Desktop UI"
+      WriteRegStr HKLM "${DESKTOP_UI_REG}" "DisplayIcon" "${DESKTOP_UI_DIR}\\St0r-Desktop.exe"
       WriteRegStr HKLM "${DESKTOP_UI_REG}" "DisplayVersion" "${DESKTOP_UI_VERSION}"
       WriteRegStr HKLM "${DESKTOP_UI_REG}" "Publisher" "St0r"
       WriteRegStr HKLM "${DESKTOP_UI_REG}" "UninstallString" '"${DESKTOP_UI_DIR}\\Uninstall.exe"'
       WriteRegStr HKLM "${DESKTOP_UI_REG}" "QuietUninstallString" '"${DESKTOP_UI_DIR}\\Uninstall.exe" /S'
       WriteRegDWORD HKLM "${DESKTOP_UI_REG}" "NoModify" 1
       WriteRegDWORD HKLM "${DESKTOP_UI_REG}" "NoRepair" 1
+      ; Version 0.4 had no icon, and Windows remembers that: tell it to look again.
+      System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
       DetailPrint "The St0r Desktop UI is in the Start menu."
     \${EndIf}
     SetOutPath "$TEMP"

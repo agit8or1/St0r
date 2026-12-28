@@ -10,7 +10,7 @@ static_assert(sizeof(WC)==72 && sizeof(wchar_t)==2);
 extern "C" {
 // KERNEL32
 U GetPrivateProfileIntW(W,W,int,W);int WritePrivateProfileStringW(W,W,W,W);
-U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToLocalFileTime(I*,I*);int FileTimeToSystemTime(I*,Time*);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);
+U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToSystemTime(I*,Time*);int SystemTimeToTzSpecificLocalTime(H,Time*,Time*);void GetSystemTimeAsFileTime(I*);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);
 
 // USER32
 int ShowWindow(H,int);int SetForegroundWindow(H);H CreatePopupMenu();int AppendMenuW(H,U,I,W);int TrackPopupMenu(H,U,int,int,int,H,H);int DestroyMenu(H);int GetCursorPos(int*);U RegisterWindowMessageW(W);int PostMessageW(H,U,I,I);H FindWindowW(W,W);int IsWindowVisible(H);
@@ -122,13 +122,15 @@ void row(int y,W title,W desc,int id,W icon){
 }
 W statusText(){return state==4?L"Service running":state==0?L"Service not installed":state==1?L"Service stopped":state==7?L"Service paused":state==-1?L"Status unavailable":L"Service changing state";}
 W name(int i){return i==0?L"Overview":i==1?L"Backups":i==2?L"Restore":i==3?L"Logs":L"Settings";}
-static bool hiddenPref=true;
+// Off unless chosen: UrBackup's own tray program must keep running (it asks before a restore overwrites files), and a
+// second icon beside it is confusing.
+static bool hiddenPref=false;
 static wchar_t prefs[320];
 void loadPrefs(){
  if(SHGetFolderPathW(nullptr,28,nullptr,0,prefs)!=0){prefs[0]=0;return;}
  append(prefs,L"\\St0r-Desktop.ini");
  dark=GetPrivateProfileIntW(L"Desktop",L"Dark",0,prefs)==1;
- hiddenPref=GetPrivateProfileIntW(L"Desktop",L"CloseToTray",1,prefs)==1;
+ hiddenPref=GetPrivateProfileIntW(L"Desktop",L"CloseToTray",0,prefs)==1;
 }
 bool remember(W key,bool value){return *prefs&&WritePrivateProfileStringW(L"Desktop",key,value?L"1":L"0",prefs);}
 
@@ -149,7 +151,7 @@ void draw(int w,int h){
  glyph(24,y+8,i==0?L"\uE80F":i==1?L"\uEDA2":i==2?L"\uE777":i==3?L"\uE9D5":L"\uE713",c);label(61,y+8,137,15,name(i),c,600);}
  button(18,420,181,dark?L"Light appearance":L"Dark appearance",5);
  label(24,553,174,14,device,ink,600);label(24,577,180,13,L"Powered by UrBackup",muted);
- label(249,25,400,12,L"ST0R   /   LOCAL CLIENT",muted,600);label(823,25,130,12,L"PREVIEW   0.4",muted,600,true);
+ label(249,25,400,12,L"ST0R   /   LOCAL CLIENT",muted,600);
  label(248,66,535,32,name(page),ink,700);button(835,70,117,L"Refresh",6);
  content();
 }
@@ -173,7 +175,7 @@ void click(int id){
  // id 30 ("Install here") is not offered until the program is signed; see desktop/README.md.
  else if(id==31){selectedLog=offset=0;refresh();}
  else if(id==32||id==33){int step=page==3?8:4;if(id==32&&offset>=step)offset-=step;else if(id==33&&offset+step<live->rows)offset+=step;}
- else if(id==34){hiddenPref=!hiddenPref;if(!remember(L"CloseToTray",hiddenPref))note=L"Tray preference changed for this session only."; }
+ else if(id==34){hiddenPref=!hiddenPref;if(!remember(L"CloseToTray",hiddenPref))note=L"Tray preference changed for this session only.";notify(); }
  else if(id>=40&&id<48&&live->kind==page&&live->logid==selectedLog&&offset+id-40<live->rows){
  int index=offset+id-40;
  if(page==3&&!selectedLog){selectedLog=live->ids[index];offset=0;refresh();}
@@ -213,13 +215,13 @@ extern "C" __attribute__((no_stack_protector)) void start(){
  SetProcessDPIAware();loadPrefs();H inst=GetModuleHandleW(nullptr);U n=256;if(!GetComputerNameW(device,&n))append(device,L"Local device");
  arrow=LoadCursorW(nullptr,(W)32512);hand=LoadCursorW(nullptr,(W)32649);
  logo=CreateIconFromResourceEx(stor_logo_png,sizeof stor_logo_png,1,0x30000,64,64,0);
- WC wc{3,proc,0,0,inst,logo,arrow,nullptr,nullptr,L"St0rDesktopPreview04"};
+ WC wc{3,proc,0,0,inst,logo,arrow,nullptr,nullptr,L"St0rDesktopUI"};
  H old=FindWindowW(wc.name,nullptr);if(old){PostMessageW(old,0x8002,0,0);ExitProcess(0);}
  if(!RegisterClassW(&wc))ExitProcess(1);
  R area{0,0,GetSystemMetrics(0),GetSystemMetrics(1)};SystemParametersInfoW(48,0,&area,0);
  int w=area.r-area.x,h=area.b-area.y;int z=min2(1150,min2((w-40)*1000/980,(h-70)*1000/640));R rect{0,0,980*z/1000,640*z/1000};
  U style=0xca0000;AdjustWindowRect(&rect,style,0);int width=rect.r-rect.x,height=rect.b-rect.y;check();
- win=CreateWindowExW(0,wc.name,L"St0r Desktop UI   |   Preview",style|0x10000000,area.x+(w-width)/2,area.y+(h-height)/2,width,height,nullptr,nullptr,inst,nullptr);
+ win=CreateWindowExW(0,wc.name,L"St0r Desktop UI",style|0x10000000,area.x+(w-width)/2,area.y+(h-height)/2,width,height,nullptr,nullptr,inst,nullptr);
  if(!win)ExitProcess(2);
  alignas(8) static unsigned char wsa[512];network=WSAStartup(514,wsa)==0;
  restart=RegisterWindowMessageW(L"TaskbarCreated");notify();refresh();
