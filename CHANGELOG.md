@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- The OSS Scanner image pins its Node.js base by digest. Dependabot checks for updates weekly.
 - The OSS Scanner image now builds the agent with `npm ci`. A missing or inconsistent agent lockfile stops the
   build before the scanner can test a different dependency set.
 - Installer downloads no longer copy UrBackup's error text into St0r's log or the Linux download's error message. That
