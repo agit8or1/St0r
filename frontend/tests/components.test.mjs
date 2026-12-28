@@ -143,7 +143,7 @@ test('Audit log: lists entries, applies filters, pages back with the cursor and 
   assert.equal(h.button('Load older entries'), null, 'no more pages');
 
   await h.type(document.querySelector('input[placeholder="username"]'), 'admin');
-  await h.type(document.querySelector('input[placeholder="auth., backup., api."]'), 'backup.');
+  await h.type(document.querySelector('input[placeholder="auth., access., api."]'), 'backup.');
   await h.submit(document.querySelector('form'));
   const q = api.find('GET', '/api/audit').at(-1).query;
   assert.equal(q.user, 'admin');

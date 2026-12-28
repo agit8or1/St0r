@@ -1382,9 +1382,13 @@
             {
               "kind": "test",
               "ref": "backend/tests/request-log-privacy.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/audit-refusals.test.mjs"
             }
           ],
-          "notes": "Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part runs in CI since TST-3. The journal fallback writes one JSON record after the [audit] prefix, escaping control characters and line separators without changing database fields. Storage failure notices retain a bounded action identifier or use a generic label. They omit raw database errors."
+          "notes": "Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), every other successful API change (method, path, status; never the body), and requests refused with 403 for lack of access (`access.refused`; identical refusals at most once per 10 minutes). The real-MariaDB part runs in CI since TST-3. The journal fallback writes one JSON record after the [audit] prefix, escaping control characters and line separators without changing database fields. Storage failure notices retain a bounded action identifier or use a generic label. They omit raw database errors."
         },
         {
           "id": "SEC-10",

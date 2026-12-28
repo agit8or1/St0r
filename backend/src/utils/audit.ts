@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { logger } from './logger.js';
 import type { AuthRequest } from '../middleware/auth.js';
@@ -62,16 +63,55 @@ const NOT_CHANGES: RegExp[] = [
 ];
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+// Pages poll, and a page the user may not open would add a row on every poll. The same refusal (user,
+// address, request and target) is recorded at most once per window.
+export const REFUSAL_WINDOW_MS = 10 * 60_000;
+const REFUSALS_MAX = 5000;
+const recentRefusals = new Map<string, number>();
+
+function firstInWindow(key: string): boolean {
+  const now = Date.now();
+  const last = recentRefusals.get(key);
+  if (last !== undefined && now - last < REFUSAL_WINDOW_MS) return false;
+  // Insertion order is time order, so the oldest entries come first.
+  recentRefusals.delete(key);
+  recentRefusals.set(key, now);
+  for (const [k, at] of recentRefusals) {
+    if (now - at < REFUSAL_WINDOW_MS && recentRefusals.size <= REFUSALS_MAX) break;
+    recentRefusals.delete(k);
+  }
+  return true;
+}
+
+// These come from the request: bound their size, and drop objects, whose toString() the sender controls.
+const clip = (v: unknown): string | undefined =>
+  (typeof v === 'string' && v) || typeof v === 'number' ? String(v).slice(0, 500) : undefined;
+
+function writeRefusal(req: AuthRequest, user: NonNullable<AuthRequest['user']>, path: string): void {
+  const { reason, clientId, client, backupId, path: file } = req.refusal || {};
+  const details = {
+    method: req.method, path: clip(path), status: 403, reason,
+    clientId: clip(clientId), client: clip(client), backupId: clip(backupId), file: clip(file),
+  };
+  const ip = req.ip ?? null;
+  if (!firstInWindow(createHash('sha256').update(JSON.stringify([user.userId, ip, details])).digest('base64'))) return;
+  write('access.refused', { userId: user.userId, username: user.username }, ip, details,
+    details.clientId ? { entityType: 'client', entityId: details.clientId } : { entityType: 'api', entityId: details.path ?? null });
+}
+
 /**
  * Every successful change made through the API is audited, even by handlers that
  * do not call audit() themselves: method, path and status, never the request body.
  * Handlers that record a more specific event are not recorded twice.
+ * A 403 given to a signed-in user is audited too, whatever the method. This must
+ * run before requireWriteAccess, which answers some of those itself.
  */
 export function auditChanges(req: Request, res: Response, next: NextFunction): void {
-  if (!MUTATING.has(req.method)) { next(); return; }
   res.on('finish', () => {
     const r = req as Audited & AuthRequest;
     const path = (req.originalUrl || req.url).split('?')[0];
+    if (res.statusCode === 403 && r.user && r.refusal !== false && !r.auditRecorded) { writeRefusal(r, r.user, path); return; }
+    if (!MUTATING.has(req.method)) return;
     if (r.auditRecorded || !r.user || res.statusCode >= 400 || NOT_CHANGES.some((re) => re.test(path))) return;
     write(`api.${req.method.toLowerCase()}`, { userId: r.user.userId, username: r.user.username }, req.ip ?? null,
       { method: req.method, path, status: res.statusCode }, { entityType: 'api', entityId: path });

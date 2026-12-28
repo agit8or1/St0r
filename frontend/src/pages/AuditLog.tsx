@@ -63,7 +63,7 @@ export function AuditLog() {
               <ScrollText className="h-8 w-8" /> Audit log
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-              Sign-ins, data downloads and restores, backups started or stopped, and every change made through St0r, with who made it and from where.
+              Sign-ins, data downloads and restores, backups started or stopped, every change made through St0r, and requests refused for lack of access, with who made them and from where.
             </p>
           </div>
           <div className="flex max-lg:flex-wrap gap-2">
@@ -91,7 +91,7 @@ export function AuditLog() {
           </label>
           <label className="text-sm text-gray-700 dark:text-gray-300">
             Action starts with
-            <input className="input mt-1 w-full" placeholder="auth., backup., api." {...field('action')} />
+            <input className="input mt-1 w-full" placeholder="auth., access., api." {...field('action')} />
           </label>
           <label className="text-sm text-gray-700 dark:text-gray-300">
             From

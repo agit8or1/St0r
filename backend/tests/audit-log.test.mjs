@@ -89,7 +89,7 @@ test('every successful API change is recorded once, without the request body', a
   reset();
   run(auditChanges, { method: 'DELETE', url: '/api/users/5?x=1' });
   run(auditChanges, { method: 'GET', url: '/api/users' });
-  run(auditChanges, { method: 'PUT', status: 403 });
+  run(auditChanges, { method: 'PUT', status: 404 }); // a 403 is recorded as access.refused: audit-refusals.test.mjs
   run(auditChanges, { method: 'POST', explicit: true });
   run(auditChanges, { method: 'POST', user: null });
   run(auditChanges, { method: 'POST', url: '/api/storage-limits/status' });
