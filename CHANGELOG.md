@@ -22,7 +22,7 @@ round of fixes. No database migrations and no new settings. One dependency updat
 ### Changed
 - **Check your alert email addresses.** An alert is no longer sent if its sender address is malformed, or if none of its
   recipients is valid. `st0r@example.com` and `St0r <st0r@example.com>` work as before; an address wholly in quotes, or
-  followed by other text, does not. Send a test email from the Email & Alerts settings after updating (ALR-2, #173).
+  followed by other text, does not. After updating, use a rule's test button on the Alerts page (ALR-2, #173).
 
 ### Fixed
 - St0r Desktop 0.5, from Dezperados' feedback (EP-10, #112, #175). To get it, download "Windows + St0r Desktop" again
