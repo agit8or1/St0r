@@ -47,3 +47,14 @@ test('the committed lockfiles pass the entry and manifest checks', () => {
     assert.deepEqual([...checkManifest(pkg, l), ...checkEntries(l)], [], p);
   }
 });
+
+test('CI builds require the committed lockfile and never fall back to npm install', () => {
+  const workflow = readFileSync(join(import.meta.dirname, '..', 'workflows', 'ci.yml'), 'utf8');
+  const steps = workflow.split(/^      - /m);
+  for (const project of ['agent', 'backend', 'frontend']) {
+    const step = steps.find(s => s.includes('working-directory: ' + project + '\n') && s.includes('npm run build'));
+    assert.ok(step, 'missing build step for ' + project);
+    assert.match(step, /^\s*npm ci\b/m, project);
+    assert.doesNotMatch(step, /\bnpm (?:i|install)\b/, project);
+  }
+});
