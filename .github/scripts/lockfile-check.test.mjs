@@ -69,3 +69,10 @@ test('the offline scanner image builds each project from its committed lockfile'
   }
   assert.doesNotMatch(dockerfile, /\bnpm (?:i|install)\b/);
 });
+
+test('the scanner uses a digest-pinned Node image', () => {
+  const dockerfile = readFileSync(join(import.meta.dirname, '..', '..', '.oss-scanner', 'Dockerfile'), 'utf8');
+  const bases = dockerfile.split('\n').filter(line => /^\s*FROM\s/i.test(line));
+  assert.equal(bases.length, 1);
+  assert.match(bases[0], /^FROM node:\d+-bookworm@sha256:[a-f0-9]{64}$/);
+});

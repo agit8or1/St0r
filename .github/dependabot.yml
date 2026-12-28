@@ -71,3 +71,11 @@ updates:
     groups:
       demo:
         patterns: ["*"]
+
+  # Review scanner base image refreshes as PRs, keeping the multi-platform digest pinned.
+  - package-ecosystem: docker
+    directory: /.oss-scanner
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 1
