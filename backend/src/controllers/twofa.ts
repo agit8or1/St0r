@@ -18,7 +18,7 @@ export async function check2FAStatus(req: AuthRequest, res: Response): Promise<v
       return;
     }
 
-    logger.info(`Checking 2FA status for user ID: ${userId}`);
+    logger.info('Checking 2FA status');
 
     const [rows] = await pool.query(
       'SELECT totp_enabled FROM app_users WHERE id = ?',
@@ -27,16 +27,16 @@ export async function check2FAStatus(req: AuthRequest, res: Response): Promise<v
 
     const users = rows as any[];
     if (users.length === 0) {
-      logger.warn(`check2FAStatus: User ${userId} not found`);
+      logger.warn('2FA status unavailable for missing user');
       res.json({ enabled: false });
       return;
     }
 
     const enabled = users[0].totp_enabled === 1 || users[0].totp_enabled === true;
-    logger.info(`2FA status for user ${userId}: ${enabled}`);
+    logger.info('2FA status checked');
     res.json({ enabled });
-  } catch (error: any) {
-    logger.error('Failed to check 2FA status:', error);
+  } catch {
+    logger.error('Failed to check 2FA status');
     res.status(500).json({ error: 'Failed to check 2FA status' });
   }
 }
@@ -73,21 +73,29 @@ export async function setup2FA(req: AuthRequest, res: Response): Promise<void> {
       secret: secret.base32,
       qrCode: qrCodeUrl
     });
-  } catch (error: any) {
-    logger.error('Failed to setup 2FA:', error);
+  } catch {
+    logger.error('Failed to set up 2FA');
     res.status(500).json({ error: 'Failed to setup 2FA' });
   }
 }
 
+function verificationCode(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const code = value.trim();
+  return /^[0-9]{6}$/.test(code) ? code : null;
+}
+
 export async function verify2FA(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const userId = (req.user as any)?.userId;
-    const { token } = req.body ?? {};
+    const userId = req.user?.userId;
+    if (typeof userId !== 'number' || !Number.isSafeInteger(userId) || userId <= 0) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
 
-    logger.info(`verify2FA: userId=${userId}, token=${token ? token.substring(0, 2) + '****' : 'undefined'}`);
-
-    if (!token) {
-      logger.warn('verify2FA: Token is missing from request body');
+    logger.info('2FA verification requested');
+    const token = verificationCode(req.body?.token);
+    if (token === null) {
       res.status(400).json({ error: 'Enter the 6-digit code from your authenticator app' });
       return;
     }
@@ -99,7 +107,6 @@ export async function verify2FA(req: AuthRequest, res: Response): Promise<void> 
     );
 
     const users = rows as any[];
-    logger.info(`verify2FA: Found ${users.length} users, has secret: ${users.length > 0 && !!users[0].totp_secret}`);
 
     if (users.length === 0 || !users[0].totp_secret) {
       logger.warn('verify2FA: 2FA not set up for user');
@@ -109,8 +116,6 @@ export async function verify2FA(req: AuthRequest, res: Response): Promise<void> 
 
     // Verify the token
     const verified = verifyTotp(users[0].totp_secret, token, 2);
-
-    logger.info(`verify2FA: Token verification result: ${verified}`);
 
     if (!verified) {
       logger.warn('verify2FA: Invalid token provided');
@@ -128,8 +133,8 @@ export async function verify2FA(req: AuthRequest, res: Response): Promise<void> 
       success: true,
       message: '2FA enabled successfully',
     });
-  } catch (error: any) {
-    logger.error('Failed to verify 2FA:', error);
+  } catch {
+    logger.error('Failed to verify 2FA');
     res.status(500).json({ error: 'Failed to verify 2FA' });
   }
 }
@@ -171,8 +176,8 @@ export async function enable2FA(req: AuthRequest, res: Response): Promise<void> 
     );
 
     res.json({ success: true, message: '2FA enabled successfully' });
-  } catch (error: any) {
-    logger.error('Failed to enable 2FA:', error);
+  } catch {
+    logger.error('Failed to enable 2FA');
     res.status(500).json({ error: 'Failed to enable 2FA' });
   }
 }
@@ -214,8 +219,8 @@ export async function disable2FA(req: AuthRequest, res: Response): Promise<void>
     );
 
     res.json({ success: true, message: '2FA disabled successfully' });
-  } catch (error: any) {
-    logger.error('Failed to disable 2FA:', error);
+  } catch {
+    logger.error('Failed to disable 2FA');
     res.status(500).json({ error: 'Failed to disable 2FA' });
   }
 }

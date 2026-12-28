@@ -369,7 +369,7 @@ export async function downloadFile(req: AuthRequest, res: Response): Promise<voi
     const resolvedDlBase = resolveStoragePath(backupBasePath, 'Backup path not found');
     const resolvedDlFull = resolveStoragePath(fullPath, 'File not found');
     if (!isWithin(resolvedDlBase, resolvedDlFull)) {
-      logger.warn(`[${req.user?.username || 'unknown'}] path traversal rejected: ${resolvedDlFull} is outside ${resolvedDlBase}`);
+      logger.warn('[browse] download rejected outside the client folder');
       res.status(403).json({ error: 'Invalid file path' });
       return;
     }
@@ -384,7 +384,7 @@ export async function downloadFile(req: AuthRequest, res: Response): Promise<voi
       ({ handle, stats } = await openFileWithin(resolvedDlFull, resolvedDlBase));
     } catch (err) {
       if (err instanceof OutsideRootError) {
-        logger.warn(`[${req.user?.username || 'unknown'}] download refused: ${resolvedDlFull} changed to leave ${resolvedDlBase}`);
+        logger.warn('[browse] download refused after the file path changed');
         res.status(403).json({ error: 'Invalid file path' });
         return;
       }
@@ -516,7 +516,7 @@ export async function downloadFolder(req: AuthRequest, res: Response): Promise<v
     const resolvedBase = resolveStoragePath(backupBasePath, 'Backup path not found');
     const resolvedFull = resolveStoragePath(fullPath, 'Folder not found');
     if (!isWithin(resolvedBase, resolvedFull)) {
-      logger.warn(`[${req.user?.username || 'unknown'}] path traversal rejected: ${resolvedFull} is outside ${resolvedBase}`);
+      logger.warn('[browse] folder download rejected outside the client folder');
       res.status(403).json({ error: 'Invalid path' }); return;
     }
 
@@ -556,8 +556,7 @@ export async function downloadFolder(req: AuthRequest, res: Response): Promise<v
     }
     if (skipped.length) {
       const outside = skipped.filter((s) => s.reason === 'outside-root').length;
-      logger.warn(`[browse] folder download ${client.name}:${path} skipped ${skipped.length} entr${skipped.length === 1 ? 'y' : 'ies'}` +
-        ` (${outside} link(s) leaving the client folder): ${skipped.slice(0, 5).map((s) => `${s.path} [${s.reason}]`).join(', ')}`);
+      logger.warn(`[browse] folder download skipped ${skipped.length} entries (${outside} links outside the client folder)`);
     }
   } catch (error) {
     if (sendStorageError(error, res)) return;

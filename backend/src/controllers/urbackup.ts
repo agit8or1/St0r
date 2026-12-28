@@ -59,18 +59,12 @@ export async function getStatus(req: AuthRequest, res: Response): Promise<void> 
 
 export async function getClients(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const serverId = req.query.serverId as string;
-    const username = req.user?.username || 'unknown';
-
-    // Debug, not info: the Dashboard and Endpoints pages poll this, and the
-    // request logger already records each call.
-    // serverId comes from the query string: no line breaks into the log.
-    logger.debug(`[${username}] GET /api/urbackup/clients (serverId: ${serverId ? String(serverId).replace(/[\r\n]/g, '') : 'default'})`);
+    logger.debug('GET /api/urbackup/clients');
 
     const service = await getService();
 
     if (!service) {
-      logger.warn(`[${username}] Server not found (serverId: ${serverId})`);
+      logger.warn('UrBackup server not found');
       res.status(404).json({ error: 'Server not found' });
       return;
     }
@@ -78,7 +72,7 @@ export async function getClients(req: AuthRequest, res: Response): Promise<void>
     // getClients() already merges live status (online, ip, os, delete_pending) from UrBackup API
     const allClients = await service.getClients();
 
-    logger.debug(`[${username}] Retrieved ${allClients?.length || 0} clients from UrBackup API`);
+    logger.debug(`Retrieved ${allClients?.length || 0} clients from UrBackup API`);
 
     // Filter out clients pending deletion
     const activeClients = (allClients as any[]).filter((c: any) => !c.delete_pending);
@@ -87,7 +81,7 @@ export async function getClients(req: AuthRequest, res: Response): Promise<void>
     const visibleClients = filterByClientName(scope, activeClients, 'name', 'client_name');
 
     const onlineCount = visibleClients.filter((c: any) => c.online).length;
-    logger.debug(`[${username}] Returning ${visibleClients.length} clients (${onlineCount} online, ${visibleClients.length - onlineCount} offline)`);
+    logger.debug(`Returning ${visibleClients.length} clients (${onlineCount} online, ${visibleClients.length - onlineCount} offline)`);
 
     res.json(visibleClients);
   } catch (error) {
@@ -219,7 +213,7 @@ export async function startBackup(req: AuthRequest, res: Response): Promise<void
   try {
     const { clientName, clientId, backupType, isIncremental } = req.body;
 
-    logger.info(`Backup start request: client=${clientName}, clientId=${clientId}, type=${backupType}, incremental=${isIncremental}`);
+    logger.info('Backup start requested');
 
     if ((!clientName && !clientId) || !backupType) {
       res.status(400).json({ error: 'Client name/ID and backup type are required' });
@@ -263,8 +257,7 @@ export async function startBackup(req: AuthRequest, res: Response): Promise<void
     const resultArr: any[] = result?.result || (Array.isArray(result) ? result : []);
     const failed = resultArr.filter((r: any) => r.start_ok === false);
     if (failed.length > 0) {
-      const types = failed.map((r: any) => r.start_type).join(', ');
-      logger.warn(`start_backup returned start_ok=false for types: ${types}. Client may be offline or internet backups may be disabled.`);
+      logger.warn('UrBackup declined a backup request. Check client connectivity and internet backup settings.');
       res.status(400).json({
         error: `Backup could not be started (start_ok=false). The client may be offline, or internet ${backupType} backups may be disabled in client settings.`,
         result
@@ -515,7 +508,7 @@ export async function deleteBackup(req: AuthRequest, res: Response): Promise<voi
     const result = await service.deleteBackup(backupId, isImage);
     res.json(result);
   } catch (error: any) {
-    logger.error('Failed to delete backup:', error);
+    logger.error('Failed to delete backup');
     res.status(500).json({ error: error.message || 'Failed to delete backup' });
   }
 }

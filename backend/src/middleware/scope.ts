@@ -158,9 +158,7 @@ export async function assertClientAccess(
 
   if (isClientVisible(scope, name)) return true;
 
-  logger.warn(
-    `[${req.user?.username || 'unknown'}] denied access to client ${name ?? client.id ?? '?'} (outside assigned customers)`
-  );
+  logger.warn('Endpoint access denied (outside assigned customers)');
   res.status(403).json({ error: 'This endpoint is not assigned to your customer' });
   return false;
 }

@@ -293,13 +293,13 @@ export class DatabaseBackupService {
           Promise.all([exitOf(gunzip, 'gunzip'), exitOf(mysql, 'mysql restore')]).then(() => resolve(), reject);
         });
 
-        logger.info(`Database restored from: ${sourcePath}`);
+        logger.info('Database restore completed');
         return { success: true };
       } finally {
         await unlink(tmpConfig).catch(() => {});
       }
     } catch (error: any) {
-      logger.error('Failed to restore database:', error);
+      logger.error('Database restore failed');
       return { success: false, error: error.message };
     }
   }
@@ -363,10 +363,10 @@ export class DatabaseBackupService {
       await copyFile(restorePath, savedPath);
       await unlink(restorePath).catch(() => {});
 
-      logger.info(`Uploaded backup restored and saved as: ${savedFilename}`);
+      logger.info('Uploaded backup restored and saved');
       return { success: true, savedAs: savedFilename };
     } catch (error: any) {
-      logger.error('Failed to restore from upload:', error);
+      logger.error('Failed to restore from upload');
       return { success: false, error: error.message };
     }
   }

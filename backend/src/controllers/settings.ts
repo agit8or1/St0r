@@ -147,7 +147,7 @@ export async function updateSettings(req: AuthRequest, res: Response): Promise<v
     }
     process.env.CORS_LOCK = corsLock === true ? 'true' : 'false';
 
-    logger.info(`Settings updated by ${user?.username || 'unknown'}: FQDN=${urbackupServerFqdn || 'not set'}, Host=${urbackupServerHost || 'not set'}, Port=${urbackupServerPort}`);
+    logger.info('Settings updated');
 
     // Push internet_server to UrBackup so generated installers embed the correct server address
     const fqdnForUrBackup = urbackupServerFqdn || urbackupServerHost;
@@ -157,10 +157,10 @@ export async function updateSettings(req: AuthRequest, res: Response): Promise<v
       try {
         const urbackupService = new UrBackupService();
         await urbackupService.setSettings({ internet_server: fqdnForUrBackup });
-        logger.info(`Pushed internet_server=${fqdnForUrBackup} to UrBackup via API`);
+        logger.info('Pushed internet_server to UrBackup via API');
         pushedViaApi = true;
-      } catch (urbackupErr) {
-        logger.warn(`Could not push internet_server to UrBackup API (non-fatal): ${urbackupErr}`);
+      } catch {
+        logger.warn('Could not push internet_server via API, trying the local database');
       }
 
       if (!pushedViaApi) {
@@ -168,7 +168,7 @@ export async function updateSettings(req: AuthRequest, res: Response): Promise<v
         // Validate FQDN: only allow hostname-safe characters (letters, digits, dots, hyphens)
         // This prevents SQL injection since the character set excludes quotes and semicolons
         if (!/^[a-zA-Z0-9.-]+$/.test(fqdnForUrBackup)) {
-          logger.warn(`FQDN contains invalid characters, skipping DB write: ${fqdnForUrBackup}`);
+          logger.warn('Invalid FQDN, skipping database write');
         } else {
           // The service user writes UrBackup's settings database through the
           // urbackup group, as elsewhere. (No unique key: DELETE, then INSERT.)
@@ -177,9 +177,9 @@ export async function updateSettings(req: AuthRequest, res: Response): Promise<v
             db = await openUrBackupSettingsDbReadWrite();
             await db.run("DELETE FROM settings WHERE key = 'internet_server' AND clientid = 0");
             await db.run("INSERT INTO settings (key, value, clientid) VALUES ('internet_server', ?, 0)", [fqdnForUrBackup]);
-            logger.info(`Wrote internet_server=${fqdnForUrBackup} to UrBackup DB directly`);
-          } catch (err: any) {
-            logger.warn(`Could not write internet_server to UrBackup DB: ${err?.message ?? err}`);
+            logger.info('Wrote internet_server to UrBackup database');
+          } catch {
+            logger.warn('Could not write internet_server to UrBackup database');
           } finally {
             await db?.close().catch(() => undefined);
           }
@@ -197,8 +197,8 @@ export async function updateSettings(req: AuthRequest, res: Response): Promise<v
         urbackupServerFqdn: urbackupServerFqdn || ''
       }
     });
-  } catch (error: any) {
-    logger.error('Failed to update settings:', error);
+  } catch {
+    logger.error('Failed to update settings');
     res.status(500).json({
       error: 'Failed to update settings',
       message: 'An internal error occurred'

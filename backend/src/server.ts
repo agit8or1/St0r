@@ -154,9 +154,11 @@ app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Request logging middleware
-app.use((req, res, next) => {
-  logger.info(`${req.method} ${req.path}`);
+// Log the operation without capturing a URL that may contain names or credentials.
+const requestMethods = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+app.use((req, _res, next) => {
+  const method = requestMethods.find(verb => verb === req.method) ?? 'OTHER';
+  logger.info(`HTTP ${method} request`);
   next();
 });
 

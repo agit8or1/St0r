@@ -107,7 +107,7 @@ export async function authenticate(
   try {
     const account = await currentUser(decoded.userId);
     if (!account) {
-      logger.warn(`[${decoded.username}] rejected — account deleted or deactivated`);
+      logger.warn('Session rejected: account deleted or deactivated');
       res.clearCookie('auth_token');
       res.status(401).json({ error: 'Account is no longer active' });
       return;
@@ -117,7 +117,7 @@ export async function authenticate(
     // credential version at all): revoked, not a deleted account, and logged
     // as such so the two are not confused when reading the logs.
     if (!matchesCredentialVersion(decoded.credentialVersion, account.passwordHash)) {
-      logger.info(`[${decoded.username}] session revoked — password changed since sign-in`);
+      logger.info('Session revoked: password changed since sign-in');
       res.clearCookie('auth_token');
       res.status(401).json({ error: 'Session expired — please sign in again' });
       return;
@@ -126,7 +126,7 @@ export async function authenticate(
     if (account.mustChangePassword) {
       const path = req.originalUrl.split('?')[0];
       if (!PASSWORD_CHANGE_ALLOWLIST.some((re) => re.test(path))) {
-        logger.warn(`[${decoded.username}] blocked ${req.method} ${path} — password change required`);
+        logger.warn('Request blocked: password change required');
         res.status(403).json({ error: 'You must change your password before continuing', code: PASSWORD_CHANGE_REQUIRED });
         return;
       }
@@ -225,6 +225,6 @@ export async function requireWriteAccess(
     next();
     return;
   }
-  logger.warn(`[${req.user.username}] blocked write ${req.method} ${path} (read-only account)`);
+  logger.warn('Write blocked: read-only account');
   res.status(403).json({ error: 'Your account is read-only' });
 }

@@ -42,7 +42,7 @@ export async function reclaimSpace(req: AuthRequest, res: Response): Promise<voi
       res.status(500).json({ error: 'Cleanup failed', output: result.output });
       return;
     }
-    logger.info(`Space reclamation of ${amount} triggered by ${req.user?.username ?? 'unknown'}`);
+    logger.info('Space reclamation completed');
     res.json({ ok: true, output: result.output });
   } catch (err: any) {
     res.status(400).json({ error: err?.message ?? 'Invalid request' });
@@ -68,7 +68,7 @@ export async function pruneOrphans(req: AuthRequest, res: Response): Promise<voi
       res.status(500).json({ error: 'Orphan prune failed', output: result.output });
       return;
     }
-    logger.info(`Orphan prune triggered by ${req.user?.username ?? 'unknown'}`);
+    logger.info('Orphan prune requested');
     res.json({ ok: true, output: result.output });
   } catch (err: any) {
     res.status(500).json({ error: err?.message ?? 'Orphan prune failed' });
