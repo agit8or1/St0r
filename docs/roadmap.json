@@ -742,9 +742,13 @@
             {
               "kind": "test",
               "ref": "backend/tests/recovery-file-drill.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/mail-recipients.test.mjs"
             }
           ],
-          "notes": "The shared alert path is exercised by drill tests; no channel is configured on the reference installation."
+          "notes": "Drill tests exercise the shared alert path. Loopback SMTP and simulated webhook tests check log privacy. No channel is configured on the reference installation."
         },
         {
           "id": "REP-5",
@@ -1080,7 +1084,7 @@
               "ref": "backend/tests/mail-recipients.test.mjs"
             }
           ],
-          "notes": "Recipient handling is tested; sending real mail since the nodemailer 10 upgrade has not been verified. The reference installation has no mail server configured in UrBackup, so it cannot show this."
+          "notes": "Loopback SMTP tests cover valid recipient lists, recipient injection and rejection of malformed addresses before delivery. Production delivery with Nodemailer 11 remains unverified. The reference installation has no mail server configured in UrBackup, so it cannot show this."
         },
         {
           "id": "ALR-3",

@@ -12,7 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which address, what they requested, why it was refused and, where known, the endpoint and file. This covers writes by
   read-only accounts, administrator-only pages, endpoints and customers not assigned to the user, paths outside a
   backup, and accounts that must change their password first. An identical refusal is recorded at most once every
-  10 minutes (SEC-9).
+  10 minutes (SEC-9, #174).
+
+### Security
+- Updated Nodemailer to 11.2.0. A malformed quoted recipient can now be rejected before SMTP delivery.
+  Replication alerts keep recipient addresses, webhook URLs and raw transport errors out of the service log.
 
 ## [3.2.168] - 2026-12-28
 

@@ -42,7 +42,10 @@ export async function sendAlert(event: ReplicationEvent, channels: AlertChannel[
         await sendWebhook(event, channel.config_json);
       }
     } catch (err) {
-      logger.error(`[ReplicationAlerts] Failed to send via channel ${channel.id}:`, err);
+      // Transport errors can contain rejected addresses, server replies or webhook credentials.
+      const reason = channel.type === 'email' && err instanceof Error && 'code' in err && err.code === 'EENVELOPE'
+        ? 'invalid email envelope' : 'delivery failed';
+      logger.error(`[ReplicationAlerts] Failed to send via channel ${channel.id}: ${reason}`);
     }
   }
 }
@@ -68,7 +71,7 @@ async function sendEmail(event: ReplicationEvent, config: Record<string, any>): 
     text: `Replication Alert\n\nSeverity: ${event.severity}\nType: ${event.type}\nMessage: ${event.message}\nTime: ${new Date().toISOString()}`,
   });
 
-  logger.info(`[ReplicationAlerts] Email sent to ${to}`);
+  logger.info('[ReplicationAlerts] Email sent');
 }
 
 async function sendWebhook(event: ReplicationEvent, config: Record<string, any>): Promise<void> {
@@ -98,5 +101,5 @@ async function sendWebhook(event: ReplicationEvent, config: Record<string, any>)
     throw new Error(`Webhook returned ${resp.status}`);
   }
 
-  logger.info(`[ReplicationAlerts] Webhook sent to ${url}`);
+  logger.info('[ReplicationAlerts] Webhook sent');
 }
