@@ -7,10 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.168] - 2026-12-28
+
+A privacy release: St0r's service log keeps far less about endpoints, users and requests, and no longer quotes
+UrBackup's replies. No database migrations, no dependency changes and no new settings.
+
+### Changed
+- **Check this if a script or log collector reads St0r's log.** `[audit]` lines in the service journal are now
+  `[audit]` followed by one JSON object, instead of `action by user from address key=value`. The Audit Log page, its
+  CSV export and the `audit_logs` table are unchanged (SEC-9, #162).
+- Many other log lines are now fixed messages. Request lines show only the method (`HTTP GET request`), not the path,
+  and requests refused for lack of access no longer name the user, endpoint or file. Some messages, such as those about
+  removing or disabling endpoints and about storage use, still name the endpoint. Successful changes, sign-ins, failed sign-ins and
+  downloads still record who did what in the Audit Log. Refused requests are not recorded there, so the log
+  now shows that one was refused but not whose it was (SEC-6, #162).
+
 ### Security
-- The OSS Scanner image pins its Node.js base by digest. Dependabot checks for updates weekly.
-- The OSS Scanner image now builds the agent with `npm ci`. A missing or inconsistent agent lockfile stops the
-  build before the scanner can test a different dependency set.
 - Installer downloads no longer copy UrBackup's error text into St0r's log or the Linux download's error message. That
   text could include the request address, which carries the endpoint's authentication key. Failures now show a fixed
   message, and the log names the endpoint only by its numeric ID, so look in UrBackup's own log for the cause. The
@@ -21,6 +33,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   UrBackup service about starting backups, adding or renaming endpoints and authentication keys no longer include
   endpoint names, IDs or error details. The `[audit]` lines still name the endpoint, and errors shown in St0r still
   give the reason, or the HTTP status if the reply could not be read (SEC-6, #158, #160).
+- When UrBackup has no stored authentication key for an endpoint, the key St0r generates now comes from a
+  cryptographically secure random source. Existing keys are unchanged. Messages about adding endpoints, reading keys
+  and deleting backups directly in UrBackup's database no longer include names, IDs, paths or error details
+  (SEC-6, #161).
+- The log no longer includes the first two digits of a two-factor code entered while turning 2FA on. That step now
+  accepts only a six-digit code (SEC-6, #162).
+
+### Development
+- CI and the OSS Scanner image build the agent only from its committed lockfile. The scanner image pins its Node.js
+  base by digest, and Dependabot checks it weekly (TST-6, #163, #164, #165).
 
 ## [3.2.167] - 2026-12-27
 
