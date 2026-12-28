@@ -1,3 +1,4 @@
+import { parseUrBackupReply, readUrBackupReply } from '../utils/urbackupReply.js';
 import { logger } from '../utils/logger.js';
 import { UrBackupDbService } from './urbackupDb.js';
 import { openUrBackupSettingsDbReadWrite } from '../config/urbackupDb.js';
@@ -120,7 +121,7 @@ export class UrBackupService {
         });
 
         const saltText = await saltResponse.text();
-        const parsedData = JSON.parse(saltText);
+        const parsedData = parseUrBackupReply(saltText, saltResponse.status);
 
         if (parsedData.error === 3) {
           logger.warn(`[UrBackup API] Got error 3 from salt endpoint (attempt ${attempt}/3), retrying...`);
@@ -155,7 +156,7 @@ export class UrBackupService {
         logger.debug(`[UrBackup API] No-password mode — using simple GET login`);
         const loginUrl = `${URBACKUP_API_URL}?a=login&username=${encodeURIComponent(URBACKUP_USERNAME)}&password=${encodeURIComponent(URBACKUP_PASSWORD)}`;
         const loginResponse = await fetch(loginUrl);
-        const loginData: any = JSON.parse(await loginResponse.text());
+        const loginData: any = await readUrBackupReply(loginResponse);
         logger.debug(loginData.success ? '[UrBackup API] Simple login succeeded' : '[UrBackup API] Simple login failed');
         if (!loginData.success) {
           // Salt endpoint reported no-password mode, but login was still rejected.
@@ -232,9 +233,7 @@ export class UrBackupService {
         body: `username=${URBACKUP_USERNAME}&password=${finalPassword}&ses=${saltData.ses}`
       });
 
-      const loginText = await loginResponse.text();
-
-      const loginData: any = JSON.parse(loginText);
+      const loginData: any = await readUrBackupReply(loginResponse);
 
       // A successful session-based login returns either success:true or a fresh
       // authenticated `session`. UrBackup rejects bad credentials with error 2
@@ -391,7 +390,7 @@ export class UrBackupService {
 
       try {
         // Try to parse as JSON
-        result = responseText ? JSON.parse(responseText) : {};
+        result = responseText ? parseUrBackupReply(responseText, response.status) : {};
       } catch (parseError) {
         logger.warn('[UrBackup API] JSON parse error');
         // If parsing fails and status is 200, treat as success
@@ -399,7 +398,7 @@ export class UrBackupService {
           logger.info(`[UrBackup API] <== Empty response, treating as success`);
           return { success: true };
         }
-        throw new Error(`Invalid JSON response: ${responseText}`, { cause: parseError });
+        throw parseError;
       }
 
       // If a session-required action returns error:1, our cached session is stale — re-login and retry once
@@ -415,7 +414,7 @@ export class UrBackupService {
           body: retryParams.toString()
         });
         const retryText = await retryResp.text();
-        result = retryText ? JSON.parse(retryText) : {};
+        result = retryText ? parseUrBackupReply(retryText, retryResp.status) : {};
       }
 
       // If we get an error AND we didn't already use a session, try with session
@@ -450,14 +449,14 @@ export class UrBackupService {
           const authResponseText = await response.text();
 
           try {
-            result = authResponseText ? JSON.parse(authResponseText) : {};
+            result = authResponseText ? parseUrBackupReply(authResponseText, response.status) : {};
           } catch (parseError) {
             logger.warn('[UrBackup API] Retry JSON parse error');
             if (response.status === 200 || response.status === 204) {
               logger.info(`[UrBackup API] <== Retry empty response, treating as success`);
               return { success: true };
             }
-            throw new Error(`Invalid JSON response: ${authResponseText}`, { cause: parseError });
+            throw parseError;
           }
         } catch {
           logger.warn('[UrBackup API] Session retry failed, using original response');
@@ -573,7 +572,7 @@ export class UrBackupService {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
           body: `ses=${session}`
         });
-        const statusData: any = await statusResult.json();
+        const statusData: any = await readUrBackupReply(statusResult);
         const apiClients = statusData?.status || [];
         // A removal that cleared the cache while this fetch ran keeps it cleared.
         if (shared.statusInFlight === self.flight) this.statusCache = { data: apiClients, ts: now };
@@ -1096,7 +1095,7 @@ export class UrBackupService {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
         body: params.toString()
       });
-      const result: any = await response.json();
+      const result: any = await readUrBackupReply(response);
       const logs: any[] = Array.isArray(result?.logs) ? [...result.logs] : [];
       logs.sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0) || (Number(b.id) || 0) - (Number(a.id) || 0));
       return { logs: logs.slice(0, num), clients: result?.clients || [] };
@@ -1115,7 +1114,7 @@ export class UrBackupService {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
         body: params.toString()
       });
-      const result: any = await response.json();
+      const result: any = await readUrBackupReply(response);
       const logData = result?.log;
       if (!logData?.data) return { clientname: logData?.clientname || '', entries: [] };
       const entries = logData.data.split('\n').filter(Boolean).map((line: string) => {
@@ -1254,10 +1253,11 @@ export class UrBackupService {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
           body: params.toString()
         });
-        const result: any = await response.json();
+        const result: any = await readUrBackupReply(response);
         if (result?.saved_ok !== true) {
-          logger.warn(`UrBackup ${label} save returned:`, JSON.stringify(result));
-          throw new Error(`${label} save failed: ${JSON.stringify(result)}`);
+          // The reply can repeat the submitted settings, and the caller logs this error: keep the code only.
+          const code = typeof result?.error === 'number' ? ` (error ${result.error})` : '';
+          throw new Error(`UrBackup did not confirm that the ${label} were saved${code}`);
         }
       };
 
@@ -1333,7 +1333,7 @@ export class UrBackupService {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
         body: `sa=clientsettings&t_clientid=${encodeURIComponent(clientId)}&ses=${session}`
       });
-      const result = await response.json() as any;
+      const result = await readUrBackupReply(response);
       return result;
     } catch (error) {
       logger.error('Failed to get client settings:', error);
@@ -1460,7 +1460,7 @@ export class UrBackupService {
         body: saveParams.toString()
       });
 
-      const result: any = await response.json();
+      const result: any = await readUrBackupReply(response);
       return { success: result?.saved_ok === true };
     } catch (error) {
       logger.error('Failed to set client settings');
@@ -1476,7 +1476,7 @@ export class UrBackupService {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
       body: new URLSearchParams({ ...params, ses: session }).toString(),
     });
-    return response.json();
+    return readUrBackupReply(response);
   }
 
   /**
@@ -1552,7 +1552,7 @@ export class UrBackupService {
       const session = await this.login();
       const qs = new URLSearchParams({ a: 'backups', sa: 'files', clientid: clientId, backupid: backupId, path: path || '/', ses: session });
       const response = await fetch(`${URBACKUP_API_URL}?${qs}`, { headers: { 'User-Agent': 'st0r' } });
-      const result: any = await response.json();
+      const result: any = await readUrBackupReply(response);
       if (result.error === 1) throw new Error('Access denied or backup not found');
       return result;
     } catch (error) {
@@ -1567,7 +1567,7 @@ export class UrBackupService {
       // Without backupid, UrBackup returns the list of available backups for this client
       const qs = new URLSearchParams({ a: 'backups', sa: 'files', clientid: clientId, path: '/', ses: session });
       const response = await fetch(`${URBACKUP_API_URL}?${qs}`, { headers: { 'User-Agent': 'st0r' } });
-      const result: any = await response.json();
+      const result: any = await readUrBackupReply(response);
       if (!result.files || result.files.length === 0) return null;
       const latest = result.files.sort((a: any, b: any) => b.backuptime - a.backuptime)[0];
       return { backupId: String(latest.backupid), backupTime: latest.backuptime };
@@ -1603,7 +1603,7 @@ export class UrBackupService {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
         body: `clientname=${encodeURIComponent(clientName)}&ses=${session}`
       });
-      const result: any = await response.json();
+      const result: any = await readUrBackupReply(response);
 
       if (!result.ok && !result.added_new_client) {
         throw new Error(result.already_exists ? 'Client already exists' : 'Failed to add client via UrBackup API');

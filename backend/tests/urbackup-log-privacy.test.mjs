@@ -86,3 +86,48 @@ test('settings retry excludes form values, status text and invalid response bodi
   await assert.rejects(service.apiCall('settings', { name: value }), /UrBackup API error: 2/);
   assert.equal(calls, 2);
 });
+
+test('an unconfirmed settings save keeps the reply out of the log and the error', async (t) => {
+  const service = setup(t);
+  service.getSettings = async () => ({});
+  const replies = [{ saved_ok: false, error: 5, settings: value }, { error: value }, null];
+  t.mock.method(globalThis, 'fetch', async () => Response.json(replies.shift()));
+  await assert.rejects(service.setSettings({ backupfolder: value }),
+    { message: 'UrBackup did not confirm that the general settings were saved (error 5)' });
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(service.setSettings({ backupfolder: value }),
+      { message: 'UrBackup did not confirm that the general settings were saved' });
+  }
+});
+
+// JSON.parse and Response.json() quote the text in their errors, so every reader needs the check.
+const unreadable = [
+  ['getSettings', []], ['setSettings', [{ backupfolder: 'x' }]], ['getClientSettings', ['17']],
+  ['setClientSettings', ['17', { name: 'x' }]], ['getJobLogs', []], ['getJobLog', [1]],
+  ['browseClientFilesystem', ['17', '1']], ['browseBackupFiles', ['17', '1']],
+  ['getLatestFileBackupId', ['17']], ['addClient', ['x']], ['settingsPost', [{ sa: 'x' }]],
+];
+for (const [method, args] of unreadable) {
+  test(method + ' keeps an unreadable reply out of logs and errors', async (t) => {
+    const service = setup(t);
+    if (method === 'setSettings') service.getSettings = async () => ({});
+    t.mock.method(globalThis, 'fetch', async () => new Response(value, { status: 502 }));
+    // Some readers return an empty result instead of failing; what they log is checked by setup().
+    const error = await service[method](...args).then(() => null, (e) => e);
+    if (method === 'settingsPost') logger.error('caller:', error); // Its callers log the error.
+    if (error) {
+      assert.match(error.message, /not valid JSON \(HTTP 502\)/);
+      assert.doesNotMatch(inspect(error, { depth: null }), /private-marker|private-ma/);
+    }
+    assert.doesNotMatch(lines.join('\n'), /private-ma/);
+  });
+}
+
+test('an unreadable login reply stays out of logs and errors', async (t) => {
+  const service = setup(t);
+  delete service.login;
+  t.mock.method(globalThis, 'fetch', async () => new Response(value, { status: 503 }));
+  const error = await service.login().then(() => null, (e) => e);
+  assert.match(error.message, /not valid JSON \(HTTP 503\)/);
+  assert.doesNotMatch(inspect(error, { depth: null }), /private-ma/);
+});
