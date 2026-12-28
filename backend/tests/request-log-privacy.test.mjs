@@ -9,7 +9,9 @@ const marker = 'user-marker\r\nforged-line\u2028new-line';
 const code = '934165';
 const secret = 'private-seed';
 let stored, failStore, queryFailure, valid;
-const pool = { async query(sql) {
+const queries = [];
+const pool = { async query(sql, params) {
+  queries.push({ sql, params });
   if (queryFailure) throw new Error(marker);
   if (sql.startsWith('SELECT')) return [[{ totp_secret: secret }]];
   return [];
@@ -48,11 +50,43 @@ test('verification never logs the code prefix, identity, secret or database exce
   }
 });
 
-test('a non-string code is refused before any database call', async () => {
-  queryFailure = true;
+test('missing identity and malformed verification codes never reach the database', async () => {
+  queries.length = 0;
+  queryFailure = false;
+  valid = true;
+  const anonymous = response();
+  await verify2FA({ body: { token: code } }, anonymous);
+  assert.equal(anonymous.statusCode, 401);
+  for (const token of [undefined, [code], Number(code), {}, '', '12345', '1234567', '12345x', '123\n456']) {
+    const res = response();
+    await verify2FA({ user: { userId: 14 }, body: { token } }, res);
+    assert.equal(res.statusCode, 400);
+  }
+  assert.equal(queries.length, 0);
+});
+
+test('a correctly formatted but unverified code cannot enable 2FA', async () => {
+  queries.length = 0;
+  valid = false;
+  queryFailure = false;
   const res = response();
-  await verify2FA({ user: { userId: 14 }, body: { token: [code] } }, res);
+  await verify2FA({ user: { userId: 14 }, body: { token: code, userId: 15 } }, res);
   assert.equal(res.statusCode, 400);
+  assert.equal(queries.length, 1);
+  assert.match(queries[0].sql, /^SELECT/);
+  assert.deepEqual(queries[0].params, [14]);
+});
+
+test('a verified code enables only the authenticated account', async () => {
+  queries.length = 0;
+  valid = true;
+  queryFailure = false;
+  const res = response();
+  await verify2FA({ user: { userId: 14 }, body: { token: ' ' + code + ' ', userId: 15 } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(queries.length, 2);
+  assert.match(queries[1].sql, /^UPDATE/);
+  assert.deepEqual(queries.map(q => q.params), [[14], [14]]);
 });
 
 test('a scope denial logs the decision without names or client identifiers', async () => {
@@ -70,14 +104,17 @@ test('audit fallback stays on one line and the stored event retains its original
     entries.length = 0;
     failStore = failure;
     const req = { user: { userId: 14, username: marker }, ip: '192.0.2.1' };
-    audit(req, 'download-file', { file: marker });
+    const details = { file: marker, ['key' + marker]: 'a="b"\u0085\u2029\x1b[31m' };
+    audit(req, 'download-file', details);
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(req.auditRecorded, true);
     assert.equal(stored.username, marker);
     assert.equal(stored.details.file, marker);
     assert.equal(stored.entityId, marker);
     assert.equal(entries.length, failure ? 2 : 1);
-    assert.match(entries[0][0], /\[audit\] download-file by user-marker.*192\.0\.2\.1.*file=/);
+    assert.ok(entries[0][0].startsWith('[audit] '));
+    assert.deepEqual(JSON.parse(entries[0][0].slice('[audit] '.length)), stored);
+    assert.deepEqual(stored.details, details);
     for (const args of entries) {
       assert.equal(args.length, 1);
       assert.doesNotMatch(args[0], /[\r\n\u0085\u2028\u2029]|private-database-error/);

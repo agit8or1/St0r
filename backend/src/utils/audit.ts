@@ -27,24 +27,17 @@ function entityOf(details: Record<string, unknown>): { entityType: string | null
   return { entityType: null, entityId: null };
 }
 
-// Keep the journal fallback useful even with a failed database. Escape line
-// boundaries and terminal controls only in the journal, never the stored event.
-function journalLine(text: string): string {
-  return text.replace(/[\r\n]/g, c => c === '\r' ? '\\r' : '\\n')
-    .replace(/[\p{Cc}\u2028\u2029]/gu, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-}
-
 function write(action: string, actor: { userId: number | null; username: string | null }, ip: string | null,
   details: Record<string, unknown>, entity = entityOf(details)): void {
-  const fields = Object.entries(details)
-    .filter(([, v]) => v !== undefined && v !== null && v !== '')
-    .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
-    .join(' ');
-  const who = actor.username ? `${actor.username}${actor.userId ? ` (id ${actor.userId})` : ''}` : 'unknown';
-  logger.info(journalLine(`[audit] ${action} by ${who} from ${ip ?? '?'} ${fields}`.trimEnd()));
   const clean = Object.fromEntries(Object.entries(details).filter(([, v]) => v !== undefined && v !== null && v !== ''));
-  recordAudit({ ...actor, action, ...entity, details: clean, ip }).catch(() => {
-    logger.error(journalLine(`[audit] could not store ${action} in audit_logs (the journal line above is the record)`));
+  const event = { ...actor, action, ...entity, details: clean, ip };
+  // JSON quotes keys and values and escapes ASCII controls. Encode the other
+  // journal separators too, so a single line round-trips to the stored event.
+  const line = JSON.stringify(event)
+    .replace(/[\p{Cc}\u2028\u2029]/gu, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  logger.info(`[audit] ${line}`);
+  recordAudit(event).catch(() => {
+    logger.error('[audit] could not store event in audit_logs (the journal line above is the record)');
   });
 }
 

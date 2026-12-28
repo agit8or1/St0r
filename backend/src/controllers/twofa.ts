@@ -79,15 +79,23 @@ export async function setup2FA(req: AuthRequest, res: Response): Promise<void> {
   }
 }
 
+function verificationCode(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const code = value.trim();
+  return /^[0-9]{6}$/.test(code) ? code : null;
+}
+
 export async function verify2FA(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const userId = (req.user as any)?.userId;
-    const { token } = req.body ?? {};
+    const userId = req.user?.userId;
+    if (typeof userId !== 'number' || !Number.isSafeInteger(userId) || userId <= 0) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
 
     logger.info('2FA verification requested');
-
-    if (typeof token !== 'string' || !token) {
-      logger.warn('verify2FA: Missing or invalid code');
+    const token = verificationCode(req.body?.token);
+    if (token === null) {
       res.status(400).json({ error: 'Enter the 6-digit code from your authenticator app' });
       return;
     }

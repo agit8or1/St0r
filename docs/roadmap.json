@@ -1384,7 +1384,7 @@
               "ref": "backend/tests/request-log-privacy.test.mjs"
             }
           ],
-          "notes": "Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part runs in CI since TST-3. The journal fallback escapes control characters and line separators without changing database fields. Storage failures do not log raw database errors."
+          "notes": "Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part runs in CI since TST-3. The journal fallback writes one JSON record after the [audit] prefix, escaping control characters and line separators without changing database fields. Storage failures do not log raw database errors."
         },
         {
           "id": "SEC-10",
