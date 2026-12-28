@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import { readUrBackupReply } from '../utils/urbackupReply.js';
 import { logger } from '../utils/logger.js';
 import { runHelper, HelperMissingError } from '../utils/privileged.js';
 import { existsSync, truncateSync } from 'fs';
@@ -358,7 +359,7 @@ export async function getUrBackupClientVersions(req: Request, res: Response) {
     // Login to get a session
     const loginUrl = `${URBACKUP_API_URL}?a=login&username=${encodeURIComponent(URBACKUP_USERNAME)}&password=${encodeURIComponent(URBACKUP_PASSWORD)}`;
     const loginResp = await fetch(loginUrl);
-    const loginData: any = await loginResp.json();
+    const loginData: any = await readUrBackupReply(loginResp);
     if (!loginData.success) {
       throw new Error('UrBackup login failed');
     }
@@ -370,7 +371,7 @@ export async function getUrBackupClientVersions(req: Request, res: Response) {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'st0r' },
       body: `ses=${encodeURIComponent(session)}`,
     });
-    const data: any = await statusResp.json();
+    const data: any = await readUrBackupReply(statusResp);
     const clients = (data?.status || []).map((c: any) => ({
       id: c.id,
       name: c.name,

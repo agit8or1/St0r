@@ -12,10 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   text could include the request address, which carries the endpoint's authentication key. Failures now show a fixed
   message, and the log names the endpoint only by its numeric ID, so look in UrBackup's own log for the cause. The
   download routes also refuse anything but a single numeric endpoint ID (#156).
-- St0r's log no longer contains the requests it sends to UrBackup or the replies, even with debug logging on; only the
-  HTTP status is kept. Messages from the UrBackup service about starting backups, adding or renaming endpoints and
-  authentication keys no longer include endpoint names, IDs or error details. The `[audit]` lines still name the
-  endpoint, and errors shown in St0r still give the reason (SEC-6, #158).
+- St0r's log no longer contains the requests it sends to UrBackup or the text of the replies, even with debug logging
+  on; only the HTTP status and UrBackup's error codes are kept. This includes replies to a settings save that UrBackup
+  does not confirm and replies that are not valid JSON, which were also quoted in error messages. Messages from the
+  UrBackup service about starting backups, adding or renaming endpoints and authentication keys no longer include
+  endpoint names, IDs or error details. The `[audit]` lines still name the endpoint, and errors shown in St0r still
+  give the reason, or the HTTP status if the reply could not be read (SEC-6, #158, #160).
 
 ## [3.2.167] - 2026-12-27
 
