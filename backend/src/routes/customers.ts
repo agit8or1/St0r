@@ -217,8 +217,8 @@ router.post('/:id/clients', authenticate, requireAdmin, async (req, res) => {
     try {
       const { applyCustomerState } = await import('../services/endpointState.js');
       await applyCustomerState(Number(req.params.id), String(client_name), (req as any).user?.username);
-    } catch (err) {
-      logger.error(`Could not disable ${client_name} with its disabled customer:`, err);
+    } catch {
+      logger.error('Could not disable endpoint for a disabled customer');
     }
     res.status(201).json({
       id: insertResult.insertId,
@@ -266,8 +266,8 @@ router.delete('/:customerId/clients/:clientId', authenticate, requireAdmin, asyn
           const { enableEndpoint } = await import('../services/endpointState.js');
           await enableEndpoint(Number(row.client_id));
         }
-      } catch (err) {
-        logger.error(`Could not enable ${name} after removing it from its customer:`, err);
+      } catch {
+        logger.error('Could not enable endpoint after removing its customer assignment');
       }
     }
     res.json({ message: 'Client removed from customer successfully' });

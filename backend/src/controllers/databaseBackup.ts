@@ -6,9 +6,9 @@ import { logger } from '../utils/logger.js';
 import { audit } from '../utils/audit.js';
 import { streamToResponse } from '../utils/streamResponse.js';
 
-export async function createBackup(req: AuthRequest, res: Response): Promise<void> {
+export async function createBackup(_req: AuthRequest, res: Response): Promise<void> {
   try {
-    logger.info(`Manual database backup triggered by user: ${req.user?.username}`);
+    logger.info('Manual database backup requested');
     const result = await databaseBackupService.createBackup();
     if (result.success) {
       res.json({ success: true, message: 'Backup created successfully', backupPath: result.backupPath });
@@ -34,7 +34,7 @@ export async function listBackups(req: AuthRequest, res: Response): Promise<void
 export async function deleteBackup(req: AuthRequest, res: Response): Promise<void> {
   try {
     const { filename } = req.params;
-    logger.info(`Backup delete triggered by user: ${req.user?.username}, file: ${filename}`);
+    logger.info('Database backup deletion requested');
     const result = await databaseBackupService.deleteBackup(filename);
     if (result.success) {
       res.json({ success: true });
@@ -42,7 +42,7 @@ export async function deleteBackup(req: AuthRequest, res: Response): Promise<voi
       res.status(400).json({ success: false, error: result.error });
     }
   } catch (error: any) {
-    logger.error('Failed to delete backup:', error);
+    logger.error('Failed to delete database backup');
     res.status(500).json({ success: false, error: 'Failed to delete backup' });
   }
 }
@@ -109,9 +109,9 @@ export async function getBackupStats(req: AuthRequest, res: Response): Promise<v
   }
 }
 
-export async function cleanupOldBackups(req: AuthRequest, res: Response): Promise<void> {
+export async function cleanupOldBackups(_req: AuthRequest, res: Response): Promise<void> {
   try {
-    logger.info(`Manual backup cleanup triggered by user: ${req.user?.username}`);
+    logger.info('Manual backup cleanup requested');
     const deletedCount = await databaseBackupService.cleanupOldBackups();
     res.json({ success: true, message: `Deleted ${deletedCount} old backup(s)`, deletedCount });
   } catch (error) {

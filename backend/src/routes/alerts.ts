@@ -28,7 +28,7 @@ router.put('/rules/:type', requireAdmin, async (req: AuthRequest, res: Response)
   }
   try {
     const rule = await updateAlertRule(type as AlertRuleType, req.body);
-    logger.info(`Alert rule ${type} updated by ${req.user?.username || 'unknown'}`);
+    logger.info('Alert rule updated');
     res.json(rule);
   } catch (err) {
     logger.error('Failed to save alert rule:', err);

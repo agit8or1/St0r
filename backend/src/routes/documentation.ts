@@ -70,7 +70,7 @@ router.get('/download/:filename', (req: Request<{ filename: string }>, res: Resp
 
     // Send file
     res.sendFile(filePath);
-    logger.info(`Documentation file downloaded: ${filename} by ${(req as any).user.username}`);
+    logger.info('Documentation file downloaded');
 
   } catch (error: any) {
     logger.error('Failed to download documentation:', error);

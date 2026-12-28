@@ -66,7 +66,7 @@ class ReplicationEngine {
 
   async runTarget(targetId: string, trigger: 'hook' | 'schedule' | 'manual'): Promise<string> {
     if (this.locks.get(targetId)) {
-      logger.warn(`[ReplicationEngine] Target ${targetId} already running, skipping`);
+      logger.warn('[ReplicationEngine] Skipping a target that is already running');
       throw new Error('A replication run is already in progress for this target');
     }
 

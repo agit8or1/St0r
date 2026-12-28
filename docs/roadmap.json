@@ -1326,9 +1326,13 @@
             {
               "kind": "test",
               "ref": "backend/tests/urbackup-db-privacy.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/request-log-privacy.test.mjs"
             }
           ],
-          "notes": "The logger masks session ids, salts, nonces, password hashes, client auth keys and prefixed fields such as `urbackup_password` and `pushover_api_token` on every line. The shared UrBackup API transport omits request and response payloads even in debug mode. Unconfirmed settings saves and unreadable replies are reported by error code or HTTP status, never by their text. Backup starts, registration, renaming and key operations use fixed log messages. Installer routes log numeric client IDs and fixed failure messages. Upstream error bodies are discarded before retrying. Direct database registration, key lookup and backup deletion log fixed events without names, keys, paths or raw errors. The fallback key uses Node crypto.randomInt.",
+          "notes": "The logger masks session ids, salts, nonces, password hashes, client auth keys and prefixed fields such as `urbackup_password` and `pushover_api_token` on every line. The shared UrBackup API transport omits request and response payloads even in debug mode. Unconfirmed settings saves and unreadable replies are reported by error code or HTTP status, never by their text. Backup starts, registration, renaming and key operations use fixed log messages. Installer routes log numeric client IDs and fixed failure messages. Upstream error bodies are discarded before retrying. Direct database registration, key lookup and backup deletion log fixed events without names, keys, paths or raw errors. The fallback key uses Node crypto.randomInt. Verification logs omit all 2FA digits, including prefixes. Request logs omit URLs and the affected operational events use fixed messages or counts instead of request values.",
           "refs": [
             "PR #54"
           ]
@@ -1374,9 +1378,13 @@
             {
               "kind": "test",
               "ref": "backend/tests/audit-log.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/request-log-privacy.test.mjs"
             }
           ],
-          "notes": "Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part runs in CI since TST-3."
+          "notes": "Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part runs in CI since TST-3. The journal fallback escapes control characters and line separators without changing database fields. Storage failures do not log raw database errors."
         },
         {
           "id": "SEC-10",

@@ -51,7 +51,7 @@ export async function createGroup(req: AuthRequest, res: Response): Promise<void
       res.status(409).json({ error: `A group named "${checked.name}" already exists` });
       return;
     }
-    logger.info(`Group "${result.name}" (id ${result.id}) created by ${req.user?.username}`);
+    logger.info('Endpoint group created');
     res.status(201).json(result);
   } catch (error) {
     logger.error('Failed to create group:', error);
@@ -73,7 +73,7 @@ export async function deleteGroup(req: AuthRequest, res: Response): Promise<void
       return;
     }
     await urbackupService.removeGroup(id);
-    logger.info(`Group ${id} deleted by ${req.user?.username}`);
+    logger.info('Endpoint group deleted');
     res.json({ success: true });
   } catch (error) {
     logger.error('Failed to delete group:', error);
@@ -117,7 +117,7 @@ export async function setGroupSettings(req: AuthRequest, res: Response): Promise
       return;
     }
     const result = await urbackupService.setClientSettings(String(-id), updates);
-    logger.info(`Group ${id} settings changed by ${req.user?.username}: ${Object.keys(updates).join(', ')}`);
+    logger.info('Endpoint group settings changed');
     if ('exclude_files' in updates) syncAllExclusionsSoon(urbackupService);
     res.json(result);
   } catch (error) {
@@ -144,10 +144,10 @@ export async function setEndpointGroup(req: AuthRequest, res: Response): Promise
       return;
     }
     await urbackupService.setClientGroup(clientId, groupId);
-    logger.info(`Endpoint ${clientId} moved to group ${groupId} by ${req.user?.username}`);
+    logger.info('Endpoint moved to a new group');
     // The new group's exclusions replace the old group's on this endpoint.
     await syncEndpointExclusions(urbackupService, Number(clientId))
-      .catch(err => logger.warn(`Could not sync exclusions for endpoint ${clientId}:`, err));
+      .catch(() => logger.warn('Could not sync endpoint exclusions after group change'));
     res.json({ success: true });
   } catch (error) {
     logger.error('Failed to change endpoint group:', error);

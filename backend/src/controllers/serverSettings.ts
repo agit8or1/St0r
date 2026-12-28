@@ -279,7 +279,7 @@ export async function getServerSettings(req: AuthRequest, res: Response): Promis
     };
 
     const settingsCount = Object.keys(urbackupSettings).length || Object.keys(dbSettings).length;
-    logger.info(`Server settings retrieved: FQDN=${settings.serverFqdn || 'not set'}, Port=${settings.serverPort}, Settings count=${settingsCount}`);
+    logger.info(`Server settings retrieved: ${settingsCount} settings`);
     res.json(settings);
   } catch (error) {
     logger.error('Failed to get server settings:', error);
@@ -302,7 +302,7 @@ export async function setServerSettings(req: AuthRequest, res: Response): Promis
     }
 
     // Field names only: the body can carry the UrBackup password and Pushover keys.
-    logger.debug(`setServerSettings fields: ${Object.keys(req.body || {}).join(', ')}`);
+    logger.debug('Received server settings update');
 
     const { serverFqdn, serverPort, internetServerName, internet_server, urbackup_password, ...urbackupSettings } = req.body;
 
@@ -310,7 +310,7 @@ export async function setServerSettings(req: AuthRequest, res: Response): Promis
     // combination is rejected whole rather than half-applied.
     const retentionError = validateRetention(urbackupSettings, await getUrBackupSettings());
     if (retentionError) {
-      logger.warn(`Rejected settings save from ${user?.username || 'unknown'}: ${retentionError}`);
+      logger.warn('Rejected server settings update due to invalid retention');
       res.status(400).json({ error: retentionError });
       return;
     }
@@ -322,7 +322,7 @@ export async function setServerSettings(req: AuthRequest, res: Response): Promis
     if (fqdn !== undefined && fqdn !== '') {
       envUpdates.URBACKUP_SERVER_FQDN = fqdn;
       process.env.URBACKUP_SERVER_FQDN = fqdn;
-      logger.info(`Server FQDN updated by ${user?.username || 'unknown'}: ${fqdn}`);
+      logger.info('Server FQDN updated');
     }
 
     // Update port if provided
@@ -334,14 +334,14 @@ export async function setServerSettings(req: AuthRequest, res: Response): Promis
       }
       envUpdates.URBACKUP_SERVER_PORT = serverPort;
       process.env.URBACKUP_SERVER_PORT = serverPort;
-      logger.info(`Server port updated by ${user?.username || 'unknown'}: ${serverPort}`);
+      logger.info('Server port updated');
     }
 
     // Update UrBackup password if provided
     if (urbackup_password !== undefined) {
       envUpdates.URBACKUP_PASSWORD = urbackup_password;
       process.env.URBACKUP_PASSWORD = urbackup_password;
-      logger.info(`UrBackup password updated by ${user?.username || 'unknown'}`);
+      logger.info('UrBackup password updated');
     }
 
     // Extract St0r-local Email & Alerts settings and persist them to .env.
@@ -377,12 +377,12 @@ export async function setServerSettings(req: AuthRequest, res: Response): Promis
 
       try {
         await urbackupService.setSettings(settingsToSave);
-        logger.info(`UrBackup settings updated by ${user?.username || 'unknown'}: ${urbackupKeys.join(', ')}`);
+        logger.info('UrBackup settings updated');
         if (urbackupKeys.includes('exclude_files')) syncAllExclusionsSoon(urbackupService);
-      } catch (urbackupError) {
+      } catch {
         // Non-fatal: env file changes already saved above. UrBackup API may be
         // unavailable or reject the setting — log and continue.
-        logger.warn(`Could not push settings to UrBackup API (${urbackupKeys.join(', ')}): ${urbackupError}`);
+        logger.warn('Could not push settings to UrBackup API');
       }
     }
 
@@ -397,7 +397,7 @@ export async function setServerSettings(req: AuthRequest, res: Response): Promis
       }
     });
   } catch (error) {
-    logger.error('Failed to set server settings:', error);
+    logger.error('Failed to set server settings');
     res.status(500).json({ error: 'Failed to set server settings' });
   }
 }
