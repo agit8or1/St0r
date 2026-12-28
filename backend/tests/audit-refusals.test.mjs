@@ -140,3 +140,18 @@ test('the server audits before the write guard, which answers some refusals itse
   assert.ok(at("app.use('/api/', auditChanges)") < at("app.use('/api/', requireWriteAccess)"));
   assert.ok(at("app.use('/api/', requireWriteAccess)") < at("app.use('/api/auth', authRoutes)"));
 });
+
+test('the write guard records the route without installer or recovery credentials', async () => {
+  for (const route of ['agent-install', 'AGENT-package', 'recovery/artifacts']) {
+    const path = '/api/' + route;
+    for (const suffix of ['first-value', 'second-value']) {
+      assert.equal(await call(2, path + '/' + suffix + '/private-file?query=value', 'POST'), 403);
+    }
+    const event = stored.at(-1);
+    assert.equal(event.action, 'access.refused');
+    assert.equal(event.details.path, path + '/[redacted]');
+    assert.equal(event.entityId, event.details.path);
+  }
+  assert.equal(stored.length, 3);
+  assert.doesNotMatch(JSON.stringify(stored), /first-value|second-value|private-file|query=value/);
+});

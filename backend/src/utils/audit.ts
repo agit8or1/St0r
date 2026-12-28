@@ -63,6 +63,14 @@ const NOT_CHANGES: RegExp[] = [
 ];
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+// The write guard can refuse a request before Express selects a route. Remove
+// token-bearing suffixes before building the event, entity ID or repeat key.
+function auditPath(url: string): string {
+  const path = url.split('?')[0];
+  const route = /\/api\/+(?:agent-install|agent-package|recovery\/+artifacts)\//i.exec(path);
+  return route ? route[0] + '[redacted]' : path;
+}
+
 // Pages poll, and a page the user may not open would add a row on every poll. The same refusal (user,
 // address, request and target) is recorded at most once per window.
 export const REFUSAL_WINDOW_MS = 10 * 60_000;
@@ -109,7 +117,7 @@ function writeRefusal(req: AuthRequest, user: NonNullable<AuthRequest['user']>, 
 export function auditChanges(req: Request, res: Response, next: NextFunction): void {
   res.on('finish', () => {
     const r = req as Audited & AuthRequest;
-    const path = (req.originalUrl || req.url).split('?')[0];
+    const path = auditPath(req.originalUrl || req.url);
     if (res.statusCode === 403 && r.user && r.refusal !== false && !r.auditRecorded) { writeRefusal(r, r.user, path); return; }
     if (!MUTATING.has(req.method)) return;
     if (r.auditRecorded || !r.user || res.statusCode >= 400 || NOT_CHANGES.some((re) => re.test(path))) return;

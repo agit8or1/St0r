@@ -108,6 +108,7 @@ No software can be guaranteed free of vulnerabilities, which is why reports like
   - settings saves, with field names only;
   - every other successful change made through the API: method, path and status, never the request body;
   - requests refused because the signed-in user lacks access (`access.refused`): the user, the request, the reason and the endpoint concerned. An identical refusal is recorded at most once every 10 minutes
+- The request audit omits query strings and redacts installer, agent package and recovery artifact tokens from paths before writing to the journal or database.
 - Secrets in event details are masked before they are stored, and the username is kept when an account is deleted later
 - Each event is also written to the service journal, prefixed `[audit]`, so it survives a database outage: `journalctl -u urbackup-gui | grep '\[audit\]'`
 - UrBackup-level operations proxied through the authenticated backend — never exposed directly
