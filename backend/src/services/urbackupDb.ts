@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { resolve, dirname } from 'path';
 import { existsSync } from 'fs';
 import { getUrBackupDb, openUrBackupDbReadWrite } from '../config/urbackupDb.js';
@@ -793,8 +794,8 @@ export class UrBackupDbService {
         await settingsDb.close().catch(() => undefined);
       }
       return resolve(row?.value || '/var/urbackup');
-    } catch (err) {
-      logger.warn('Could not read backupfolder from settings DB, using /var/urbackup:', err);
+    } catch {
+      logger.warn('Could not read backup folder from settings DB, using default');
       return '/var/urbackup';
     }
   }
@@ -878,14 +879,14 @@ export class UrBackupDbService {
         [clientId, JSON.stringify(origSettings)]
       );
 
-      logger.info(`Client ${clientName} added with ID ${clientId}, internet settings configured`);
+      logger.info('Client added and internet settings configured');
 
       return {
         clientId: clientId,
         authkey: authkey
       };
     } catch (error) {
-      logger.error('Failed to add client to database:', error);
+      logger.error('Failed to add client to database');
       throw error;
     } finally {
       if (mainDb) await mainDb.close();
@@ -938,16 +939,16 @@ export class UrBackupDbService {
       // Run rm -rf in background — large backups can take minutes to delete.
       // delete_pending=1 is already set so the backup won't appear in listings.
       const dirSnapshot = dirToDelete;
-      logger.info(`Queuing background deletion: ${dirSnapshot}`);
+      logger.info('Queuing background backup deletion');
       // The root-owned helper re-checks that the path is a backup inside the
       // storage folder and removes it as the urbackup user.
       runHelper('delete-backup', [dirSnapshot], { timeout: 600_000 })
-        .then(() => logger.info(`Background deletion complete: ${dirSnapshot}`))
-        .catch(err => logger.error(`Background deletion failed for ${dirSnapshot}:`, err));
+        .then(() => logger.info('Background backup deletion complete'))
+        .catch(() => logger.error('Background backup deletion failed'));
 
       return { success: true, backupId, isImage };
     } catch (error) {
-      logger.error(`Failed to delete backup ${backupId}:`, error);
+      logger.error('Failed to delete backup');
       throw error;
     } finally {
       if (mainDb) await mainDb.close();
@@ -979,20 +980,15 @@ export class UrBackupDbService {
       );
 
       if (!result || !result.value) {
-        // Generate new authkey if not found
-        const authkey = Array.from({length: 26}, () =>
-          'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.charAt(
-            Math.floor(Math.random() * 62)
-          )
-        ).join('');
-
-        logger.info(`Generated new authkey for client ${clientId}`);
+        const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        const authkey = Array.from({ length: 26 }, () => alphabet[randomInt(alphabet.length)]).join('');
+        logger.info('Generated fallback client authentication key');
         return authkey;
       }
 
       return result.value;
     } catch (error) {
-      logger.error(`Failed to get authkey for client ${clientId}:`, error);
+      logger.error('Failed to get client authentication key');
       throw error;
     } finally {
       if (db) await db.close();
