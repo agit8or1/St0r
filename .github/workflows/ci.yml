@@ -49,11 +49,7 @@ jobs:
       - name: Build agent
         working-directory: agent
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci --include=dev --no-audit --no-fund
-          else
-            npm install --include=dev --no-audit --no-fund
-          fi
+          npm ci --include=dev --no-audit --no-fund
           npm run build
 
       - name: Build frontend
