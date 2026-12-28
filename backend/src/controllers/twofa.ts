@@ -35,7 +35,7 @@ export async function check2FAStatus(req: AuthRequest, res: Response): Promise<v
     const enabled = users[0].totp_enabled === 1 || users[0].totp_enabled === true;
     logger.info('2FA status checked');
     res.json({ enabled });
-  } catch (error: any) {
+  } catch {
     logger.error('Failed to check 2FA status');
     res.status(500).json({ error: 'Failed to check 2FA status' });
   }
@@ -73,7 +73,7 @@ export async function setup2FA(req: AuthRequest, res: Response): Promise<void> {
       secret: secret.base32,
       qrCode: qrCodeUrl
     });
-  } catch (error: any) {
+  } catch {
     logger.error('Failed to set up 2FA');
     res.status(500).json({ error: 'Failed to setup 2FA' });
   }
@@ -125,7 +125,7 @@ export async function verify2FA(req: AuthRequest, res: Response): Promise<void> 
       success: true,
       message: '2FA enabled successfully',
     });
-  } catch (error: any) {
+  } catch {
     logger.error('Failed to verify 2FA');
     res.status(500).json({ error: 'Failed to verify 2FA' });
   }
@@ -168,7 +168,7 @@ export async function enable2FA(req: AuthRequest, res: Response): Promise<void> 
     );
 
     res.json({ success: true, message: '2FA enabled successfully' });
-  } catch (error: any) {
+  } catch {
     logger.error('Failed to enable 2FA');
     res.status(500).json({ error: 'Failed to enable 2FA' });
   }
@@ -211,7 +211,7 @@ export async function disable2FA(req: AuthRequest, res: Response): Promise<void>
     );
 
     res.json({ success: true, message: '2FA disabled successfully' });
-  } catch (error: any) {
+  } catch {
     logger.error('Failed to disable 2FA');
     res.status(500).json({ error: 'Failed to disable 2FA' });
   }

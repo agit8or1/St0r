@@ -41,7 +41,7 @@ export async function deleteBackup(req: AuthRequest, res: Response): Promise<voi
     } else {
       res.status(400).json({ success: false, error: result.error });
     }
-  } catch (error: any) {
+  } catch {
     logger.error('Failed to delete database backup');
     res.status(500).json({ success: false, error: 'Failed to delete backup' });
   }

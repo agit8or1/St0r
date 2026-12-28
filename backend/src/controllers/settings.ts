@@ -197,7 +197,7 @@ export async function updateSettings(req: AuthRequest, res: Response): Promise<v
         urbackupServerFqdn: urbackupServerFqdn || ''
       }
     });
-  } catch (error: any) {
+  } catch {
     logger.error('Failed to update settings');
     res.status(500).json({
       error: 'Failed to update settings',

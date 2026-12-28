@@ -396,7 +396,7 @@ export async function setServerSettings(req: AuthRequest, res: Response): Promis
         serverPort: process.env.URBACKUP_SERVER_PORT || '55414'
       }
     });
-  } catch (error) {
+  } catch {
     logger.error('Failed to set server settings');
     res.status(500).json({ error: 'Failed to set server settings' });
   }
