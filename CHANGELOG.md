@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- St0r Desktop 0.5, from Dezperados' feedback (EP-10, #112). To get it, download "Windows + St0r Desktop" again and run
+  it; like every St0r Windows installer, it replaces the client that is there.
+  - The current activity and the time of the last file backup use the same words as the web interface, instead of
+    UrBackup's codes such as `INCRI`. The last backup is labelled as a file backup, which is what it is, and an idle
+    connection is shown as connected or not. A running backup is followed every 5 seconds instead of 15.
+  - It has its icon in the Start menu and in Installed apps.
+  - Closing its window now ends it, so there is one tray icon, UrBackup's. "Close to tray" on its Settings page keeps it
+    running with an icon of its own, as before.
+  - The "Preview 0.4" label is gone; the version is on its Settings page.
+
 ### Added
 - The Audit Log records requests refused because the signed-in user lacks access, as `access.refused`: who, from
   which address, what they requested, why it was refused and, where known, the endpoint and file. This covers writes by

@@ -25,10 +25,10 @@ void content(){
  label(349,156,550,12,L"LOCAL URBACKUP SERVICE",muted,600);label(349,182,550,24,d.ok?L"Service responding":statusText(),c,600);
  label(349,222,578,14,d.ok?folder:job?L"Connecting...":d.error?d.error:L"Connection unavailable",muted);
  box(248,291,344,97,12,panel,line);box(608,291,344,97,12,panel,line);
- label(268,305,300,13,L"Last reported backup",muted);label(268,332,305,19,d.ok?d.last:L"Unknown",ink,600);
- label(628,305,298,13,L"First reported server",muted);label(628,332,298,19,d.ok?d.server:L"Unknown",ink,600);
+ label(268,305,300,13,L"Last file backup",muted);label(268,332,305,19,d.ok?d.last:L"Unknown",ink,600);if(d.ok&&*d.when)label(268,362,305,12,d.when,muted);
+ label(628,305,298,13,L"Backup server",muted);label(628,332,298,19,d.ok?d.server:L"Unknown",ink,600);
  box(248,406,704,119,12,panel,line);label(268,420,440,17,L"Current activity",ink,600);
- label(268,452,530,15,!d.ok?L"Waiting for status":!d.active?L"No active operations":*d.action?d.action:L"Operation in progress",muted);
+ label(268,452,530,15,!d.ok?L"Waiting for status":!d.active?L"No active operations":activity(d.action),muted);
  if(d.active&&d.percent>=0&&d.percent<=100){wchar_t pct[12]={};number(pct,d.percent);append(pct,L"%");label(842,451,88,15,pct,blue,600,true);box(268,492,660,7,3,line);if(d.percent)box(268,492,660*d.percent/100,7,3,blue);}
  button(248,545,160,L"Backups",35,true);button(425,545,160,L"View logs",36);
  label(700,552,130,13,L"Last local check",muted);label(842,552,103,14,stamp,ink,600);
@@ -53,7 +53,7 @@ void content(){
  small(270,452,216,L"UrBackup wizard",14,d.ok&&permitted(d.caps,14));
  }else if(page==3)list(true);
  else {
- box(248,136,704,139,12,panel,line);label(267,149,660,16,L"Desktop UI",ink,600);label(267,181,650,14,found?folder:L"Default UrBackup folder not found",muted);
+ box(248,136,704,139,12,panel,line);label(267,149,660,16,L"Desktop UI 0.5",ink,600);label(267,181,650,14,found?folder:L"Default UrBackup folder not found",muted);
  label(268,225,180,13,L"Install: needs a signed build",muted,500,true);small(466,218,198,L"UrBackup settings",15,d.ok&&permitted(d.caps,15));button(683,218,244,hiddenPref?L"Close to tray: on":L"Close to tray: off",34);
  label(248,304,340,19,L"Backup paths",ink,600);small(748,297,204,L"Edit in UrBackup",12,d.ok&&permitted(d.caps,12));list(false);
  }

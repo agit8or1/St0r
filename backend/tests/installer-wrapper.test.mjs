@@ -88,6 +88,11 @@ test('the St0r Desktop UI is only in the installer that asks for it, and has its
   assert.match(nsi, /File "\/oname=St0r-Desktop\.exe" "\/srv\/St0r-Desktop\.exe"/);
   // After the UrBackup client is in place, never instead of it.
   assert.ok(nsi.indexOf('File "/oname=St0r-Desktop.exe"') > nsi.indexOf('UrBackupClientSetup.exe" /S'));
+  // The version it is listed under is the one the program shows on its Settings page.
+  const version = /"DisplayVersion" "([\d.]+)"/.exec(nsi)[1];
+  assert.ok(readFileSync(new URL('../../desktop/src/pages.h', import.meta.url), 'utf8').includes(`L"Desktop UI ${version}"`), version);
+  // UrBackup's own tray program asks the user before a restore overwrites files: it must still start with Windows.
+  assert.doesNotMatch(nsi, /CurrentVersion\\Run/);
   // Its uninstaller removes its own files by name, not a folder tree, and leaves UrBackup alone.
   const uninstall = nsi.slice(nsi.indexOf('Section "Uninstall"'));
   assert.doesNotMatch(uninstall, /RMDir \/r|UrBackup/);

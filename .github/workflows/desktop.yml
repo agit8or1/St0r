@@ -53,6 +53,12 @@ jobs:
           bash desktop/src/make.sh 2>&1 | tee build.log
           if grep -E 'warning:' build.log; then echo "::error::the build has compiler warnings"; exit 1; fi
 
+      # The wording it shares with St0r's web interface, checked on Linux: the functions are plain C++.
+      - name: Test the activity names and times
+        run: |
+          g++ -std=c++17 -fshort-wchar -Wall -Werror desktop/tests/format_test.cpp -o format_test
+          ./format_test
+
       - name: Check the result is a 64-bit Windows GUI program
         run: |
           exe=desktop/src/St0r-Desktop.exe

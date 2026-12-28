@@ -6,7 +6,7 @@ for paths, settings, restore and Windows components. It talks only to the local 
 the client, its service and its backup engine untouched. Actions the server has locked (UrBackup's capability bits,
 St0r's managed mode) are shown as unavailable.
 
-**Status: preview, optional.** This is version 0.4 of a prototype contributed in
+**Status: preview, optional.** This is version 0.5, developed from a prototype contributed in
 [issue #112](https://github.com/agit8or1/St0r/issues/112). An endpoint's page in St0r offers it as an alternative
 Windows download, *Windows + St0r Desktop*. The standard Windows client is unchanged. Roadmap item EP-10
 tracks what is still missing.
@@ -15,7 +15,10 @@ tracks what is still missing.
 
 That download is UrBackup's own client, configured for the endpoint, plus this program. It needs 64-bit Windows. The
 backup client, its service and its tray icon are the same as with the standard download; this adds a window to them.
-The program goes into `Program Files\St0r Desktop UI` with a Start menu entry. It does not start with Windows, and it
+An existing UrBackup client is stopped and removed first, with its settings, as with the standard download.
+The program goes into `Program Files\St0r Desktop UI` with a Start menu entry. It does not start with Windows, and closing its window ends it, so UrBackup's stays the only tray
+icon; *Close to tray* on its Settings page keeps it running with an icon of its own. UrBackup's tray program has to stay:
+it asks the user before a restore started from the server overwrites files, and offers client updates. The app
 has its own entry in Windows' installed apps, so it can be removed without touching the UrBackup client.
 
 The installer and the program are not code-signed, so Windows warns when the downloaded installer is run, as it does
@@ -55,10 +58,12 @@ redistributed; a build for users must come from reviewed source.
 | File | What it is |
 |---|---|
 | `src/desktop.cpp` | Window, drawing, input and the program's entry point; declares the Windows API functions it uses |
+| `src/format.h` | Activity names and times in the web interface's words, tested by `tests/format_test.cpp` |
 | `src/local.h` | The local UrBackup protocol: checks the TCP peer is the UrBackup service, sends commands, parses the replies |
 | `src/shell.h` | Tray icon, status refresh worker, copying itself into the UrBackup folder |
 | `src/pages.h` | The five pages: Overview, Backups, Restore, Logs, Settings |
 | `src/St0rLogo.h`, `src/St0rLogo.svg` | St0r's logo, as an embedded PNG and as SVG |
+| `src/St0r.ico` | The program's icon, drawn from the SVG (16 to 256 pixels); `make.sh` embeds it |
 | `src/make.sh` | Build script |
 | `tests/windows-smoke.ps1` | Installs, runs and removes it on Windows (CI only) |
 
@@ -77,6 +82,13 @@ The workflow then puts it in St0r's installer with UrBackup's real client and ru
 Windows. That checks installing (clean, and over an existing client), the connection to the UrBackup service, every
 page, dark mode, the tray, a single running copy, and uninstalling. Its screenshots are the
 `desktop-screenshots` artifact.
+
+## What the status shows
+
+It comes from the UrBackup client on the same computer, not from St0r. The client records when the server last reported a
+finished *file* backup, and starts without that after being installed, so right after an installation the app says
+"None since installation" while the web interface lists earlier backups. The client keeps no such record of image backups
+or of failed ones, so look for those in the web interface.
 
 ## Still open
 
