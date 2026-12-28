@@ -121,3 +121,20 @@ test('audit fallback stays on one line and the stored event retains its original
     }
   }
 });
+
+test('audit storage errors identify safe actions without echoing arbitrary text', async () => {
+  failStore = true;
+  try {
+    for (const [action, label] of [['download-file', 'download-file'], ['auth.login-failed', 'auth.login-failed'],
+      [marker, 'event'], ['api.post\n', 'event'], ['x'.repeat(65), 'event'], ['', 'event']]) {
+      entries.length = 0;
+      audit({}, action, {});
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(entries.length, 2);
+      assert.equal(JSON.parse(entries[0][0].slice('[audit] '.length)).action, action);
+      assert.deepEqual(entries[1], [`[audit] could not store ${label} in audit_logs (the journal line above is the record)`]);
+    }
+  } finally {
+    failStore = false;
+  }
+});

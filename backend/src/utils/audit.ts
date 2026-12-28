@@ -37,7 +37,9 @@ function write(action: string, actor: { userId: number | null; username: string 
     .replace(/[\p{Cc}\u2028\u2029]/gu, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   logger.info(`[audit] ${line}`);
   recordAudit(event).catch(() => {
-    logger.error('[audit] could not store event in audit_logs (the journal line above is the record)');
+    // Only a bounded action identifier belongs in the plain-text failure notice.
+    const label = action.slice(0, 64).replace(/[^a-z0-9.-]/g, '');
+    logger.error(`[audit] could not store ${label && label === action ? label : 'event'} in audit_logs (the journal line above is the record)`);
   });
 }
 
