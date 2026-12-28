@@ -5,6 +5,7 @@ import { test, mock, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 
 process.env.JWT_SECRET ||= 'audit-refusals-test-secret-0123456789abcdef';
 const stored = [];
@@ -35,6 +36,7 @@ let server, base;
 before(async () => {
   const app = express();
   app.use(express.json());
+  app.use('/api/', rateLimit({ windowMs: 60_000, limit: 1000 })); // before the audit hook, as in server.ts
   app.use('/api/', auditChanges);
   app.use('/api/', requireWriteAccess);
   app.use('/api/customers', customers);
