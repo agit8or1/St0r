@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../config/database.js';
-import { authenticate, requireAdmin } from '../middleware/auth.js';
+import { authenticate, requireAdmin, type AuthRequest } from '../middleware/auth.js';
 import { scopeOf, isClientVisible, invalidateScopeCache } from '../middleware/scope.js';
 import { logger } from '../utils/logger.js';
 import { audit } from '../utils/audit.js';
@@ -51,6 +51,7 @@ router.get('/:id', authenticate, async (req, res) => {
 
     const scope = await scopeOf(req);
     if (!scope.isAdmin && !scope.customerIds.includes(Number((rows[0] as any).id))) {
+      (req as AuthRequest).refusal = { reason: 'customer not assigned to the user' };
       res.status(403).json({ error: 'Customer not assigned to your account' });
       return;
     }
@@ -177,6 +178,7 @@ router.get('/:id/clients', authenticate, async (req, res) => {
   try {
     const scope = await scopeOf(req);
     if (!scope.isAdmin && !scope.customerIds.includes(Number(req.params.id))) {
+      (req as AuthRequest).refusal = { reason: 'customer not assigned to the user' };
       res.status(403).json({ error: 'Customer not assigned to your account' });
       return;
     }
@@ -303,6 +305,7 @@ router.get('/by-client/:serverId/:clientName', authenticate, async (req, res) =>
   try {
     const scope = await scopeOf(req);
     if (!isClientVisible(scope, req.params.clientName)) {
+      (req as AuthRequest).refusal = { reason: 'endpoint not assigned to the user', client: req.params.clientName };
       res.status(403).json({ error: 'This endpoint is not assigned to your customer' });
       return;
     }

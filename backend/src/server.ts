@@ -172,12 +172,14 @@ app.get('/health', (req, res) => {
 app.get('/api/recovery/artifacts/:token/:filename', serveArtifact);
 app.head('/api/recovery/artifacts/:token/:filename', serveArtifact);
 
+// Every successful change through the API, and every request refused for lack of
+// access, lands in the audit log (SEC-9). Before requireWriteAccess, so that its
+// refusals are recorded as well.
+app.use('/api/', auditChanges);
+
 // Read-only enforcement for non-admin accounts (defence in depth — individual
 // routes carry `requireAdmin` as well).
 app.use('/api/', requireWriteAccess);
-
-// Every successful change through the API lands in the audit log (SEC-9).
-app.use('/api/', auditChanges);
 
 // API routes
 app.use('/api/auth', authRoutes);

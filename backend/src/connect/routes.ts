@@ -68,6 +68,8 @@ function fail(res: Response, e: unknown) {
   // the protocol layer means the peer refused us, which is a gateway error from this API's point of view.
   let status = err.status >= 400 && err.status < 600 ? err.status : 400;
   if (status === 401) status = err.code === 'reauthentication_failed' ? 403 : 502;
+  // A 403 here is a Connect protocol answer or a request to confirm the password, not a user without access.
+  (res.req as AuthRequest).refusal = false;
   res.status(status).json({ error: err.code, message: errorText(err) });
 }
 

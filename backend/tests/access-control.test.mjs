@@ -56,6 +56,7 @@ const admin = { userId: 1, username: 'admin', isAdmin: true };
 const scoped = { userId: 10, username: 'tech-a', isAdmin: false };
 const unassigned = { userId: 11, username: 'nobody', isAdmin: false };
 
+let lastReq; // the audit log takes the reason for a refusal from it
 /** Run a handler; resolves with { code, body } once it has answered or finished streaming. */
 function call(handler, user, query) {
   return new Promise((resolve, reject) => {
@@ -68,6 +69,7 @@ function call(handler, user, query) {
     res.json = (body) => { res.headersSent = true; resolve({ code: res.code, body }); return res; };
     res.on('finish', () => { const raw = Buffer.concat(chunks); resolve({ code: res.code, body: raw.toString(), raw }); });
     const req = { user, query, ip: '127.0.0.1', headers: {}, cookies: {} };
+    lastReq = req;
     handler(req, res).catch(reject);
   });
 }
@@ -125,12 +127,14 @@ for (const [label, path] of [
     const r = await call(downloadFile, admin, { clientId: '1', backupId: '7', path });
     assert.equal(r.code, 403, `expected 403 for ${path}, got ${r.code}: ${JSON.stringify(r.body)}`);
     assert.doesNotMatch(String(r.body), /SECRET|B-data|sibling/);
+    assert.deepEqual(lastReq.refusal, { reason: 'path outside the backup', clientId: '1', client: 'clientA', backupId: '7', path });
   });
 }
 
 test('folder download refuses dot-dot out of the backup', async () => {
   const r = await call(downloadFolder, admin, { clientId: '1', backupId: '7', path: '../../clientB/b1' });
   assert.equal(r.code, 403);
+  assert.equal(lastReq.refusal.path, '../../clientB/b1');
 });
 
 test('a nested path inside the backup still works', async () => {
