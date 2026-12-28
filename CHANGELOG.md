@@ -7,16 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-- St0r Desktop 0.5, from Dezperados' feedback (EP-10, #112). To get it, download "Windows + St0r Desktop" again and run
-  it; like every St0r Windows installer, it replaces the client that is there.
-  - The current activity and the time of the last file backup use the same words as the web interface, instead of
-    UrBackup's codes such as `INCRI`. The last backup is labelled as a file backup, which is what it is, and an idle
-    connection is shown as connected or not. A running backup is followed every 5 seconds instead of 15.
-  - It has its icon in the Start menu and in Installed apps.
-  - Closing its window now ends it, so there is one tray icon, UrBackup's. "Close to tray" on its Settings page keeps it
-    running with an icon of its own, as before.
-  - The "Preview 0.4" label is gone; the version is on its Settings page.
+## [3.2.169] - 2026-12-28
+
+Requests refused for lack of access are now in the Audit Log, and St0r's optional Windows desktop app gets its first
+round of fixes. No database migrations and no new settings. One dependency update: Nodemailer 11.
 
 ### Added
 - The Audit Log records requests refused because the signed-in user lacks access, as `access.refused`: who, from
@@ -25,9 +19,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   backup, and accounts that must change their password first. An identical refusal is recorded at most once every
   10 minutes (SEC-9, #174).
 
+### Changed
+- **Check your alert email addresses.** An alert is no longer sent if its sender address is malformed, or if none of its
+  recipients is valid. `st0r@example.com` and `St0r <st0r@example.com>` work as before; an address wholly in quotes, or
+  followed by other text, does not. Send a test email from the Email & Alerts settings after updating (ALR-2, #173).
+
+### Fixed
+- St0r Desktop 0.5, from Dezperados' feedback (EP-10, #112, #175). To get it, download "Windows + St0r Desktop" again
+  and run it; like every St0r Windows installer, it replaces the client that is there.
+  - The current activity and the time of the last file backup use the same words as the web interface, instead of
+    UrBackup's codes such as `INCRI`. The last backup is labelled as a file backup, which is what it is, and an idle
+    connection is shown as connected or not. A running backup is followed every 5 seconds instead of 15.
+  - It has its icon in the Start menu and in Installed apps.
+  - Closing its window now ends it, so there is one tray icon, UrBackup's. "Close to tray" on its Settings page keeps it
+    running with an icon of its own, as before.
+  - The "Preview 0.4" label is gone; the version is on its Settings page.
+
 ### Security
-- Updated Nodemailer to 11.2.0. A malformed quoted recipient can now be rejected before SMTP delivery.
-  Replication alerts keep recipient addresses, webhook URLs and raw transport errors out of the service log.
+- Updated Nodemailer to 11.2.0, which stops a hostile mail server from blocking St0r during sign-in
+  (GHSA-6jq5-7362-344c) and refuses malformed addresses instead of guessing what they mean (ALR-2, #173).
+- Replication alerts keep recipient addresses, webhook URLs and raw transport errors out of the service log (REP-4, #173).
 
 ## [3.2.168] - 2026-12-28
 

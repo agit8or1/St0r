@@ -1,10 +1,10 @@
 {
-  "version": "3.2.168",
+  "version": "3.2.169",
   "releaseDate": "2026-12-28",
   "changelog": [
-    "Privacy: St0r's service log keeps far less about endpoints, users and requests, and no longer quotes UrBackup's replies or parts of two-factor codes.",
-    "Check this if a script or log collector reads St0r's log: [audit] lines are now one JSON object, and request lines show only the method. The Audit Log page and its CSV export are unchanged.",
-    "Authentication keys that St0r generates itself now come from a cryptographically secure random source. Existing keys are unchanged.",
-    "No database migrations, dependency changes or new settings."
+    "The Audit Log now records requests refused for lack of access: who, from which address, what they requested and why it was refused.",
+    "St0r Desktop 0.5 (optional Windows app): activity names and backup times match the web interface, it has its Start menu icon, and it no longer adds a second tray icon by default. Download \"Windows + St0r Desktop\" again to update it.",
+    "Check your alert email addresses: with Nodemailer 11.2.0, an alert is not sent if its sender is malformed or none of its recipients is valid. Replication alerts no longer write recipient or webhook addresses to the service log.",
+    "No database migrations and no new settings."
   ]
 }
