@@ -23,8 +23,8 @@ RUN cd backend && npm ci && npm run build
 # Frontend (React + Vite, typechecked by tsc, built to frontend/dist, which the backend serves).
 RUN cd frontend && npm ci && npm run build
 
-# stor-agent (the root daemon installed on managed remote servers). It has no lockfile.
-RUN cd agent && npm install --no-audit --no-fund && npm run build
+# stor-agent (the root daemon installed on managed remote servers).
+RUN cd agent && npm ci --no-audit --no-fund && npm run build
 
 # A local MariaDB holding the application schema, so the backend can be started and exercised offline.
 RUN set -eu; \

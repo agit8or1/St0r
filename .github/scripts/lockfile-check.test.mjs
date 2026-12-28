@@ -58,3 +58,14 @@ test('CI builds require the committed lockfile and never fall back to npm instal
     assert.doesNotMatch(step, /\bnpm (?:i|install)\b/, project);
   }
 });
+
+test('the offline scanner image builds each project from its committed lockfile', () => {
+  const dockerfile = readFileSync(join(import.meta.dirname, '..', '..', '.oss-scanner', 'Dockerfile'), 'utf8');
+  const builds = dockerfile.split('\n').filter(line => line.startsWith('RUN cd '));
+  for (const project of ['agent', 'backend', 'frontend']) {
+    const step = builds.find(line => line.startsWith('RUN cd ' + project + ' && '));
+    assert.ok(step, 'missing scanner build for ' + project);
+    assert.match(step, /&& npm ci(?: --[\w-]+)* && npm run build$/, project);
+  }
+  assert.doesNotMatch(dockerfile, /\bnpm (?:i|install)\b/);
+});
