@@ -1,10 +1,11 @@
 {
-  "version": "3.2.169",
-  "releaseDate": "2026-12-28",
+  "version": "3.2.170",
+  "releaseDate": "2026-12-29",
   "changelog": [
-    "The Audit Log now records requests refused for lack of access: who, from which address, what they requested and why it was refused.",
-    "St0r Desktop 0.5 (optional Windows app): activity names and backup times match the web interface, it has its Start menu icon, and it no longer adds a second tray icon by default. Download \"Windows + St0r Desktop\" again to update it.",
-    "Check your alert email addresses: with Nodemailer 11.2.0, an alert is not sent if its sender is malformed or none of its recipients is valid. Replication alerts no longer write recipient or webhook addresses to the service log.",
+    "St0r Desktop 0.6 (optional Windows app): the installer adds a desktop shortcut and opens the app when done. A new checkbox, off by default, starts it with Windows and keeps it in the tray.",
+    "Without administrator rights, St0r Desktop could not show logs or change paths, components and settings. Those buttons now open UrBackup's own windows, and Windows asks for permission first.",
+    "St0r Desktop says why a backup cannot be started: \"No server connected\" or \"Turned off by the server\".",
+    "To get St0r Desktop 0.6, download \"Windows + St0r Desktop\" from the endpoint's page again and run it.",
     "No database migrations and no new settings."
   ]
 }
