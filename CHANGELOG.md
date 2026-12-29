@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The server and both agent installation paths now verify a pinned NodeSource setup script before running it as root. A failed download or checksum stops installation. Fresh installs that need Node.js require HTTPS access to raw.githubusercontent.com.
+
 ## [3.2.169] - 2026-12-28
 
 Requests refused for lack of access are now in the Audit Log, and St0r's optional Windows desktop app gets its first

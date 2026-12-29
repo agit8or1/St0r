@@ -812,7 +812,16 @@ fi
 if ! command -v node &>/dev/null || [[ "\$(node --version 2>/dev/null | cut -d. -f1 | tr -d 'v')" -lt 22 ]]; then
   echo "--- Installing Node.js 24 ---"
   apt-get update -qq
-  curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+  (
+    setup_dir=$(mktemp -d /tmp/stor-nodesource.XXXXXXXXXX) || exit 1
+    trap 'rm -rf -- "$setup_dir"' EXIT
+    curl -q -fsS --proto '=https' --max-time 120 --output "$setup_dir/setup.sh" "https://raw.githubusercontent.com/nodesource/distributions/c6e581b0d24e5d043476ddb947d70e6fe10e83c9/scripts/deb/setup_24.x" || exit 1
+    echo "6e3d580f5bd7ccf2aa1e8df8d35c60d78e873c3ff8beb282c9bebd914904ad72  $setup_dir/setup.sh" | sha256sum --check --status - || {
+      echo "NodeSource setup checksum failed" >&2
+      exit 1
+    }
+    bash "$setup_dir/setup.sh"
+  ) || exit 1
   apt-get install -y nodejs
 fi
 echo "Node.js: \$(node --version)"
