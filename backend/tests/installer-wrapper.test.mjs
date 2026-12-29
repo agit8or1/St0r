@@ -98,7 +98,10 @@ test('the St0r Desktop UI is only in the installer that asks for it, and has its
   }
   assert.match(nsi, /\$\{IfNot\} \$\{Silent\}\s+Exec '"\$WINDIR\\explorer\.exe" /);
   // UrBackup's own tray program asks the user before a restore overwrites files: it must still start with Windows.
-  assert.doesNotMatch(nsi, /CurrentVersion\\Run/);
+  // The app itself starts with Windows only when chosen, and never touches UrBackup's entry.
+  assert.match(nsi, /\$\{If\} \$TRAY == 1\s+WriteRegStr HKLM "[^"]+\\Run" "St0r Desktop UI" '"[^"]+St0r-Desktop\.exe" \/tray'/);
+  assert.match(nsi, /Function \.onInit\s+StrCpy \$TRAY 0/);
+  assert.doesNotMatch(nsi, /\\Run" "UrBackup/);
   // Its uninstaller removes its own files by name, not a folder tree, and leaves UrBackup alone.
   const uninstall = nsi.slice(nsi.indexOf('Section "Uninstall"'));
   assert.doesNotMatch(uninstall, /RMDir \/r|UrBackup/);

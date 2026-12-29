@@ -79,8 +79,12 @@ trap {
   exit 1
 }
 
-function Install([string]$when) {
-  $p = Start-Process $Setup -ArgumentList '/S' -PassThru
+# The runner's account is a full administrator; people start the app without those rights, and UrBackup keeps some files
+# from them. "Basic user" drops the rights as Windows does for a normal start.
+function Start-App { runas.exe /trustlevel:0x20000 "`"$exe`"" | Out-Null }
+
+function Install([string]$when, [string[]]$options = @()) {
+  $p = Start-Process $Setup -ArgumentList (@('/S') + $options) -PassThru
   if (-not $p.WaitForExit(300000)) { throw "FAILED: the installer did not finish in 5 minutes ($when)" }
   Check ($p.ExitCode -eq 0) "the installer succeeds ($when)"
   Check (Test-Path "$urbackup\UrBackupClientBackend.exe") 'the UrBackup client is installed'
@@ -98,7 +102,7 @@ Install 'clean machine'
 Check ($null -eq (Get-Process St0r-Desktop -ErrorAction SilentlyContinue)) 'a silent install does not open the app'
 Wait-For { Test-Path "$urbackup\pw.txt" } 'the UrBackup client wrote its access file'
 
-Start-Process $exe
+Start-App
 Wait-For { (Window) -ne [IntPtr]::Zero } 'the app opens its window' 20
 Start-Sleep -Seconds 5
 Alive 'after its first status checks'
@@ -111,6 +115,7 @@ for ($i = 1; $i -le 4; $i++) {
   Alive "on page $($names[$i - 1])"
   $b = Shot $names[$i - 1]
   Check ((Pixel $b 198 (152 + 48 * $i)) -eq 'eaf2ff') "page $($names[$i - 1]) is selected"
+  if ($i -eq 3) { Check ((Pixel $b 275 260) -eq '2563eb') 'without administrator rights, logs open in UrBackup as administrator' }
   $b.Dispose()
 }
 Click 100 439
@@ -151,9 +156,36 @@ Check (-not (Test-Path "$urbackup\urbackup\data\st0r-old-client.txt")) "the old 
 
 Start-Process $exe; Start-Sleep -Seconds 3; Alive 'after reinstalling'
 
-# As a person runs it: not silent, so the app opens at the end. The one running now is stopped first.
+# The tray option: started with Windows, only the tray icon shows, and closing the window keeps it there.
+$run = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
+function Run-Entry { (Get-ItemProperty $run).'St0r Desktop UI' }
+Check ($null -eq (Run-Entry)) 'the app does not start with Windows unless chosen'
+Install 'with the tray option' @('/TRAY=1')
+Check ((Run-Entry) -eq "`"$exe`" /tray") 'the app starts with Windows when chosen'
+Remove-Item "$env:LOCALAPPDATA\St0r-Desktop.ini" -ErrorAction SilentlyContinue # the choices made above
+Start-Process $exe -ArgumentList '/tray'; Start-Sleep -Seconds 4
+Alive 'after starting with Windows'
+Check (-not [Win]::IsWindowVisible((Window))) 'it starts without opening its window'
+Start-Process $exe; Start-Sleep -Seconds 2
+Check ([Win]::IsWindowVisible((Window))) 'opening it shows the window'
+Close-Window
+Alive 'in the tray after closing the window, by default with the tray option'
+Install 'again, keeping the tray option'
+Check ((Run-Entry) -eq "`"$exe`" /tray") 'a reinstall keeps the tray option'
+Install 'without the tray option' @('/TRAY=0')
+Check ($null -eq (Run-Entry)) 'the tray option can be turned off'
+Start-Process $exe; Start-Sleep -Seconds 3
+
+# As a person runs it: not silent, so it shows its options first and opens the app at the end. The running one is replaced.
 $old = (Get-Process St0r-Desktop).Id
 $p = Start-Process $Setup -PassThru
+function Setup-Window { [Win]::FindWindowW('#32770', 'UrBackup Client setup for CI smoke test') }
+Wait-For { (Setup-Window) -ne [IntPtr]::Zero } 'the installer shows its options' 60
+Start-Sleep -Seconds 2
+$bmp = New-Object System.Drawing.Bitmap 1920, 1080
+$g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size); $g.Dispose()
+$bmp.Save((Join-Path (Resolve-Path $Shots).Path '8-installer-options.png')); $bmp.Dispose()
+[void][Win]::PostMessageW((Setup-Window), 0x111, [IntPtr]1, [IntPtr]0) # Install
 Wait-For { $new = Get-Process St0r-Desktop -ErrorAction SilentlyContinue; $new -and $new.Id -ne $old -and (Window) -ne [IntPtr]::Zero } 'the app opens after a normal install' 300
 Start-Sleep -Seconds 3; Alive 'after a normal install'
 $b = Shot '9-after-install'; $b.Dispose()

@@ -30,8 +30,9 @@ export function nsisString(s: string): string {
  * exactly what the source builds. It lives under backend/ because that is what existing updaters copy.
  */
 export const DESKTOP_UI_EXE = fileURLToPath(new URL('../../assets/St0r-Desktop.exe', import.meta.url));
-const DESKTOP_UI_VERSION = '0.5';
+const DESKTOP_UI_VERSION = '0.6';
 const DESKTOP_UI_DIR = '$PROGRAMFILES64\\St0r Desktop UI';
+const RUN_KEY = 'Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const DESKTOP_UI_REG = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\St0r Desktop UI';
 
 /**
@@ -64,6 +65,11 @@ function desktopUiInstall(desktopExe: string): string {
       WriteRegStr HKLM "${DESKTOP_UI_REG}" "QuietUninstallString" '"${DESKTOP_UI_DIR}\\Uninstall.exe" /S'
       WriteRegDWORD HKLM "${DESKTOP_UI_REG}" "NoModify" 1
       WriteRegDWORD HKLM "${DESKTOP_UI_REG}" "NoRepair" 1
+      \${If} $TRAY == 1
+        WriteRegStr HKLM "${RUN_KEY}" "St0r Desktop UI" '"${DESKTOP_UI_DIR}\\St0r-Desktop.exe" /tray'
+      \${Else}
+        DeleteRegValue HKLM "${RUN_KEY}" "St0r Desktop UI"
+      \${EndIf}
       ; Version 0.4 had no icon, and Windows remembers that: tell it to look again.
       System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
       DetailPrint "The St0r Desktop UI is on the desktop and in the Start menu."
@@ -78,6 +84,55 @@ function desktopUiInstall(desktopExe: string): string {
     DetailPrint "The St0r Desktop UI needs 64-bit Windows; only the UrBackup client was installed."
   \${EndIf}`;
 }
+
+/**
+ * The option to start the app with Windows, in the tray. Off unless chosen, because UrBackup's own tray icon has to stay;
+ * a reinstall keeps the earlier choice. `/TRAY=1` or `/TRAY=0` sets it for silent installs.
+ */
+const DESKTOP_UI_OPTIONS = `
+!include "nsDialogs.nsh"
+!include "FileFunc.nsh"
+Page custom OptionsPage OptionsLeave
+Var TRAY
+Var TRAYBOX
+
+Function .onInit
+  StrCpy $TRAY 0
+  \${If} \${RunningX64}
+    SetRegView 64
+  \${EndIf}
+  ReadRegStr $0 HKLM "${RUN_KEY}" "St0r Desktop UI"
+  \${If} $0 != ""
+    StrCpy $TRAY 1
+  \${EndIf}
+  \${GetParameters} $1
+  ClearErrors
+  \${GetOptions} $1 "/TRAY=" $0
+  \${IfNot} \${Errors}
+    StrCpy $TRAY 0
+    \${If} $0 == "1"
+      StrCpy $TRAY 1
+    \${EndIf}
+  \${EndIf}
+FunctionEnd
+
+Function OptionsPage
+  nsDialogs::Create 1018
+  Pop $0
+  \${NSD_CreateLabel} 0 0 100% 36u "This replaces any UrBackup client on this computer, with its settings, and adds the St0r Desktop UI. UrBackup's own tray icon stays: it asks before a restore overwrites files."
+  Pop $0
+  \${NSD_CreateCheckbox} 0 44u 100% 12u "&Start St0r Desktop with Windows and keep it in the tray"
+  Pop $TRAYBOX
+  \${If} $TRAY == 1
+    \${NSD_Check} $TRAYBOX
+  \${EndIf}
+  nsDialogs::Show
+FunctionEnd
+
+Function OptionsLeave
+  \${NSD_GetState} $TRAYBOX $TRAY
+FunctionEnd
+`;
 
 const DESKTOP_UI_UNINSTALL = `
 UninstPage uninstConfirm
@@ -95,6 +150,7 @@ Section "Uninstall"
   Delete "$INSTDIR\\St0r-Desktop.exe"
   Delete "$INSTDIR\\Uninstall.exe"
   RMDir "$INSTDIR"
+  DeleteRegValue HKLM "${RUN_KEY}" "St0r Desktop UI"
   DeleteRegKey HKLM "${DESKTOP_UI_REG}"
 SectionEnd
 `;
@@ -112,7 +168,7 @@ OutFile "${nsisString(outPath)}"
 BrandingText "St0r"
 ShowInstDetails show
 !include "LogicLib.nsh"
-!include "x64.nsh"
+!include "x64.nsh"${desktopExe ? DESKTOP_UI_OPTIONS : ''}
 Page instfiles
 
 Var OLD

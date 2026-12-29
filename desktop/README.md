@@ -6,7 +6,7 @@ for paths, settings, restore and Windows components. It talks only to the local 
 the client, its service and its backup engine untouched. Actions the server has locked (UrBackup's capability bits,
 St0r's managed mode) are shown as unavailable.
 
-**Status: preview, optional.** This is version 0.5, developed from a prototype contributed in
+**Status: preview, optional.** This is version 0.6, developed from a prototype contributed in
 [issue #112](https://github.com/agit8or1/St0r/issues/112). An endpoint's page in St0r offers it as an alternative
 Windows download, *Windows + St0r Desktop*. The standard Windows client is unchanged. Roadmap item EP-10
 tracks what is still missing.
@@ -84,11 +84,23 @@ Windows. That checks installing (clean, and over an existing client), the connec
 page, dark mode, the tray, a single running copy, and uninstalling. Its screenshots are the
 `desktop-screenshots` artifact.
 
+## Starting with Windows
+
+The installer has a checkbox, off by default: *Start St0r Desktop with Windows and keep it in the tray*. It applies to
+everyone on the computer; a user who turns *Close to tray* off on the Settings page no longer gets it. A reinstall keeps
+the choice. For a silent install, add `/TRAY=1` or `/TRAY=0`: `UrBackupClient-1-St0r-Desktop.exe /S /TRAY=1`.
+
+## What needs an administrator
+
+UrBackup lets only administrators read its logs and change paths, components and settings. The app runs as a normal
+user, so it opens UrBackup's own windows for those, and Windows asks for permission first.
+
 ## What the status shows
 
 It comes from the UrBackup client on the same computer, not from St0r. The client records when the server last reported a
 finished *file* backup, and starts without that after being installed, so right after an installation the app says
-"None since installation" while the web interface lists earlier backups. The client keeps no such record of image backups
+"None since installation" while the web interface lists earlier backups. Backups can be started once the client is connected to its server, which can take
+a few minutes after an installation; until then the app says "No server connected". The client keeps no such record of image backups
 or of failed ones, so look for those in the web interface.
 
 ## Still open
