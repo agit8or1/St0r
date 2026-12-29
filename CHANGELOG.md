@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.170] - 2026-12-29
+
+St0r Desktop 0.6: the optional Windows app is easier to find, can start with Windows in the tray, and says what is
+missing instead of only "Unavailable". No database migrations, no new settings and no dependency updates.
+
 ### Changed
 - The "Windows + St0r Desktop" installer puts a St0r Desktop UI shortcut on the desktop, next to the Start menu entry,
   and opens the app when it is done (EP-10, #178). A silent install (`/S`) does not open it.
