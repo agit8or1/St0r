@@ -55,6 +55,7 @@ function desktopUiInstall(desktopExe: string): string {
       WriteUninstaller "${DESKTOP_UI_DIR}\\Uninstall.exe"
       SetShellVarContext all
       CreateShortcut "$SMPROGRAMS\\St0r Desktop UI.lnk" "${DESKTOP_UI_DIR}\\St0r-Desktop.exe"
+      CreateShortcut "$DESKTOP\\St0r Desktop UI.lnk" "${DESKTOP_UI_DIR}\\St0r-Desktop.exe"
       WriteRegStr HKLM "${DESKTOP_UI_REG}" "DisplayName" "St0r Desktop UI"
       WriteRegStr HKLM "${DESKTOP_UI_REG}" "DisplayIcon" "${DESKTOP_UI_DIR}\\St0r-Desktop.exe"
       WriteRegStr HKLM "${DESKTOP_UI_REG}" "DisplayVersion" "${DESKTOP_UI_VERSION}"
@@ -65,7 +66,12 @@ function desktopUiInstall(desktopExe: string): string {
       WriteRegDWORD HKLM "${DESKTOP_UI_REG}" "NoRepair" 1
       ; Version 0.4 had no icon, and Windows remembers that: tell it to look again.
       System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
-      DetailPrint "The St0r Desktop UI is in the Start menu."
+      DetailPrint "The St0r Desktop UI is on the desktop and in the Start menu."
+      ; Open it, so it is clear where it went. Through Explorer, because this installer runs as an administrator and
+      ; the app should not. Not in a silent install, which may have nobody at the screen.
+      \${IfNot} \${Silent}
+        Exec '"$WINDIR\\explorer.exe" "$SMPROGRAMS\\St0r Desktop UI.lnk"'
+      \${EndIf}
     \${EndIf}
     SetOutPath "$TEMP"
   \${Else}
@@ -85,6 +91,7 @@ Section "Uninstall"
   Pop $0
   Sleep 500
   Delete "$SMPROGRAMS\\St0r Desktop UI.lnk"
+  Delete "$DESKTOP\\St0r Desktop UI.lnk"
   Delete "$INSTDIR\\St0r-Desktop.exe"
   Delete "$INSTDIR\\Uninstall.exe"
   RMDir "$INSTDIR"

@@ -10,6 +10,7 @@ $Setup = (Resolve-Path $Setup).Path
 $dir = "$env:ProgramFiles\St0r Desktop UI"
 $exe = "$dir\St0r-Desktop.exe"
 $link = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\St0r Desktop UI.lnk"
+$desktopLink = "$env:PUBLIC\Desktop\St0r Desktop UI.lnk"
 $reg = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\St0r Desktop UI'
 $urbackup = "$env:ProgramFiles\UrBackup"
 
@@ -86,6 +87,7 @@ function Install([string]$when) {
   Wait-For { (Get-Service UrBackupClientBackend -ErrorAction SilentlyContinue).Status -eq 'Running' } 'the UrBackup service runs'
   Check (Test-Path $exe) 'the Desktop UI is installed'
   Check (Test-Path $link) 'the Start menu entry exists'
+  Check (Test-Path $desktopLink) 'the desktop shortcut exists'
   Check ([Win]::ExtractIconExW($exe, -1, $null, $null, 0) -eq 1) 'the program has an icon for the Start menu'
   # UrBackup's own tray program asks the user before a restore overwrites files, so it must stay.
   Check ($null -ne (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run').UrBackupClient) "UrBackup's own tray program still starts with Windows"
@@ -93,6 +95,7 @@ function Install([string]$when) {
 }
 
 Install 'clean machine'
+Check ($null -eq (Get-Process St0r-Desktop -ErrorAction SilentlyContinue)) 'a silent install does not open the app'
 Wait-For { Test-Path "$urbackup\pw.txt" } 'the UrBackup client wrote its access file'
 
 Start-Process $exe
@@ -147,8 +150,16 @@ Install 'over an existing client'
 Check (-not (Test-Path "$urbackup\urbackup\data\st0r-old-client.txt")) "the old client's settings are gone"
 
 Start-Process $exe; Start-Sleep -Seconds 3; Alive 'after reinstalling'
+
+# As a person runs it: not silent, so the app opens at the end. The one running now is stopped first.
+$old = (Get-Process St0r-Desktop).Id
+$p = Start-Process $Setup -PassThru
+Wait-For { $new = Get-Process St0r-Desktop -ErrorAction SilentlyContinue; $new -and $new.Id -ne $old -and (Window) -ne [IntPtr]::Zero } 'the app opens after a normal install' 300
+Start-Sleep -Seconds 3; Alive 'after a normal install'
+$b = Shot '9-after-install'; $b.Dispose()
+Stop-Process -Id $p.Id -ErrorAction SilentlyContinue # its finished window waits for a click
 Start-Process "$dir\Uninstall.exe" -ArgumentList '/S' -Wait
-Wait-For { -not (Test-Path $dir) -and -not (Test-Path $link) -and -not (Test-Path $reg) } 'uninstalling removes the Desktop UI'
+Wait-For { -not (Test-Path $dir) -and -not (Test-Path $link) -and -not (Test-Path $desktopLink) -and -not (Test-Path $reg) } 'uninstalling removes the Desktop UI'
 Check ((Get-Service UrBackupClientBackend).Status -eq 'Running') 'uninstalling it leaves the UrBackup client running'
 Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000 } -ErrorAction SilentlyContinue |
   Where-Object { $_.Message -match 'St0r-Desktop' } | ForEach-Object { throw "FAILED: crash recorded: $($_.Message)" }

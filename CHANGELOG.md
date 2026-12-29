@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The "Windows + St0r Desktop" installer puts a St0r Desktop UI shortcut on the desktop, next to the Start menu entry,
+  and opens the app when it is done (EP-10). A silent install (`/S`) does not open it.
+
 ## [3.2.169] - 2026-12-28
 
 Requests refused for lack of access are now in the Audit Log, and St0r's optional Windows desktop app gets its first

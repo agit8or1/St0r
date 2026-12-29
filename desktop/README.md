@@ -16,7 +16,8 @@ tracks what is still missing.
 That download is UrBackup's own client, configured for the endpoint, plus this program. It needs 64-bit Windows. The
 backup client, its service and its tray icon are the same as with the standard download; this adds a window to them.
 An existing UrBackup client is stopped and removed first, with its settings, as with the standard download.
-The program goes into `Program Files\St0r Desktop UI` with a Start menu entry. It does not start with Windows, and closing its window ends it, so UrBackup's stays the only tray
+The program goes into `Program Files\St0r Desktop UI` with a desktop shortcut and a Start menu entry, and opens when the installer
+is done (not after a silent install). It does not start with Windows, and closing its window ends it, so UrBackup's stays the only tray
 icon; *Close to tray* on its Settings page keeps it running with an icon of its own. UrBackup's tray program has to stay:
 it asks the user before a restore started from the server overwrites files, and offers client updates. The app
 has its own entry in Windows' installed apps, so it can be removed without touching the UrBackup client.

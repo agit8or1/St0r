@@ -91,6 +91,12 @@ test('the St0r Desktop UI is only in the installer that asks for it, and has its
   // The version it is listed under is the one the program shows on its Settings page.
   const version = /"DisplayVersion" "([\d.]+)"/.exec(nsi)[1];
   assert.ok(readFileSync(new URL('../../desktop/src/pages.h', import.meta.url), 'utf8').includes(`L"Desktop UI ${version}"`), version);
+  // On the desktop and in the Start menu, and opened when done, but not as administrator or after a silent install.
+  for (const place of ['$DESKTOP', '$SMPROGRAMS']) {
+    assert.ok(nsi.includes(`CreateShortcut "${place}\\St0r Desktop UI.lnk"`), place);
+    assert.ok(nsi.includes(`Delete "${place}\\St0r Desktop UI.lnk"`), `${place} uninstall`);
+  }
+  assert.match(nsi, /\$\{IfNot\} \$\{Silent\}\s+Exec '"\$WINDIR\\explorer\.exe" /);
   // UrBackup's own tray program asks the user before a restore overwrites files: it must still start with Windows.
   assert.doesNotMatch(nsi, /CurrentVersion\\Run/);
   // Its uninstaller removes its own files by name, not a folder tree, and leaves UrBackup alone.
