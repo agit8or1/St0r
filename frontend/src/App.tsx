@@ -5,7 +5,7 @@ import { TooltipsProvider } from './contexts/TooltipContext';
 import { useAuth } from './hooks/useAuth';
 import { Login } from './pages/Login';
 import {
-  Dashboard, Clients, ClientDetail, FileBrowser, BareMetalRestore, ClientSettings, Activities, Logs, AuditLog,
+  Dashboard, Clients, ClientDetail, FileBrowser, BareMetalRestore, ClientSettings, Activities, Logs, AuditLog, SecurityCenter,
   Settings, Customers, Groups, Alerts, Reports, Users, About, Documentation, Profile, ServerSettings,
   Replication, ReplicationTargetDetail, Servers, RecoveryVerification, RecoveryReport,
   ConnectedApplications,
@@ -149,6 +149,14 @@ function App() {
             element={
               <AdminRoute>
                 <AuditLog />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/security"
+            element={
+              <AdminRoute>
+                <SecurityCenter />
               </AdminRoute>
             }
           />

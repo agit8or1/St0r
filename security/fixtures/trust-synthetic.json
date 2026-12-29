@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "repo": "example-org/example-product",
+  "policyUrl": "https://github.com/example-org/example-product/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/SECURITY.md",
+  "reportUrl": null,
+  "claims": [
+    {
+      "id": "synthetic-claim",
+      "title": "Synthetic claim",
+      "summary": "Made up for tests. Describes no product.",
+      "defaultState": "on",
+      "setup": "None",
+      "method": "None",
+      "version": "0.0.1",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reviewedAt": "2026-01-01T00:00:00Z",
+      "evidence": [
+        "https://github.com/example-org/example-product/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/src/example.ts#L1"
+      ],
+      "status": "verified",
+      "limitations": "Not real."
+    }
+  ],
+  "checks": [
+    {
+      "id": "synthetic-check",
+      "name": "Synthetic check",
+      "scope": "Example scope",
+      "result": "pass",
+      "runUrl": "https://github.com/example-org/example-product/actions/runs/1",
+      "version": "0.0.1",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reviewedAt": "2026-01-01T00:00:00Z",
+      "evidence": [
+        "https://github.com/example-org/example-product/actions/runs/1"
+      ],
+      "status": "verified",
+      "limitations": "Not real."
+    }
+  ],
+  "connections": [
+    {
+      "id": "synthetic-connection",
+      "component": "Example",
+      "destination": "service.example",
+      "purpose": "None",
+      "trigger": "Never",
+      "data": "None",
+      "enabledByDefault": null,
+      "disable": "None",
+      "offlineImpact": "None",
+      "version": null,
+      "commit": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "status": "unknown",
+      "limitations": "Not real."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "synthetic-artifact",
+      "kind": "Example file",
+      "url": "https://github.com/example-org/example-product/releases/download/v0.0.1/example.tar.gz",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "verification": "None",
+      "version": "0.0.1",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reviewedAt": "2026-01-01T00:00:00Z",
+      "evidence": [
+        "https://github.com/example-org/example-product/releases/tag/v0.0.1"
+      ],
+      "status": "verified",
+      "limitations": "Not real."
+    }
+  ]
+}

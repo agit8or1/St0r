@@ -14,6 +14,7 @@ import { dirname, resolve, sep } from 'path';
 // Import routes
 import authRoutes from './routes/auth.js';
 import auditRoutes from './routes/audit.js';
+import securityCenterRoutes from './routes/securityCenter.js';
 import { corsOriginAllowed } from './utils/cors.js';
 import { transportConfig, trustProxyValue, transportGuard, migrateLegacyTransportEnv, probeTls } from './utils/transport.js';
 import { auditChanges } from './utils/audit.js';
@@ -206,6 +207,7 @@ app.use('/api/storage-limits', storageLimitsRoutes);
 app.use('/api/groups', groupsRoutes);
 app.use('/api/disk-guard', diskGuardRoutes);
 app.use('/api/audit', auditRoutes);
+app.use('/api/security-center', securityCenterRoutes);
 app.use('/api/connect', connectAdmin(connectRuntime));
 // Public agent install endpoints (no auth — token-protected)
 app.get('/api/agent-install/:token', serveInstallScript);
@@ -328,6 +330,8 @@ async function ensureTables() {
   await ensureExclusionTable();
   const { ensureAuditTable } = await import('./services/auditLog.js');
   await ensureAuditTable();
+  const { ensureSecurityTables } = await import('./services/security/exceptions.js');
+  await ensureSecurityTables();
 }
 
 // Where the generated first-run password is written for the installer to read.

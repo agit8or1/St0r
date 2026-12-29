@@ -531,7 +531,7 @@ touches `/var/urbackup`.
 5. **Replication → Settings** to enable replication and choose the trigger mode.
 6. **Run Now** on a target starts an immediate run.
 
-SSH credentials are encrypted with AES-256-GCM using a key derived from `APP_SECRET_KEY`.
+SSH credentials are encrypted with AES-256-GCM with `APP_SECRET_KEY` as the key.
 
 Replication copies the backup store to another machine. It does not make backups immutable — a deletion
 or corruption on the source replicates to the target. To check that the copy can actually be restored, set

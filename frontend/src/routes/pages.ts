@@ -14,6 +14,7 @@ export const ClientSettings = page(() => import('../pages/ClientSettings').then(
 export const Activities = page(() => import('../pages/Activities').then((m) => m.Activities));
 export const Logs = page(() => import('../pages/Logs').then((m) => m.Logs));
 export const AuditLog = page(() => import('../pages/AuditLog').then((m) => m.AuditLog));
+export const SecurityCenter = page(() => import('../pages/SecurityCenter').then((m) => m.SecurityCenter));
 export const Settings = page(() => import('../pages/Settings').then((m) => m.Settings));
 export const Customers = page(() => import('../pages/Customers').then((m) => m.Customers));
 export const Groups = page(() => import('../pages/Groups').then((m) => m.Groups));
@@ -33,7 +34,7 @@ export const RecoveryReport = page(() => import('../pages/RecoveryReport').then(
 
 const byPath: Record<string, { preload: () => Promise<unknown> }> = {
   '/': Dashboard, '/clients': Clients, '/bare-metal-restore': BareMetalRestore, '/activities': Activities,
-  '/logs': Logs, '/audit': AuditLog, '/groups': Groups, '/customers': Customers, '/alerts': Alerts,
+  '/logs': Logs, '/audit': AuditLog, '/security': SecurityCenter, '/groups': Groups, '/customers': Customers, '/alerts': Alerts,
   '/reports': Reports, '/recovery': RecoveryVerification, '/replication': Replication, '/servers': Servers,
   '/users': Users, '/docs': Documentation, '/settings': Settings, '/server-settings': ServerSettings,
   '/about': About, '/profile': Profile,

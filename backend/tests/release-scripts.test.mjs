@@ -40,6 +40,41 @@ function makeRelease(dir, version, innerVersion = version) {
   return tarball;
 }
 
+// ── Signing: every attached file is covered by a signed checksum ──
+test('sign-release.sh attaches a bill of materials per part and signed checksums, and refuses a wrong version', () => {
+  const src = mkdtempSync(join(work, 'src-'));
+  const git = (...a) => execFileSync('git', ['-C', src, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a]);
+  mkdirSync(join(src, 'setup'));
+  mkdirSync(join(src, 'scripts'));
+  writeFileSync(join(src, 'VERSION'), '9.9.9\n');
+  writeFileSync(join(src, 'setup', 'release-signers'), readFileSync(testSigners));
+  writeFileSync(join(src, 'scripts', 'sign-release.sh'), readFileSync(join(repo, 'scripts/sign-release.sh')));
+  for (const part of ['backend', 'frontend', 'agent']) {
+    mkdirSync(join(src, part));
+    for (const f of ['package.json', 'package-lock.json']) writeFileSync(join(src, part, f), readFileSync(join(repo, part, f)));
+  }
+  git('init', '-q'); git('add', '.'); git('commit', '-qm', 'x'); git('tag', 'v9.9.9'); git('tag', 'v9.9.8');
+  const sign = (tag, signKey = key) => spawnSync('bash', ['scripts/sign-release.sh', tag, '--no-upload'], { cwd: src, env: { ...process.env, ST0R_RELEASE_KEY: signKey }, encoding: 'utf-8' });
+
+  const ok = sign('v9.9.9');
+  assert.equal(ok.status, 0, ok.stderr + ok.stdout);
+  const out = join(src, 'dist-release');
+  const sums = readFileSync(join(out, 'SHA256SUMS'), 'utf-8').trim().split('\n').map((l) => l.split(/\s+/)[1]);
+  assert.deepEqual(sums, ['st0r-v9.9.9.tar.gz', 'st0r-v9.9.9.tar.gz.sig', 'st0r-v9.9.9-backend.cdx.json', 'st0r-v9.9.9-frontend.cdx.json', 'st0r-v9.9.9-agent.cdx.json']);
+  execFileSync('sha256sum', ['-c', '--quiet', 'SHA256SUMS'], { cwd: out });
+  const verify = () => spawnSync('bash', ['-c', `ssh-keygen -Y verify -f "${testSigners}" -I st0r-release -n st0r-release -s SHA256SUMS.sig < SHA256SUMS`], { cwd: out }).status;
+  assert.equal(verify(), 0);
+  const bom = JSON.parse(readFileSync(join(out, 'st0r-v9.9.9-backend.cdx.json'), 'utf-8'));
+  assert.ok(bom.components.some((c) => c.name === 'express'), 'the backend lists its own packages');
+  writeFileSync(join(out, 'SHA256SUMS'), readFileSync(join(out, 'SHA256SUMS'), 'utf-8').replace(/^./, (c) => (c === '0' ? '1' : '0')));
+  assert.notEqual(verify(), 0, 'a changed checksum file is refused');
+
+  assert.notEqual(sign('v9.9.8').status, 0, 'the tag must match VERSION');
+  const other = join(work, 'other');
+  if (!existsSync(other)) execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'other', '-f', other]);
+  assert.notEqual(sign('v9.9.9', other).status, 0, 'a key that installs do not trust is refused');
+});
+
 // ── 3. Fresh installs are signature-checked against the key inside install.sh ──
 test('install.sh carries the same release key as setup/release-signers', () => {
   const r = lib('printf "%s\\n" "$RELEASE_SIGNERS"');

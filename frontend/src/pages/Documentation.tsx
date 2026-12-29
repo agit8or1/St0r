@@ -29,10 +29,11 @@ export function Documentation() {
     setTimeout(() => setCopiedCommand(null), 2000);
   };
 
-  // Use dynamic URLs based on current server
-  const baseUrl = window.location.origin;
-  const installCommand = `curl -fsSL ${baseUrl}/downloads/install.sh | sudo bash`;
-  const wgetCommand = `wget -qO- ${baseUrl}/downloads/install.sh | sudo bash`;
+  // The installer comes from GitHub and checks the release's signature; this server does not offer a copy.
+  const installScript = 'https://raw.githubusercontent.com/agit8or1/St0r/main/install.sh';
+  const releases = 'https://github.com/agit8or1/St0r/releases/latest';
+  const installCommand = `curl -fsSL ${installScript} | sudo bash`;
+  const wgetCommand = `wget -qO- ${installScript} | sudo bash`;
 
   return (
     <Layout>
@@ -249,7 +250,7 @@ export function Documentation() {
               <Lock className="h-8 w-8 text-indigo-600 dark:text-indigo-400 mb-3" />
               <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">Security & Access Control</h3>
               <p className="text-sm text-gray-600 dark:text-gray-400">
-                Role-based access control (admin / read-only), per-user TOTP 2FA compatible with Google Authenticator and Authy, JWT via HttpOnly cookies, bcrypt password hashing, and AES-256-GCM encrypted SSH credential storage.
+                Role-based access control (administrator / read-only), optional per-user TOTP 2FA compatible with Google Authenticator and Authy, JWT via HttpOnly cookies, bcrypt password hashing, and AES-256-GCM encryption of stored replication SSH credentials and Proxmox tokens.
               </p>
             </div>
 
@@ -257,7 +258,7 @@ export function Documentation() {
               <RefreshCw className="h-8 w-8 text-teal-600 dark:text-teal-400 mb-3" />
               <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">One-Click Updates</h3>
               <p className="text-sm text-gray-600 dark:text-gray-400">
-                St0r checks GitHub every 30 minutes for new releases and updates itself with live log output and automatic rollback on failure. The About page also shows installed vs. latest UrBackup server version with a one-click apt upgrade.
+                While a page is open, St0r checks GitHub every 30 minutes for a new release. An administrator starts the update; it shows a live log, checks the signature and goes back to the old version if a step fails. The About page also shows installed vs. latest UrBackup server version with a one-click apt upgrade.
               </p>
             </div>
 
@@ -822,13 +823,13 @@ export function Documentation() {
               <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">Installation Files</h3>
               <div className="space-y-1 text-sm">
                 <p className="text-gray-600 dark:text-gray-400">
-                  <a href={`${baseUrl}/downloads/install.sh`} className="text-blue-600 dark:text-blue-400 hover:underline max-md:break-all">
-                    {baseUrl}/downloads/install.sh
+                  <a href={installScript} className="text-blue-600 dark:text-blue-400 hover:underline max-md:break-all">
+                    {installScript}
                   </a>
                 </p>
                 <p className="text-gray-600 dark:text-gray-400">
-                  <a href={`${baseUrl}/downloads/urbackup-gui.tar.gz`} className="text-blue-600 dark:text-blue-400 hover:underline max-md:break-all">
-                    {baseUrl}/downloads/urbackup-gui.tar.gz
+                  <a href={releases} className="text-blue-600 dark:text-blue-400 hover:underline max-md:break-all">
+                    {releases}
                   </a>
                 </p>
               </div>
