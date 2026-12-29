@@ -6,7 +6,7 @@ for paths, settings, restore and Windows components. It talks only to the local 
 the client, its service and its backup engine untouched. Actions the server has locked (UrBackup's capability bits,
 St0r's managed mode) are shown as unavailable.
 
-**Status: preview, optional.** This is version 0.5, developed from a prototype contributed in
+**Status: preview, optional.** This is version 0.6, developed from a prototype contributed in
 [issue #112](https://github.com/agit8or1/St0r/issues/112). An endpoint's page in St0r offers it as an alternative
 Windows download, *Windows + St0r Desktop*. The standard Windows client is unchanged. Roadmap item EP-10
 tracks what is still missing.
@@ -16,7 +16,8 @@ tracks what is still missing.
 That download is UrBackup's own client, configured for the endpoint, plus this program. It needs 64-bit Windows. The
 backup client, its service and its tray icon are the same as with the standard download; this adds a window to them.
 An existing UrBackup client is stopped and removed first, with its settings, as with the standard download.
-The program goes into `Program Files\St0r Desktop UI` with a Start menu entry. It does not start with Windows, and closing its window ends it, so UrBackup's stays the only tray
+The program goes into `Program Files\St0r Desktop UI` with a desktop shortcut and a Start menu entry, and opens when the installer
+is done (not after a silent install). It does not start with Windows, and closing its window ends it, so UrBackup's stays the only tray
 icon; *Close to tray* on its Settings page keeps it running with an icon of its own. UrBackup's tray program has to stay:
 it asks the user before a restore started from the server overwrites files, and offers client updates. The app
 has its own entry in Windows' installed apps, so it can be removed without touching the UrBackup client.
@@ -83,11 +84,23 @@ Windows. That checks installing (clean, and over an existing client), the connec
 page, dark mode, the tray, a single running copy, and uninstalling. Its screenshots are the
 `desktop-screenshots` artifact.
 
+## Starting with Windows
+
+The installer has a checkbox, off by default: *Start St0r Desktop with Windows and keep it in the tray*. It applies to
+everyone on the computer; a user who turns *Close to tray* off on the Settings page no longer gets it. A reinstall keeps
+the choice. For a silent install, add `/TRAY=1` or `/TRAY=0`: `UrBackupClient-1-St0r-Desktop.exe /S /TRAY=1`.
+
+## What needs an administrator
+
+UrBackup lets only administrators read its logs and change paths, components and settings. The app runs as a normal
+user, so it opens UrBackup's own windows for those, and Windows asks for permission first.
+
 ## What the status shows
 
 It comes from the UrBackup client on the same computer, not from St0r. The client records when the server last reported a
 finished *file* backup, and starts without that after being installed, so right after an installation the app says
-"None since installation" while the web interface lists earlier backups. The client keeps no such record of image backups
+"None since installation" while the web interface lists earlier backups. Backups can be started once the client is connected to its server, which can take
+a few minutes after an installation; until then the app says "No server connected". The client keeps no such record of image backups
 or of failed ones, so look for those in the web interface.
 
 ## Still open

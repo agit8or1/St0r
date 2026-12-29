@@ -10,6 +10,7 @@ $Setup = (Resolve-Path $Setup).Path
 $dir = "$env:ProgramFiles\St0r Desktop UI"
 $exe = "$dir\St0r-Desktop.exe"
 $link = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\St0r Desktop UI.lnk"
+$desktopLink = "$env:PUBLIC\Desktop\St0r Desktop UI.lnk"
 $reg = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\St0r Desktop UI'
 $urbackup = "$env:ProgramFiles\UrBackup"
 
@@ -78,14 +79,19 @@ trap {
   exit 1
 }
 
-function Install([string]$when) {
-  $p = Start-Process $Setup -ArgumentList '/S' -PassThru
+# The runner's account is a full administrator; people start the app without those rights, and UrBackup keeps some files
+# from them. "Basic user" drops the rights as Windows does for a normal start.
+function Start-App { runas.exe /trustlevel:0x20000 "`"$exe`"" | Out-Null }
+
+function Install([string]$when, [string[]]$options = @()) {
+  $p = Start-Process $Setup -ArgumentList (@('/S') + $options) -PassThru
   if (-not $p.WaitForExit(300000)) { throw "FAILED: the installer did not finish in 5 minutes ($when)" }
   Check ($p.ExitCode -eq 0) "the installer succeeds ($when)"
   Check (Test-Path "$urbackup\UrBackupClientBackend.exe") 'the UrBackup client is installed'
   Wait-For { (Get-Service UrBackupClientBackend -ErrorAction SilentlyContinue).Status -eq 'Running' } 'the UrBackup service runs'
   Check (Test-Path $exe) 'the Desktop UI is installed'
   Check (Test-Path $link) 'the Start menu entry exists'
+  Check (Test-Path $desktopLink) 'the desktop shortcut exists'
   Check ([Win]::ExtractIconExW($exe, -1, $null, $null, 0) -eq 1) 'the program has an icon for the Start menu'
   # UrBackup's own tray program asks the user before a restore overwrites files, so it must stay.
   Check ($null -ne (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run').UrBackupClient) "UrBackup's own tray program still starts with Windows"
@@ -93,9 +99,10 @@ function Install([string]$when) {
 }
 
 Install 'clean machine'
+Check ($null -eq (Get-Process St0r-Desktop -ErrorAction SilentlyContinue)) 'a silent install does not open the app'
 Wait-For { Test-Path "$urbackup\pw.txt" } 'the UrBackup client wrote its access file'
 
-Start-Process $exe
+Start-App
 Wait-For { (Window) -ne [IntPtr]::Zero } 'the app opens its window' 20
 Start-Sleep -Seconds 5
 Alive 'after its first status checks'
@@ -108,6 +115,7 @@ for ($i = 1; $i -le 4; $i++) {
   Alive "on page $($names[$i - 1])"
   $b = Shot $names[$i - 1]
   Check ((Pixel $b 198 (152 + 48 * $i)) -eq 'eaf2ff') "page $($names[$i - 1]) is selected"
+  if ($i -eq 3) { Check ((Pixel $b 275 260) -eq '2563eb') 'without administrator rights, logs open in UrBackup as administrator' }
   $b.Dispose()
 }
 Click 100 439
@@ -147,8 +155,43 @@ Install 'over an existing client'
 Check (-not (Test-Path "$urbackup\urbackup\data\st0r-old-client.txt")) "the old client's settings are gone"
 
 Start-Process $exe; Start-Sleep -Seconds 3; Alive 'after reinstalling'
+
+# The tray option: started with Windows, only the tray icon shows, and closing the window keeps it there.
+$run = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
+function Run-Entry { (Get-ItemProperty $run).'St0r Desktop UI' }
+Check ($null -eq (Run-Entry)) 'the app does not start with Windows unless chosen'
+Install 'with the tray option' @('/TRAY=1')
+Check ((Run-Entry) -eq "`"$exe`" /tray") 'the app starts with Windows when chosen'
+Remove-Item "$env:LOCALAPPDATA\St0r-Desktop.ini" -ErrorAction SilentlyContinue # the choices made above
+Start-Process $exe -ArgumentList '/tray'; Start-Sleep -Seconds 4
+Alive 'after starting with Windows'
+Check (-not [Win]::IsWindowVisible((Window))) 'it starts without opening its window'
+Start-Process $exe; Start-Sleep -Seconds 2
+Check ([Win]::IsWindowVisible((Window))) 'opening it shows the window'
+Close-Window
+Alive 'in the tray after closing the window, by default with the tray option'
+Install 'again, keeping the tray option'
+Check ((Run-Entry) -eq "`"$exe`" /tray") 'a reinstall keeps the tray option'
+Install 'without the tray option' @('/TRAY=0')
+Check ($null -eq (Run-Entry)) 'the tray option can be turned off'
+Start-Process $exe; Start-Sleep -Seconds 3
+
+# As a person runs it: not silent, so it shows its options first and opens the app at the end. The running one is replaced.
+$old = (Get-Process St0r-Desktop).Id
+$p = Start-Process $Setup -PassThru
+function Setup-Window { [Win]::FindWindowW('#32770', 'UrBackup Client setup for CI smoke test') }
+Wait-For { (Setup-Window) -ne [IntPtr]::Zero } 'the installer shows its options' 60
+Start-Sleep -Seconds 2
+$bmp = New-Object System.Drawing.Bitmap 1920, 1080
+$g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size); $g.Dispose()
+$bmp.Save((Join-Path (Resolve-Path $Shots).Path '8-installer-options.png')); $bmp.Dispose()
+[void][Win]::PostMessageW((Setup-Window), 0x111, [IntPtr]1, [IntPtr]0) # Install
+Wait-For { $new = Get-Process St0r-Desktop -ErrorAction SilentlyContinue; $new -and $new.Id -ne $old -and (Window) -ne [IntPtr]::Zero } 'the app opens after a normal install' 300
+Start-Sleep -Seconds 3; Alive 'after a normal install'
+$b = Shot '9-after-install'; $b.Dispose()
+Stop-Process -Id $p.Id -ErrorAction SilentlyContinue # its finished window waits for a click
 Start-Process "$dir\Uninstall.exe" -ArgumentList '/S' -Wait
-Wait-For { -not (Test-Path $dir) -and -not (Test-Path $link) -and -not (Test-Path $reg) } 'uninstalling removes the Desktop UI'
+Wait-For { -not (Test-Path $dir) -and -not (Test-Path $link) -and -not (Test-Path $desktopLink) -and -not (Test-Path $reg) } 'uninstalling removes the Desktop UI'
 Check ((Get-Service UrBackupClientBackend).Status -eq 'Running') 'uninstalling it leaves the UrBackup client running'
 Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000 } -ErrorAction SilentlyContinue |
   Where-Object { $_.Message -match 'St0r-Desktop' } | ForEach-Object { throw "FAILED: crash recorded: $($_.Message)" }

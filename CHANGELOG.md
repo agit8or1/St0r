@@ -11,6 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The server and both agent installation paths now verify a pinned NodeSource setup script before running it as root. A failed download or checksum stops installation. Fresh installs that need Node.js require HTTPS access to raw.githubusercontent.com.
 
+### Changed
+- The "Windows + St0r Desktop" installer puts a St0r Desktop UI shortcut on the desktop, next to the Start menu entry,
+  and opens the app when it is done (EP-10, #178). A silent install (`/S`) does not open it.
+
+### Added
+- The same installer can start St0r Desktop with Windows and keep it in the tray: a checkbox, off by default
+  (`/TRAY=1` for silent installs). A reinstall keeps the choice. UrBackup's own tray icon stays (EP-10, #178).
+
+### Fixed
+- St0r Desktop 0.6 (EP-10, #178). To get it, download "Windows + St0r Desktop" again and run it.
+  - Logs could not be read without administrator rights. The Logs page now opens UrBackup's log window as
+    administrator, and so do the buttons for paths, components and settings.
+  - It says why a backup cannot be started ("No server connected" or "Turned off by the server") instead of only
+    "Unavailable", and which step failed when it cannot reach the UrBackup service.
+
 ## [3.2.169] - 2026-12-28
 
 Requests refused for lack of access are now in the Audit Log, and St0r's optional Windows desktop app gets its first

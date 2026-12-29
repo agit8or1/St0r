@@ -10,13 +10,13 @@ static_assert(sizeof(WC)==72 && sizeof(wchar_t)==2);
 extern "C" {
 // KERNEL32
 U GetPrivateProfileIntW(W,W,int,W);int WritePrivateProfileStringW(W,W,W,W);
-U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToSystemTime(I*,Time*);int SystemTimeToTzSpecificLocalTime(H,Time*,Time*);void GetSystemTimeAsFileTime(I*);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);
+U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToSystemTime(I*,Time*);int SystemTimeToTzSpecificLocalTime(H,Time*,Time*);void GetSystemTimeAsFileTime(I*);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);W GetCommandLineW();
 
 // USER32
 int ShowWindow(H,int);int SetForegroundWindow(H);H CreatePopupMenu();int AppendMenuW(H,U,I,W);int TrackPopupMenu(H,U,int,int,int,H,H);int DestroyMenu(H);int GetCursorPos(int*);U RegisterWindowMessageW(W);int PostMessageW(H,U,I,I);H FindWindowW(W,W);int IsWindowVisible(H);
 
 // ADVAPI32
-int QueryServiceStatusEx(H,U,H,U,U*);unsigned char SystemFunction036(H,U);
+int QueryServiceStatusEx(H,U,H,U,U*);unsigned char SystemFunction036(H,U);int RegGetValueW(H,W,W,U,H,H,U*);
 
 // SHELL32
 int Shell_NotifyIconW(U,H);int SHFileOperationW(H);I ShellExecuteW(H,W,W,W,W,int);
@@ -64,6 +64,7 @@ unsigned long long __stack_chk_guard=0x2b992ddfa23249d6ULL;
 static H win,logo,arrow,hand,dc;
 static int page,scale,dx,dy,focus=-1,hover=-1,state;
 static bool dark,found;
+static W note;
 static wchar_t device[256],folder[320],exe[360],stamp[]=L"00:00:00";
 static U bg,panel,ink,muted,line,blue,tint;
 struct Target {R rect;int action;};
@@ -86,8 +87,19 @@ void check(){
   U f=GetFileAttributesW(exe);found=f!=0xffffffff&&!(f&16);
  }
 }
-void launch(W verb){
+// UrBackup's windows for paths, components, settings and logs need the access file only administrators can read. As
+// UrBackup's own tray does, open them as administrator (Windows asks first) when this account cannot read it.
+bool needsAdmin(){
+ wchar_t path[380]={};append(path,folder);append(path,L"\\pw_change.txt");
+ H f=CreateFileW(path,0x80000000,1,nullptr,3,128,nullptr);if(f==(H)-1)return true;
+ CloseHandle(f);return false;
+}
+void launch(W verb,bool admin=false){
  check();if(!found){MessageBoxW(win,L"UrBackupClient.exe was not found in either standard Program Files folder.",L"St0r",48);return;}
+ if(admin&&needsAdmin()){
+ if(ShellExecuteW(win,L"runas",exe,verb,folder,1)<=32)note=L"The UrBackup window was not opened.";
+ return;
+ }
  wchar_t cmd[440]=L"\"";append(cmd,exe);append(cmd,L"\" ");append(cmd,verb);
  alignas(8) U si[26]={104};H pi[3]={};
  if(CreateProcessW(exe,cmd,nullptr,nullptr,0,0,nullptr,folder,si,pi)){CloseHandle(pi[0]);CloseHandle(pi[1]);}
@@ -130,7 +142,9 @@ void loadPrefs(){
  if(SHGetFolderPathW(nullptr,28,nullptr,0,prefs)!=0){prefs[0]=0;return;}
  append(prefs,L"\\St0r-Desktop.ini");
  dark=GetPrivateProfileIntW(L"Desktop",L"Dark",0,prefs)==1;
- hiddenPref=GetPrivateProfileIntW(L"Desktop",L"CloseToTray",0,prefs)==1;
+ // The installer's tray option starts the app with Windows for everyone on the computer; each user can still turn it off.
+ bool autostart=!RegGetValueW((H)(I)(int)0x80000002,L"Software\\Microsoft\\Windows\\CurrentVersion\\Run",L"St0r Desktop UI",0x10002,nullptr,nullptr,nullptr);
+ hiddenPref=GetPrivateProfileIntW(L"Desktop",L"CloseToTray",autostart,prefs)==1;
 }
 bool remember(W key,bool value){return *prefs&&WritePrivateProfileStringW(L"Desktop",key,value?L"1":L"0",prefs);}
 
@@ -167,8 +181,9 @@ void click(int id){
  else if(id==6)refresh();
  else if(id>=12&&id<=17&&live->ok&&permitted(live->caps,id)){
  if(id==17){if(live->caps&4096)launch(L"access \"\"");}
- else launch(id==12?L"paths":id==13?L"selectWindowsComponents":id==14?L"restoreWindowsComponents":id==15?L"settings":L"info");
+ else launch(id==12?L"paths":id==13?L"selectWindowsComponents":id==14?L"restoreWindowsComponents":id==15?L"settings":L"info",id<=15);
  }
+ else if(id==18)launch(L"logs",true);
  else if(id>=20&&id<=25&&live->ok&&permitted(live->caps,id)){
  if(job)note=L"Please wait for the current check.";
  else if(MessageBoxW(win,id<24?L"Send this backup request to UrBackup now?":id==24?L"Pause the current operation?":L"Resume the current operation?",title(id),0x124)==6)refresh(id);}
@@ -216,13 +231,17 @@ extern "C" __attribute__((no_stack_protector)) void start(){
  arrow=LoadCursorW(nullptr,(W)32512);hand=LoadCursorW(nullptr,(W)32649);
  logo=CreateIconFromResourceEx(stor_logo_png,sizeof stor_logo_png,1,0x30000,64,64,0);
  WC wc{3,proc,0,0,inst,logo,arrow,nullptr,nullptr,L"St0rDesktopUI"};
- H old=FindWindowW(wc.name,nullptr);if(old){PostMessageW(old,0x8002,0,0);ExitProcess(0);}
+ // "/tray" (the installer's start-with-Windows option): start with only the tray icon, unless this user turned that off.
+ W args=GetCommandLineW();int n0=len(args);bool quiet=n0>6&&!lstrcmpiW(args+n0-6,L" /tray");
+ H old=FindWindowW(wc.name,nullptr);if(old){if(!quiet)PostMessageW(old,0x8002,0,0);ExitProcess(0);}
+ if(quiet&&!hiddenPref)ExitProcess(0);
  if(!RegisterClassW(&wc))ExitProcess(1);
  R area{0,0,GetSystemMetrics(0),GetSystemMetrics(1)};SystemParametersInfoW(48,0,&area,0);
  int w=area.r-area.x,h=area.b-area.y;int z=min2(1150,min2((w-40)*1000/980,(h-70)*1000/640));R rect{0,0,980*z/1000,640*z/1000};
  U style=0xca0000;AdjustWindowRect(&rect,style,0);int width=rect.r-rect.x,height=rect.b-rect.y;check();
- win=CreateWindowExW(0,wc.name,L"St0r Desktop UI",style|0x10000000,area.x+(w-width)/2,area.y+(h-height)/2,width,height,nullptr,nullptr,inst,nullptr);
+ win=CreateWindowExW(0,wc.name,L"St0r Desktop UI",quiet?style:style|0x10000000,area.x+(w-width)/2,area.y+(h-height)/2,width,height,nullptr,nullptr,inst,nullptr);
  if(!win)ExitProcess(2);
+ hidden=quiet;
  alignas(8) static unsigned char wsa[512];network=WSAStartup(514,wsa)==0;
  restart=RegisterWindowMessageW(L"TaskbarCreated");notify();refresh();
  SetTimer(win,1,15000,nullptr);SetTimer(win,2,160,nullptr);
