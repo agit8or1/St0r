@@ -1,12 +1,11 @@
 {
-  "version": "3.2.172",
+  "version": "3.2.173",
   "releaseDate": "2026-12-30",
   "changelog": [
-    "New: Security Center for administrators. 28 read-only checks of accounts, exposure, keys, backups, recovery, audit and versions, each with the reason, the steps and how to verify. It changes nothing and sends nothing.",
-    "Findings can be accepted for a limited time with a reason and an owner, and the report can be printed or exported.",
-    "The About and Documentation pages linked to an install script and a package that St0r's own server does not have. They now link to GitHub.",
-    "Several security statements said more than St0r does, for example that all stored credentials are encrypted. They are corrected, and the docs/security pages on GitHub explain each one.",
-    "Releases now come with bills of materials and a signed checksum file.",
-    "One database migration (017, a table for accepted findings), applied automatically. No new settings and no dependency updates."
+    "The Security Center raises fewer false alerts. \"Needs attention\" is now only for a problem St0r observed; what it cannot see or what can be a deliberate choice is shown as \"Check yourself\", without a severity.",
+    "UrBackup's own web interface is OK when it answers on this server only, with or without a password. Without a password it is still a finding when it listens on the network.",
+    "New findings: a failed or outdated recovery drill, replication that is on without an active target, and automatic UrBackup updates that failed or have not run for three days.",
+    "Fixed: on servers without a package source for UrBackup, such as Debian, St0r always said UrBackup was up to date. It now compares with UrBackup's latest release and says when a newer version has to be installed by hand.",
+    "No database migrations, no new settings and no dependency updates."
   ]
 }
