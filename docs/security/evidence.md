@@ -30,7 +30,7 @@ What each result does not say:
 
 "Pass" means the job met its own rule. A scan can pass and still list findings. Jobs that skip a pull request because no relevant file changed are not counted as passed here. Accepted findings are listed in the repository with a reason, an owner and an expiry (`.github/code-scanning-exceptions.json`, `.github/audit-exceptions.json`, `.gitleaksignore`).
 
-Repository settings are separate from these jobs: GitHub secret scanning with push protection, Dependabot security updates and private vulnerability reporting are on. Immutable releases are off.
+Repository settings are separate from these jobs: GitHub secret scanning with push protection, Dependabot security updates and private vulnerability reporting are on. Immutable releases are on since 2026-12-30: files and tags of releases published after 3.2.172 cannot be changed. 3.2.172 and older are not covered.
 
 ## Files we distribute
 
