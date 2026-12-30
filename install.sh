@@ -919,7 +919,16 @@ if [ "$INSTALL_STOR" = true ]; then
     NODE_MAJOR=24
     echo "[3/9] Installing Node.js ${NODE_MAJOR}..."
     if ! command -v node &> /dev/null || [ "$(node -v | cut -d'v' -f2 | cut -d'.' -f1)" -lt "$NODE_MAJOR" ]; then
-        curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - > /dev/null 2>&1
+        (
+          setup_dir=$(mktemp -d /tmp/stor-nodesource.XXXXXXXXXX) || exit 1
+          trap 'rm -rf -- "$setup_dir"' EXIT
+          curl -q -fsS --proto '=https' --max-time 120 --output "$setup_dir/setup.sh" "https://raw.githubusercontent.com/nodesource/distributions/c6e581b0d24e5d043476ddb947d70e6fe10e83c9/scripts/deb/setup_${NODE_MAJOR}.x" || exit 1
+          echo "6e3d580f5bd7ccf2aa1e8df8d35c60d78e873c3ff8beb282c9bebd914904ad72  $setup_dir/setup.sh" | sha256sum --check --status - || {
+            echo "NodeSource setup checksum failed" >&2
+            exit 1
+          }
+          bash "$setup_dir/setup.sh"
+        ) || exit 1
         apt-get install -y -qq nodejs
     fi
 

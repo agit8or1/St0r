@@ -11,9 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 A security release; updating is recommended, above all if people other than administrators sign in to St0r. No database
 migrations and no new settings. Dependency updates: tar 8.2.3 and, for the build tools
-only, minimatch 11.0.25.
+only, minimatch 11.0.31.
 
 ### Security
+- The server and both agent installation paths now verify a pinned NodeSource setup script before running it as root. A failed download or checksum stops installation. Fresh installs that need Node.js require HTTPS access to raw.githubusercontent.com.
 - The list of UrBackup client versions in St0r's API (`/api/system-update/client-versions`) returned every endpoint's
   name, client version and online state to any signed-in user. Like every other list, it now holds only the endpoints of
   the user's customers; administrators still see all of them (SEC-23).
@@ -23,7 +24,7 @@ only, minimatch 11.0.25.
   restore, and the temporary file with the database password now has its own private folder (SEC-23).
 - Updated tar to 8.2.3, which fixes three problems with paths and links that lead outside an archive's folder
   (GHSA-4fq2-59rh-c7cw, and on Windows GHSA-q375-c72j-q2hj and GHSA-h4px-73qx-fmc4). St0r does not unpack archives with
-  it; only the installation of the sqlite3 module uses it. The build tools use minimatch 11.0.25 (GHSA-p9q2-3w37-w9wr)
+  it; only the installation of the sqlite3 module uses it. The build tools use minimatch 11.0.31 (GHSA-p9q2-3w37-w9wr)
   (SEC-10).
 
 ### Changed
