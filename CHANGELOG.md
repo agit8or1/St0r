@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.172] - 2026-12-30
+
 One database migration (017, a table for accepted findings). No new settings and no dependency updates.
 
 ### Added

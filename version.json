@@ -1,11 +1,12 @@
 {
-  "version": "3.2.171",
+  "version": "3.2.172",
   "releaseDate": "2026-12-30",
   "changelog": [
-    "Security: the list of UrBackup client versions in St0r's API showed every endpoint's name to any signed-in user. It now holds only the endpoints of the user's customers.",
-    "Security: backups of St0r's own database can be read only by St0r's service account, including the ones already on this server. Copies you moved elsewhere are not changed.",
-    "New installs check the Node.js setup script against a pinned checksum before running it.",
-    "St0r Desktop, the optional Windows app, is credited to its contributor, Dezperados, on this page.",
-    "No database migrations and no new settings. Dependency update: tar 8.2.3, which is only used while installing."
+    "New: Security Center for administrators. 28 read-only checks of accounts, exposure, keys, backups, recovery, audit and versions, each with the reason, the steps and how to verify. It changes nothing and sends nothing.",
+    "Findings can be accepted for a limited time with a reason and an owner, and the report can be printed or exported.",
+    "The About and Documentation pages linked to an install script and a package that St0r's own server does not have. They now link to GitHub.",
+    "Several security statements said more than St0r does, for example that all stored credentials are encrypted. They are corrected, and the docs/security pages on GitHub explain each one.",
+    "Releases now come with bills of materials and a signed checksum file.",
+    "One database migration (017, a table for accepted findings), applied automatically. No new settings and no dependency updates."
   ]
 }
