@@ -99,7 +99,9 @@ urbackup_version() { dpkg-query -W -f='${Version}' urbackup-server 2>/dev/null |
 # Whether apt knows anywhere to get urbackup-server from, besides the installed copy (/var/lib/dpkg/status).
 # Without a source "apt-get install --only-upgrade" succeeds and changes nothing, whatever has been released.
 urbackup_has_source() {
-  LC_ALL=C apt-cache policy urbackup-server 2>/dev/null | grep -qE '^ +-?[0-9]+ [a-z][a-z0-9+.-]*:'
+  local policy
+  policy=$(LC_ALL=C apt-cache policy urbackup-server 2>/dev/null) || return 1
+  grep -qE '^ +-?[0-9]+ [a-z][a-z0-9+.-]*:' <<<"$policy"
 }
 
 # Upgrade the urbackup-server package. Prints one SUCCESS: or FAILED: line last,
