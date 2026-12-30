@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The server and both agent installation paths now verify a pinned NodeSource setup script before running it as root. A failed download or checksum stops installation. Fresh installs that need Node.js require HTTPS access to raw.githubusercontent.com.
+
 ## [3.2.170] - 2026-12-29
 
 St0r Desktop 0.6: the optional Windows app is easier to find, can start with Windows in the tray, and says what is

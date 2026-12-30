@@ -5,10 +5,11 @@
 // install never runs on a Node.js its packages do not support.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, chmodSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, mkdtempSync, writeFileSync, mkdirSync, rmSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const root = new URL('../../', import.meta.url);
 const installSh = readFileSync(new URL('install.sh', root), 'utf8');
@@ -156,4 +157,40 @@ test('updater: any other Node.js is left alone; only one too old to run St0r is 
 
   const broken = upgrade({ version: 'garbage' });
   assert.equal(broken.code, 1);
+});
+
+// The two agent installers must work without a checkout. Exercise the same isolated
+// bootstrap in each copy, with no network access and no real setup script execution.
+test('all NodeSource installers verify a pinned download before running it', () => {
+  const sampleHash = createHash('sha256').update('sample\n').digest('hex');
+  const revision = 'c6e581b0d24e5d043476ddb947d70e6fe10e83c9';
+  const digest = '6e3d580f5bd7ccf2aa1e8df8d35c60d78e873c3ff8beb282c9bebd914904ad72';
+  for (const name of ['install.sh', 'agent/install.sh', 'backend/src/controllers/servers.ts']) {
+    const source = readFileSync(new URL(name, root), 'utf8');
+    assert.doesNotMatch(source, /curl[^\n]*setup_[^\n]*\|\s*(?:sudo\s+)?bash/, name);
+    const block = source.match(/^ *(\(\n +setup_dir=\$\(mktemp -d \/tmp\/stor-nodesource\.[^]*?\n +\) \|\| exit 1)$/m)?.[1];
+    assert.ok(block, name);
+    const script = block.replace('${NODE_MAJOR}', '24');
+    assert.ok(script.includes('https://raw.githubusercontent.com/nodesource/distributions/' + revision + '/scripts/deb/setup_24.x'), name);
+    assert.ok(script.includes(digest), name);
+    const dir = mkdtempSync(join(tmpdir(), 'stor-bootstrap-'));
+    try {
+      const probe = [
+        'curl() { while [ "$1" != --output ]; do [ "$#" -gt 0 ] || exit 2; shift; done; echo sample > "$2"; return "$DOWNLOAD"; }',
+        'bash() { test "$(cat "$1")" = sample || exit 2; touch ran; return "$RESULT"; }',
+        script.replace('/tmp/stor-nodesource.', './stor-nodesource.'),
+        'exit 0',
+      ].join('\n');
+      for (const [valid, download, result] of [[false, 0, 0], [true, 1, 0], [true, 0, 1], [true, 0, 0]]) {
+        const r = spawnSync('bash', ['-c', valid ? probe.replace(digest, sampleHash) : probe], {
+          cwd: dir, env: { ...process.env, DOWNLOAD: String(download), RESULT: String(result) },
+        });
+        assert.equal(r.status, valid && !download && !result ? 0 : 1, name);
+        assert.deepEqual(readdirSync(dir), valid && !download ? ['ran'] : [], name);
+        rmSync(join(dir, 'ran'), { force: true });
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
 });
