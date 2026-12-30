@@ -484,6 +484,15 @@ export function About() {
               <p className="text-sm text-gray-600 dark:text-gray-400">Browser Support</p>
               <p className="text-base font-medium text-gray-900 dark:text-gray-100">Modern browsers (Chrome, Firefox, Safari, Edge)</p>
             </div>
+            <div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">St0r Desktop (Windows app)</p>
+              <p className="text-base font-medium text-gray-900 dark:text-gray-100">
+                Contributed by{' '}
+                <a href="https://github.com/Dezperados" target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">
+                  Dezperados
+                </a>
+              </p>
+            </div>
           </div>
         </div>
 

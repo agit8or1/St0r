@@ -1,5 +1,8 @@
 # St0r Desktop UI (preview)
 
+Idea, original design and source by **[@Dezperados](https://github.com/Dezperados)**, contributed in
+[#112](https://github.com/agit8or1/St0r/issues/112).
+
 A native Windows companion for the installed UrBackup client, in St0r's look, with light and dark mode. It shows
 the local client's status, starts and pauses backups, lists backup paths and logs, and opens UrBackup's own dialogs
 for paths, settings, restore and Windows components. It talks only to the local UrBackup client service and leaves

@@ -101,6 +101,11 @@ as an isolated, disposable Proxmox clone and check an application service. Backu
 verified recovery are shown as three separate statuses, with a customer-facing report.
 See [docs/recovery-verification.md](docs/recovery-verification.md).
 
+**An optional Windows app for endpoints.** *St0r Desktop* shows backup status, starts and pauses backups and opens
+logs and settings on the PC itself, next to the unchanged UrBackup client. Contributed by
+[@Dezperados](https://github.com/Dezperados). It is a preview and not code-signed yet; see
+[desktop/README.md](desktop/README.md).
+
 > Replication copies your backup store to another machine. It does not make backups immutable:
 > deletions and corruption replicate too. Recovery drills show whether what reached the copy can
 > actually be restored.
@@ -354,6 +359,11 @@ Sign-ins, access to backup data and every change made through St0r are recorded 
 Questions and bug reports: [GitHub Issues](https://github.com/agit8or1/St0r/issues).
 Pull requests are welcome — please open an issue first for anything substantial, and see
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Credits.** [@Dezperados](https://github.com/Dezperados) came up with St0r Desktop, the optional Windows app, and
+contributed its original design and source ([#112](https://github.com/agit8or1/St0r/issues/112)). They also asked for the
+phone and tablet layout and supplied a working set of changes for it
+([#107](https://github.com/agit8or1/St0r/issues/107)).
 
 ---
 
