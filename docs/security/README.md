@@ -13,7 +13,7 @@ is not, and what you need to set up. The other pages have the details.
 | What is on by default? | HTTPS, read-only limits, customer separation, sign-in limits, the audit log and signature checks. |
 | What do you have to set up? | Two-factor sign-in, a trusted certificate, a firewall, a second copy of the backups, protection of that copy against deletion, and recovery drills. |
 | What stays exposed? | Backups are only as safe as the server they are on. St0r does not encrypt them and does not make them immutable. |
-| How do I check? | In St0r under **Security Center** (not in a published release yet), and with the [hardening checklist](hardening.md#checklist). |
+| How do I check? | In St0r under **Security Center**, and with the [hardening checklist](hardening.md#checklist). |
 
 ## Pages
 

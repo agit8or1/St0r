@@ -6,7 +6,7 @@ same by hand. You need `ssh-keygen` (OpenSSH 8.1 or newer) and `curl`.
 ## Signature
 
 ```bash
-V=3.2.171
+V=3.2.172
 B=https://github.com/agit8or1/St0r
 curl -fLO $B/releases/download/v$V/st0r-v$V.tar.gz
 curl -fLO $B/releases/download/v$V/st0r-v$V.tar.gz.sig
@@ -23,13 +23,15 @@ The key comes from the same place as the release, so note the fingerprint when y
 
 ## Checksums and bills of materials
 
-Not attached to 3.2.171 or older. Releases signed with the current signing script also have:
+Since 3.2.172, each release also has:
 
 - `SHA256SUMS` and `SHA256SUMS.sig`: digests of every attached file, signed with the same key;
 - `st0r-vX-backend.cdx.json`, `-frontend.cdx.json` and `-agent.cdx.json`: the npm packages of each part, in CycloneDX
   format, made from the release's own lockfiles.
 
 ```bash
+curl -fLO $B/releases/download/v$V/SHA256SUMS
+curl -fLO $B/releases/download/v$V/SHA256SUMS.sig
 ssh-keygen -Y verify -f release-signers -I st0r-release -n st0r-release -s SHA256SUMS.sig < SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 ```

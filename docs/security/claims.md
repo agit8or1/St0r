@@ -21,7 +21,7 @@ What St0r says about its security, what each statement rests on, and where it st
 | No telemetry, crash reports or licence checks were found | Partly verified | off |
 | St0r sends nothing to an AI service | Partly verified | off |
 | No independent assessment is on record | Unknown | unknown |
-| Security Center shows the state of an installation | Unknown | on |
+| Security Center shows the state of an installation | Verified | on |
 
 ## Only administrators can change or restore
 
@@ -30,7 +30,7 @@ The server refuses restores, deletions, settings and user management from accoun
 |  |  |
 |---|---|
 | Result | Verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | on |
 | Setup | None. Give people read-only accounts unless they need to change something. |
 | Accounts | Administrators; read-only accounts |
@@ -40,7 +40,7 @@ The server refuses restores, deletions, settings and user management from accoun
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [auth.ts line 159](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/middleware/auth.ts#L159), [auth.ts line 189](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/middleware/auth.ts#L189), [browse.ts line 29](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/routes/browse.ts#L29), [access-control.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/access-control.test.mjs), [admin-routes.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/admin-routes.test.mjs), [restore-files.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/restore-files.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [auth.ts line 159](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/middleware/auth.ts#L159), [auth.ts line 189](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/middleware/auth.ts#L189), [browse.ts line 29](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/routes/browse.ts#L29), [access-control.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/access-control.test.mjs), [admin-routes.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/admin-routes.test.mjs), [restore-files.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/restore-files.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## Read-only accounts see their customers' endpoints
 
@@ -49,7 +49,7 @@ A read-only account is limited to the endpoints of the customers it is assigned 
 |  |  |
 |---|---|
 | Result | Partly verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | on |
 | Setup | Create customers, assign endpoints and accounts to them. |
 | Accounts | Read-only accounts |
@@ -59,7 +59,7 @@ A read-only account is limited to the endpoints of the customers it is assigned 
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [scope.ts line 34](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/middleware/scope.ts#L34), [scope.ts line 146](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/middleware/scope.ts#L146), [access-control.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/access-control.test.mjs), [customer-assignments.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/customer-assignments.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [scope.ts line 34](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/middleware/scope.ts#L34), [scope.ts line 146](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/middleware/scope.ts#L146), [access-control.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/access-control.test.mjs), [customer-assignments.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/customer-assignments.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## Sessions end after 24 hours or a password change
 
@@ -68,7 +68,7 @@ The session is in a cookie that scripts cannot read. A new password or a disable
 |  |  |
 |---|---|
 | Result | Verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | on |
 | Setup | None. |
 | Accounts | All accounts |
@@ -78,7 +78,7 @@ The session is in a cookie that scripts cannot read. A new password or a disable
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [auth.ts line 34](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/utils/auth.ts#L34), [auth.ts line 83](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/utils/auth.ts#L83), [auth.ts line 96](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/middleware/auth.ts#L96), [session-revocation.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/session-revocation.test.mjs), [auth-hardening.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/auth-hardening.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [auth.ts line 34](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/utils/auth.ts#L34), [auth.ts line 83](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/utils/auth.ts#L83), [auth.ts line 96](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/middleware/auth.ts#L96), [session-revocation.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/session-revocation.test.mjs), [auth-hardening.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/auth-hardening.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## Two-factor sign-in is available
 
@@ -87,7 +87,7 @@ Every account can add a time-based code (TOTP) to its password.
 |  |  |
 |---|---|
 | Result | Verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | off |
 | Setup | Each person turns it on under Profile. St0r cannot force it. |
 | Accounts | All accounts |
@@ -97,7 +97,7 @@ Every account can add a time-based code (TOTP) to its password.
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [totp.ts line 12](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/utils/totp.ts#L12), [totp.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/totp.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [totp.ts line 12](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/utils/totp.ts#L12), [totp.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/totp.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## Browser connections need HTTPS
 
@@ -106,7 +106,7 @@ A production installation refuses plain-HTTP API requests and does not start on 
 |  |  |
 |---|---|
 | Result | Verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | on |
 | Setup | Install a trusted certificate. Without one the installer makes a self-signed certificate that browsers warn about. |
 | Accounts | All |
@@ -116,7 +116,7 @@ A production installation refuses plain-HTTP API requests and does not start on 
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [transport.ts line 256](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/utils/transport.ts#L256), [transport.ts line 172](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/utils/transport.ts#L172), [production-transport.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/production-transport.test.mjs), [https-cors-defaults.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/https-cors-defaults.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [transport.ts line 256](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/utils/transport.ts#L256), [transport.ts line 172](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/utils/transport.ts#L172), [production-transport.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/production-transport.test.mjs), [https-cors-defaults.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/https-cors-defaults.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## Replication and hypervisor credentials are encrypted in the database
 
@@ -125,7 +125,7 @@ SSH keys, SSH passwords and Proxmox tokens are encrypted with AES-256-GCM. The k
 |  |  |
 |---|---|
 | Result | Partly verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | on |
 | Setup | The installer creates APP_SECRET_KEY. Keep a copy of it apart from the database backups. |
 | Accounts | Service account |
@@ -135,7 +135,7 @@ SSH keys, SSH passwords and Proxmox tokens are encrypted with AES-256-GCM. The k
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [secrets.ts line 3](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/services/secrets.ts#L3), [replication.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/replication.test.mjs), [recovery-boot-drill.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/recovery-boot-drill.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [secrets.ts line 3](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/services/secrets.ts#L3), [replication.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/replication.test.mjs), [recovery-boot-drill.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/recovery-boot-drill.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## Changes and access to backup data are recorded
 
@@ -144,7 +144,7 @@ Sign-ins, downloads, restores, changes and refused requests are stored with the 
 |  |  |
 |---|---|
 | Result | Verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | on |
 | Setup | Forward the journal to another machine if the record must survive a compromised server. |
 | Accounts | Administrators read it |
@@ -154,7 +154,7 @@ Sign-ins, downloads, restores, changes and refused requests are stored with the 
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [audit.ts line 48](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/utils/audit.ts#L48), [012_audit_log.sql line 6](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/database/migrations/012_audit_log.sql#L6), [audit-log.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/audit-log.test.mjs), [audit-refusals.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/audit-refusals.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [audit.ts line 33](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/utils/audit.ts#L33), [012_audit_log.sql line 6](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/database/migrations/012_audit_log.sql#L6), [audit-log.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/audit-log.test.mjs), [audit-refusals.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/audit-refusals.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## Updates are signed
 
@@ -163,17 +163,17 @@ The installer and the updater refuse a release whose signature does not match th
 |  |  |
 |---|---|
 | Result | Verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | on |
 | Setup | None. An administrator starts each St0r update. |
 | Accounts | Administrators start updates |
 | Exceptions | None recorded |
-| Limits | The signature shows who made the release, not that it has no defects. Releases up to 3.2.171 come without a bill of materials, checksum file or build provenance. The first install trusts the install script itself, fetched over HTTPS from GitHub. |
+| Limits | The signature shows who made the release, not that it has no defects. Bills of materials and a signed checksum file are attached since 3.2.172. There is no build provenance. The first install trusts the install script itself, fetched over HTTPS from GitHub. |
 | Method | Source review; integration tests with synthetic data in CI |
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [install.sh line 50](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/install.sh#L50), [auto-update.sh line 214](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/setup/auto-update.sh#L214), [release-scripts.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/release-scripts.test.mjs), [installer-wrapper.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/installer-wrapper.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [install.sh line 50](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/install.sh#L50), [auto-update.sh line 214](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/setup/auto-update.sh#L214), [release-scripts.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/release-scripts.test.mjs), [installer-wrapper.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/installer-wrapper.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## St0r does not run as root
 
@@ -182,7 +182,7 @@ St0r runs under its own account. Its only root access is an updater and a helper
 |  |  |
 |---|---|
 | Result | Verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | on |
 | Setup | None on a new install. Older installs are moved by the updater; its log says when that was skipped. |
 | Accounts | Service account |
@@ -192,7 +192,7 @@ St0r runs under its own account. Its only root access is an updater and a helper
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [st0r-helper.sh line 1](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/setup/st0r-helper.sh#L1), [privilege-separation.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/privilege-separation.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [st0r-helper.sh line 1](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/setup/st0r-helper.sh#L1), [privilege-separation.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/privilege-separation.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## Restore means a request was accepted
 
@@ -201,7 +201,7 @@ St0r asks UrBackup to restore chosen files to their original place on the endpoi
 |  |  |
 |---|---|
 | Result | Verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | on |
 | Setup | The endpoint must be online. |
 | Accounts | Administrators |
@@ -211,7 +211,7 @@ St0r asks UrBackup to restore chosen files to their original place on the endpoi
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [browse.ts line 593](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/controllers/browse.ts#L593), [restore-files.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/restore-files.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [browse.ts line 593](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/controllers/browse.ts#L593), [restore-files.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/restore-files.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## Recovery can be tested on a schedule
 
@@ -220,7 +220,7 @@ A file drill restores one known file from the standby server and compares its SH
 |  |  |
 |---|---|
 | Result | Partly verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | off |
 | Setup | Needs a standby server, a canary file and, for boot drills, Proxmox VE. |
 | Accounts | Administrators; read-only accounts see their own results |
@@ -230,7 +230,7 @@ A file drill restores one known file from the standby server and compares its SH
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [fileDrill.ts line 23](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/services/drills/fileDrill.ts#L23), [recovery-file-drill.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/recovery-file-drill.test.mjs), [recovery-boot-drill.test.mjs](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/tests/recovery-boot-drill.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52689942009) |
+| Evidence | [fileDrill.ts line 23](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/services/drills/fileDrill.ts#L23), [recovery-file-drill.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/recovery-file-drill.test.mjs), [recovery-boot-drill.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/recovery-boot-drill.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
 
 ## St0r does not make backups immutable
 
@@ -239,7 +239,7 @@ Backups can be deleted by administrators, by the service account and by whoever 
 |  |  |
 |---|---|
 | Result | Not applicable |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | off |
 | Setup | Use snapshots or object lock on storage that the backup server cannot administer. |
 | Accounts | Not specific |
@@ -258,7 +258,7 @@ The backend, web interface, agent and desktop app of this version have no code t
 |  |  |
 |---|---|
 | Result | Partly verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | off |
 | Setup | None. |
 | Accounts | All |
@@ -268,7 +268,7 @@ The backend, web interface, agent and desktop app of this version have no code t
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
 | Review again when | The code listed under watch changes, or a new release |
-| Evidence | [version.ts line 84](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/routes/version.ts#L84) |
+| Evidence | [version.ts line 84](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/routes/version.ts#L84) |
 
 ## St0r sends nothing to an AI service
 
@@ -277,7 +277,7 @@ St0r has no AI feature and no connection to an AI provider.
 |  |  |
 |---|---|
 | Result | Partly verified |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | off |
 | Setup | None. |
 | Accounts | Not specific |
@@ -296,7 +296,7 @@ St0r has had no documented penetration test or audit by an outside party.
 |  |  |
 |---|---|
 | Result | Unknown |
-| Applies to | St0r 3.2.171, commit f62f15e |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | unknown |
 | Setup | None. |
 | Accounts | Not specific |
@@ -314,15 +314,15 @@ Administrators get read-only checks of accounts, exposure, keys, backups, recove
 
 |  |  |
 |---|---|
-| Result | Unknown |
-| Applies to | No published release |
+| Result | Verified |
+| Applies to | St0r 3.2.172, commit 3f8998e |
 | Default | on |
 | Setup | None. The report stays on the server until an administrator exports it. |
 | Accounts | Administrators |
 | Exceptions | None recorded |
-| Limits | Not in a published release yet. It is a self-check, not an audit, and shows unknown for what St0r cannot see. |
-| Method | Not reviewed against a release yet |
-| Reviewed | not reviewed |
+| Limits | It is a self-check, not an audit, and shows unknown for what St0r cannot see. Tested with made-up installations only. |
+| Method | Source review; integration tests with synthetic data in CI |
+| Reviewed | 2026-12-30 |
 | Owner | Maintainer |
-| Review again when | The first release that contains it |
-| Evidence | None |
+| Review again when | The code listed under watch changes, or a new release |
+| Evidence | [securityCenter.ts line 13](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/routes/securityCenter.ts#L13), [security-center.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/security-center.test.mjs), [role-matrix.test.mjs](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/tests/role-matrix.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/52803574674) |
