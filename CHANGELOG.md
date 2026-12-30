@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+One database migration (017, a table for accepted findings). No new settings and no dependency updates.
+
+### Added
+- **Security Center** for administrators: 28 read-only checks of accounts, exposure, keys, backups, recovery, audit and
+  versions, each with the reason, steps, how to verify and how to go back. What St0r cannot see is shown as unknown.
+  Findings can be accepted for a limited time with a reason and an owner. The report can be printed or exported, without
+  names unless you ask for them. It changes nothing and sends nothing (SEC-19).
+- Security and transparency pages in `docs/security`: what an attacker could do, hardening, every outside connection,
+  a safe recovery exercise, how to verify a release, and each security statement with its evidence (TST-9).
+- Releases get bills of materials and a signed checksum file (SEC-22).
+
+### Fixed
+- The About and Documentation pages offered an install script and a package from St0r's own server, which it does not
+  have. They now point to GitHub, where the script checks the release's signature.
+- Several security statements said more than St0r does, for example that all stored credentials are encrypted (SEC-17).
+
 ## [3.2.171] - 2026-12-30
 
 A security release; updating is recommended, above all if people other than administrators sign in to St0r. No database

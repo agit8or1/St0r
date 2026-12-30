@@ -1,0 +1,1561 @@
+{
+  "_comment": "Reviewed inputs of security/trust-v1.json and docs/security/{evidence,outbound,claims}.md. Edit this file, then run: node scripts/trust.mjs",
+  "repo": "agit8or1/St0r",
+  "policyUrl": "https://github.com/agit8or1/St0r/blob/main/SECURITY.md",
+  "reportUrl": "https://github.com/agit8or1/St0r/security/advisories/new",
+  "updated": "2026-12-30T14:20:00Z",
+  "release": {
+    "version": "3.2.171",
+    "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+    "published": "2026-12-30"
+  },
+  "claims": [
+    {
+      "id": "administrator-actions",
+      "title": "Only administrators can change or restore",
+      "summary": "The server refuses restores, deletions, settings and user management from accounts that are not administrators.",
+      "defaultState": "on",
+      "setup": "None. Give people read-only accounts unless they need to change something.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "verified",
+      "limitations": "An administrator can read, restore and delete every backup. St0r has no second approval and no role between administrator and read-only.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "backend/src/middleware/auth.ts",
+          "text": "export function requireAdmin"
+        },
+        {
+          "file": "backend/src/middleware/auth.ts",
+          "text": "export async function requireWriteAccess"
+        },
+        {
+          "file": "backend/src/routes/browse.ts",
+          "text": "router.post('/restore', requireAdmin"
+        }
+      ],
+      "tests": [
+        "access-control",
+        "admin-routes",
+        "restore-files"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "backend/src/middleware/auth.ts",
+        "backend/src/routes/browse.ts"
+      ],
+      "defaults": [],
+      "roles": "Administrators; read-only accounts",
+      "exceptions": "Read-only accounts may still download files, folders, images and installers of the endpoints they can see.",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "customer-separation",
+      "title": "Read-only accounts see their customers' endpoints",
+      "summary": "A read-only account is limited to the endpoints of the customers it is assigned to. Without an assignment it sees none.",
+      "defaultState": "on",
+      "setup": "Create customers, assign endpoints and accounts to them.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "partial",
+      "limitations": "The tests of this release cover the main pages and downloads, not every route. A removed assignment can still work for up to 15 seconds. The separation is in St0r only: UrBackup, the database and the storage have one shared space.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "backend/src/middleware/scope.ts",
+          "text": "export async function getUserScope"
+        },
+        {
+          "file": "backend/src/middleware/scope.ts",
+          "text": "export async function assertClientAccess"
+        }
+      ],
+      "tests": [
+        "access-control",
+        "customer-assignments"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "backend/src/middleware/scope.ts"
+      ],
+      "defaults": [],
+      "roles": "Read-only accounts",
+      "exceptions": "Administrators see everything.",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "sessions",
+      "title": "Sessions end after 24 hours or a password change",
+      "summary": "The session is in a cookie that scripts cannot read. A new password or a disabled account ends every session of that account.",
+      "defaultState": "on",
+      "setup": "None.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "verified",
+      "limitations": "Signing out removes the cookie from the browser. A copy of the token made before that works until it expires or the password changes. Account changes can take up to 10 seconds to apply.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "backend/src/utils/auth.ts",
+          "text": "expiresIn: '24h'"
+        },
+        {
+          "file": "backend/src/utils/auth.ts",
+          "text": "httpOnly: true"
+        },
+        {
+          "file": "backend/src/middleware/auth.ts",
+          "text": "export async function authenticate("
+        }
+      ],
+      "tests": [
+        "session-revocation",
+        "auth-hardening"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "backend/src/utils/auth.ts"
+      ],
+      "defaults": [],
+      "roles": "All accounts",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "two-factor",
+      "title": "Two-factor sign-in is available",
+      "summary": "Every account can add a time-based code (TOTP) to its password.",
+      "defaultState": "off",
+      "setup": "Each person turns it on under Profile. St0r cannot force it.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "verified",
+      "limitations": "It is optional. The shared secret is stored unencrypted in St0r's database. St0r has no page to reset a lost authenticator: see the hardening guide.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "backend/src/utils/totp.ts",
+          "text": "export"
+        }
+      ],
+      "tests": [
+        "totp"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "backend/src/utils/totp.ts"
+      ],
+      "defaults": [],
+      "roles": "All accounts",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "https",
+      "title": "Browser connections need HTTPS",
+      "summary": "A production installation refuses plain-HTTP API requests and does not start on an unsafe transport configuration.",
+      "defaultState": "on",
+      "setup": "Install a trusted certificate. Without one the installer makes a self-signed certificate that browsers warn about.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "verified",
+      "limitations": "Installations that were plain HTTP before 3.2.152 keep it, with a warning, until they are migrated. TLS is handled by nginx on the same server.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "backend/src/utils/transport.ts",
+          "text": "code: 'HTTPS_REQUIRED'"
+        },
+        {
+          "file": "backend/src/utils/transport.ts",
+          "text": "NODE_TLS_REJECT_UNAUTHORIZED === '0'"
+        }
+      ],
+      "tests": [
+        "production-transport",
+        "https-cors-defaults"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "backend/src/utils/transport.ts"
+      ],
+      "defaults": [],
+      "roles": "All",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "stored-credentials",
+      "title": "Replication and hypervisor credentials are encrypted in the database",
+      "summary": "SSH keys, SSH passwords and Proxmox tokens are encrypted with AES-256-GCM. The key is APP_SECRET_KEY in the backend's .env file.",
+      "defaultState": "on",
+      "setup": "The installer creates APP_SECRET_KEY. Keep a copy of it apart from the database backups.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "partial",
+      "limitations": "Not encrypted by St0r: passwords and webhook addresses of replication alert channels, two-factor secrets, Pushover keys (.env) and the backups themselves. The key is on the same server as the database, so this does not protect against someone who controls that server.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "backend/src/services/secrets.ts",
+          "text": "const ALGORITHM = 'aes-256-gcm'"
+        }
+      ],
+      "tests": [
+        "replication",
+        "recovery-boot-drill"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "backend/src/services/secrets.ts"
+      ],
+      "defaults": [],
+      "roles": "Service account",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "audit-log",
+      "title": "Changes and access to backup data are recorded",
+      "summary": "Sign-ins, downloads, restores, changes and refused requests are stored with the account, address and time, and are also written to the service journal.",
+      "defaultState": "on",
+      "setup": "Forward the journal to another machine if the record must survive a compromised server.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "verified",
+      "limitations": "Ordinary reads and audit log exports are not recorded. St0r never deletes old entries and does not protect them from someone who controls the server.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "backend/src/utils/audit.ts",
+          "text": "export"
+        },
+        {
+          "file": "database/migrations/012_audit_log.sql",
+          "text": "CREATE TABLE IF NOT EXISTS audit_logs"
+        }
+      ],
+      "tests": [
+        "audit-log",
+        "audit-refusals"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "backend/src/utils/audit.ts"
+      ],
+      "defaults": [],
+      "roles": "Administrators read it",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "signed-releases",
+      "title": "Updates are signed",
+      "summary": "The installer and the updater refuse a release whose signature does not match the St0r release key.",
+      "defaultState": "on",
+      "setup": "None. An administrator starts each St0r update.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "verified",
+      "limitations": "The signature shows who made the release, not that it has no defects. Releases up to 3.2.171 come without a bill of materials, checksum file or build provenance. The first install trusts the install script itself, fetched over HTTPS from GitHub.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "install.sh",
+          "text": "verify_release() {"
+        },
+        {
+          "file": "setup/auto-update.sh",
+          "text": "ssh-keygen -Y verify -f \"$SIGNERS_FILE\""
+        }
+      ],
+      "tests": [
+        "release-scripts",
+        "installer-wrapper"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "setup/release-signers"
+      ],
+      "defaults": [],
+      "roles": "Administrators start updates",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "service-account",
+      "title": "St0r does not run as root",
+      "summary": "St0r runs under its own account. Its only root access is an updater and a helper with a fixed list of actions.",
+      "defaultState": "on",
+      "setup": "None on a new install. Older installs are moved by the updater; its log says when that was skipped.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "verified",
+      "limitations": "The account can read every backup and write UrBackup's databases. Whoever controls it controls St0r and can have UrBackup delete backups.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "setup/st0r-helper.sh",
+          "text": "#!/bin/bash"
+        }
+      ],
+      "tests": [
+        "privilege-separation"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "setup/st0r-helper.sh"
+      ],
+      "defaults": [],
+      "roles": "Service account",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "restore-meaning",
+      "title": "Restore means a request was accepted",
+      "summary": "St0r asks UrBackup to restore chosen files to their original place on the endpoint they came from, and reports that the restore was started.",
+      "defaultState": "on",
+      "setup": "The endpoint must be online.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "verified",
+      "limitations": "St0r does not confirm that the files arrived. It cannot restore to another endpoint or folder. When UrBackup refuses a request, earlier ones in the same selection have already started.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "backend/src/controllers/browse.ts",
+          "text": "export async function restoreFiles"
+        }
+      ],
+      "tests": [
+        "restore-files"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "backend/src/controllers/browse.ts"
+      ],
+      "defaults": [],
+      "roles": "Administrators",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "recovery-drills",
+      "title": "Recovery can be tested on a schedule",
+      "summary": "A file drill restores one known file from the standby server and compares its SHA-256. A boot drill starts one Windows image as an isolated Proxmox clone.",
+      "defaultState": "off",
+      "setup": "Needs a standby server, a canary file and, for boot drills, Proxmox VE.",
+      "method": "Source review; integration tests with synthetic data in CI",
+      "status": "partial",
+      "limitations": "Tested in CI against simulated servers; not yet confirmed on a real installation. One restored file says nothing about the others.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "backend/src/services/drills/fileDrill.ts",
+          "text": "export function sha256File"
+        }
+      ],
+      "tests": [
+        "recovery-file-drill",
+        "recovery-boot-drill"
+      ],
+      "run": "52689942009",
+      "watch": [
+        "backend/src/services/drills/fileDrill.ts"
+      ],
+      "defaults": [],
+      "roles": "Administrators; read-only accounts see their own results",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "immutable-backups",
+      "title": "St0r does not make backups immutable",
+      "summary": "Backups can be deleted by administrators, by the service account and by whoever controls the server. Replication copies deletions too.",
+      "defaultState": "off",
+      "setup": "Use snapshots or object lock on storage that the backup server cannot administer.",
+      "method": "Source review",
+      "status": "not_applicable",
+      "limitations": "Protection from outside storage has not been tested with St0r. Do not assume ransomware resistance.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [],
+      "tests": [],
+      "run": null,
+      "watch": [],
+      "defaults": [],
+      "roles": "",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "no-telemetry",
+      "title": "No telemetry, crash reports or licence checks were found",
+      "summary": "The backend, web interface, agent and desktop app of this version have no code that reports use, errors or licences to the maintainer or anyone else.",
+      "defaultState": "off",
+      "setup": "None.",
+      "method": "Source review and an inventory of addresses in the code",
+      "status": "partial",
+      "limitations": "Found by reading the source and listing every outside address in it. St0r's update check does tell GitHub this server's address. Operating system packages, UrBackup, npm and the browser are not covered.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [
+        {
+          "file": "backend/src/routes/version.ts",
+          "text": "https://api.github.com/repos/agit8or1/St0r/releases/latest"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "watch": [
+        "backend/src/routes/version.ts"
+      ],
+      "defaults": [],
+      "roles": "All",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "no-ai-service",
+      "title": "St0r sends nothing to an AI service",
+      "summary": "St0r has no AI feature and no connection to an AI provider.",
+      "defaultState": "off",
+      "setup": "None.",
+      "method": "Source review and an inventory of addresses in the code",
+      "status": "partial",
+      "limitations": "Found by source review, with the same limits as the telemetry statement. AI tools are used to develop St0r: see the evidence page.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [],
+      "tests": [],
+      "run": null,
+      "watch": [],
+      "defaults": [],
+      "roles": "",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The code listed under watch changes, or a new release"
+    },
+    {
+      "id": "independent-assessment",
+      "title": "No independent assessment is on record",
+      "summary": "St0r has had no documented penetration test or audit by an outside party.",
+      "defaultState": "unknown",
+      "setup": "None.",
+      "method": "Review of the public record",
+      "status": "unknown",
+      "limitations": "The checks on this page are the project's own. A proposed scope for an outside assessment is in docs/security/assessment-scope.md.",
+      "released": true,
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "sources": [],
+      "tests": [],
+      "run": null,
+      "watch": [],
+      "defaults": [],
+      "roles": "",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "An outside assessment is commissioned"
+    },
+    {
+      "id": "security-center",
+      "title": "Security Center shows the state of an installation",
+      "summary": "Administrators get read-only checks of accounts, exposure, keys, backups, recovery and audit, with steps and a printable report.",
+      "defaultState": "on",
+      "setup": "None. The report stays on the server until an administrator exports it.",
+      "method": "Not reviewed against a release yet",
+      "status": "unknown",
+      "limitations": "Not in a published release yet. It is a self-check, not an audit, and shows unknown for what St0r cannot see.",
+      "released": false,
+      "reviewedAt": null,
+      "sources": [],
+      "tests": [],
+      "run": null,
+      "watch": [
+        "backend/src/routes/securityCenter.ts",
+        "backend/src/services/security/report.ts"
+      ],
+      "defaults": [],
+      "roles": "Administrators",
+      "exceptions": "",
+      "ownerRole": "Maintainer",
+      "retest": "The first release that contains it"
+    }
+  ],
+  "checks": [
+    {
+      "id": "build-and-test",
+      "name": "Build, lint and tests",
+      "scope": "Backend, web interface, agent and scripts",
+      "workflow": "ci.yml",
+      "event": "push",
+      "run": "52689942009",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "version": "3.2.171",
+      "reviewedAt": "2026-12-30T06:28:06Z",
+      "result": "pass",
+      "limitations": "Uses synthetic data and stand-ins for UrBackup, mail servers and hypervisors.",
+      "enforced": "Required to merge",
+      "cadenceHours": null
+    },
+    {
+      "id": "static-analysis",
+      "name": "CodeQL, secret scan and script checks",
+      "scope": "JavaScript/TypeScript, workflows, shell scripts and the pushed commits",
+      "workflow": "security.yml",
+      "event": "push",
+      "run": "52689941916",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "version": "3.2.171",
+      "reviewedAt": "2026-12-30T06:20:55Z",
+      "result": "pass",
+      "limitations": "A pass means no new high-confidence finding. Open lower-confidence findings can remain. The Python CodeQL job is not required to merge.",
+      "enforced": "Required to merge, except the Python job",
+      "cadenceHours": null
+    },
+    {
+      "id": "dependency-audit",
+      "name": "Known vulnerabilities, licences and lockfiles",
+      "scope": "npm packages of the backend, web interface, agent and vendored Connect kit",
+      "workflow": "dependency-audit.yml",
+      "event": "schedule",
+      "run": "52768167082",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "version": "3.2.171",
+      "reviewedAt": "2026-12-30T14:25:06Z",
+      "result": "pass",
+      "limitations": "Covers published advisories only. UrBackup and operating system packages are not covered.",
+      "enforced": "npm audit jobs required to merge; daily",
+      "cadenceHours": 48
+    },
+    {
+      "id": "source-evidence",
+      "name": "Source bill of materials and attestation",
+      "scope": "The tracked source of one commit",
+      "workflow": "msz-source-evidence.yml",
+      "event": "push",
+      "run": "52689941946",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "version": "3.2.171",
+      "reviewedAt": "2026-12-30T06:22:23Z",
+      "result": "pass",
+      "limitations": "Covers a source snapshot, not the release file. The files expire after 30 days.",
+      "enforced": "Runs, not required to merge",
+      "cadenceHours": null
+    },
+    {
+      "id": "scorecard",
+      "name": "OpenSSF Scorecard",
+      "scope": "Repository practices",
+      "workflow": "scorecard.yml",
+      "event": "push",
+      "run": "52689941940",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "version": "3.2.171",
+      "reviewedAt": "2026-12-30T06:01:12Z",
+      "result": "pass",
+      "limitations": "The run finished; that is not a grade. The score for this commit was 7.5 of 10. Lowest: no code review by a second person, no fuzzing, no Best Practices entry.",
+      "enforced": "Runs, not required to merge",
+      "cadenceHours": 192
+    },
+    {
+      "id": "roadmap",
+      "name": "Development status",
+      "scope": "Roadmap, generated files and commit records",
+      "workflow": "dev-status.yml",
+      "event": "push",
+      "run": "52689941879",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "version": "3.2.171",
+      "reviewedAt": "2026-12-30T06:04:53Z",
+      "result": "pass",
+      "limitations": "Checks that progress records are consistent. It is not a security test.",
+      "enforced": "Required to merge",
+      "cadenceHours": null
+    },
+    {
+      "id": "desktop-build",
+      "name": "Windows desktop app build and start test",
+      "scope": "St0r Desktop and its installer",
+      "workflow": "desktop.yml",
+      "event": "push",
+      "run": "52689941932",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "version": "3.2.171",
+      "reviewedAt": "2026-12-30T06:25:43Z",
+      "result": "pass",
+      "limitations": "Runs only when desktop files change. The program is not signed for Windows.",
+      "enforced": "Runs, not required to merge",
+      "cadenceHours": null
+    }
+  ],
+  "connections": [
+    {
+      "id": "st0r-update-check",
+      "component": "Backend",
+      "destination": "api.github.com",
+      "port": "443 HTTPS",
+      "purpose": "Is there a newer St0r release?",
+      "trigger": "An open St0r page asks every 30 minutes; nothing runs without a browser",
+      "data": "Server address and program name; GITHUB_TOKEN if the operator set one",
+      "enabledByDefault": true,
+      "disable": "Block api.github.com for the server",
+      "offlineImpact": "St0r works; no update notice",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "From source review; the traffic itself was not captured.",
+      "sources": [
+        {
+          "file": "backend/src/routes/version.ts",
+          "text": "https://api.github.com/repos/agit8or1/St0r/releases/latest"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [
+        {
+          "file": "frontend/src/components/UpdateNotification.tsx",
+          "text": "30 * 60 * 1000"
+        }
+      ],
+      "thirdParty": "GitHub sees the server's address and the request, under its own privacy statement.",
+      "group": "St0r server"
+    },
+    {
+      "id": "urbackup-update-check",
+      "component": "Backend",
+      "destination": "api.github.com",
+      "port": "443 HTTPS",
+      "purpose": "Is there a newer UrBackup server?",
+      "trigger": "An administrator opens the About page",
+      "data": "Server address and program name",
+      "enabledByDefault": true,
+      "disable": "Block api.github.com for the server",
+      "offlineImpact": "The latest version shows as unknown",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "From source review; the traffic itself was not captured.",
+      "sources": [
+        {
+          "file": "backend/src/controllers/system.ts",
+          "text": "https://api.github.com/repos/uroni/urbackup_backend/releases/latest"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "GitHub sees the server's address and the request, under its own privacy statement.",
+      "group": "St0r server"
+    },
+    {
+      "id": "st0r-update",
+      "component": "Updater (root)",
+      "destination": "github.com and api.github.com",
+      "port": "443 HTTPS",
+      "purpose": "Download a signed St0r release",
+      "trigger": "An administrator starts an update",
+      "data": "Server address; GITHUB_TOKEN if set",
+      "enabledByDefault": true,
+      "disable": "Do not start updates",
+      "offlineImpact": "No updates; the installed version keeps working",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "Signature checks are tested in CI with test keys; the download itself is not captured.",
+      "sources": [
+        {
+          "file": "setup/auto-update.sh",
+          "text": "https://api.github.com/repos/"
+        }
+      ],
+      "tests": [
+        "release-scripts"
+      ],
+      "run": "52689942009",
+      "defaults": [],
+      "thirdParty": "GitHub sees the server's address and the request, under its own privacy statement.",
+      "group": "Install and update"
+    },
+    {
+      "id": "npm-registry",
+      "component": "Installer and updater",
+      "destination": "registry.npmjs.org",
+      "port": "443 HTTPS",
+      "purpose": "Dependencies, checked against the signed lockfile",
+      "trigger": "Install and update",
+      "data": "Server address and package names",
+      "enabledByDefault": true,
+      "disable": "Not possible while installing or updating",
+      "offlineImpact": "Install and update fail; the running version is unaffected",
+      "need": "required",
+      "status": "partial",
+      "limitations": "From source review; the traffic itself was not captured.",
+      "sources": [
+        {
+          "file": "setup/auto-update.sh",
+          "text": "npm ci"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "npm (GitHub) sees the server's address and the packages.",
+      "group": "Install and update"
+    },
+    {
+      "id": "sqlite3-prebuilt",
+      "component": "Installer and updater",
+      "destination": "github.com (TryGhost/node-sqlite3)",
+      "port": "443 HTTPS",
+      "purpose": "SQLite driver, checked against a SHA-256 in the release",
+      "trigger": "Install and update when the driver is missing",
+      "data": "Server address",
+      "enabledByDefault": true,
+      "disable": "Set ST0R_SQLITE3_BASE_URL to a mirror",
+      "offlineImpact": "It is compiled from source instead",
+      "need": "required",
+      "status": "partial",
+      "limitations": "From source review; the traffic itself was not captured.",
+      "sources": [
+        {
+          "file": "setup/install-sqlite3.sh",
+          "text": "ST0R_SQLITE3_BASE_URL"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "GitHub sees the server's address and the request, under its own privacy statement.",
+      "group": "Install and update"
+    },
+    {
+      "id": "nodesource",
+      "component": "Installer, updater and agent installer",
+      "destination": "raw.githubusercontent.com, deb.nodesource.com",
+      "port": "443 HTTPS",
+      "purpose": "Node.js packages",
+      "trigger": "Install; operating system package updates",
+      "data": "Server address",
+      "enabledByDefault": true,
+      "disable": "Install Node.js yourself before St0r",
+      "offlineImpact": "Install fails without Node.js",
+      "need": "required",
+      "status": "partial",
+      "limitations": "NodeSource's setup script comes from GitHub at a fixed commit and runs only if its SHA-256 matches; the packages then come from NodeSource. From source review; the traffic itself was not captured.",
+      "sources": [
+        {
+          "file": "install.sh",
+          "text": "https://raw.githubusercontent.com/nodesource/distributions/"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "GitHub and NodeSource see the server's address.",
+      "group": "Install and update"
+    },
+    {
+      "id": "os-packages",
+      "component": "Operating system",
+      "destination": "The configured apt repositories, for example Ubuntu, Debian and UrBackup's",
+      "port": "80/443",
+      "purpose": "Install packages; update UrBackup",
+      "trigger": "Install; daily for UrBackup from 04:00; an administrator starts other updates",
+      "data": "Server address and package names",
+      "enabledByDefault": true,
+      "disable": "About page: turn off automatic UrBackup updates",
+      "offlineImpact": "No updates; backups continue",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "From source review; the traffic itself was not captured.",
+      "sources": [
+        {
+          "file": "backend/src/services/urbackupAutoUpdate.ts",
+          "text": "enabled: true, hour: 4"
+        },
+        {
+          "file": "setup/st0r-helper.sh",
+          "text": "apt-get update"
+        }
+      ],
+      "tests": [
+        "urbackup-server-update"
+      ],
+      "run": "52689942009",
+      "defaults": [
+        {
+          "file": "backend/src/services/urbackupAutoUpdate.ts",
+          "text": "DEFAULT_CONFIG: AutoUpdateConfig = { enabled: true, hour: 4 }"
+        }
+      ],
+      "thirdParty": "Depends on the repositories the server uses.",
+      "group": "Install and update"
+    },
+    {
+      "id": "urbackup-packages",
+      "component": "Installer",
+      "destination": "hndl.urbackup.org, api.github.com",
+      "port": "443 HTTPS",
+      "purpose": "UrBackup server package, when the repository has none",
+      "trigger": "Install on a server without UrBackup",
+      "data": "Server address",
+      "enabledByDefault": true,
+      "disable": "Install UrBackup first",
+      "offlineImpact": "Install UrBackup yourself",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "From source review; the traffic itself was not captured.",
+      "sources": [
+        {
+          "file": "install.sh",
+          "text": "https://hndl.urbackup.org/Server/"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "The UrBackup project sees the server's address.",
+      "group": "Install and update"
+    },
+    {
+      "id": "install-script",
+      "component": "Installer",
+      "destination": "raw.githubusercontent.com",
+      "port": "443 HTTPS",
+      "purpose": "The install script of the documented one-line command",
+      "trigger": "The operator runs the command",
+      "data": "Server address",
+      "enabledByDefault": null,
+      "disable": "Download and read the script first",
+      "offlineImpact": "Install from a downloaded release",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "From source review; the traffic itself was not captured.",
+      "sources": [
+        {
+          "file": "install.sh",
+          "text": "https://raw.githubusercontent.com/agit8or1/St0r/main/install.sh"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "GitHub sees the server's address and the request, under its own privacy statement.",
+      "group": "Install and update"
+    },
+    {
+      "id": "lets-encrypt",
+      "component": "Certbot",
+      "destination": "Let's Encrypt",
+      "port": "80/443",
+      "purpose": "A trusted certificate for the domain",
+      "trigger": "Install with --domain, then renewal by Certbot",
+      "data": "Domain name; e-mail address if given",
+      "enabledByDefault": false,
+      "disable": "Use --cert, or the self-signed certificate",
+      "offlineImpact": "The certificate expires if renewal keeps failing",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "From source review; the traffic itself was not captured.",
+      "sources": [
+        {
+          "file": "install.sh",
+          "text": "certbot --nginx -d"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "Let's Encrypt publishes issued domain names in certificate transparency logs.",
+      "group": "Install and update"
+    },
+    {
+      "id": "urbackup-local",
+      "component": "Backend",
+      "destination": "UrBackup on the same server",
+      "port": "55414 HTTP, loopback",
+      "purpose": "Status, settings, backups and restores",
+      "trigger": "Always, while St0r runs",
+      "data": "Endpoint names, settings and commands; UrBackup session",
+      "enabledByDefault": true,
+      "disable": "Not possible: St0r manages UrBackup",
+      "offlineImpact": "St0r shows errors; UrBackup keeps making backups",
+      "need": "required",
+      "status": "verified",
+      "limitations": "Plain HTTP on the loopback address. Tested in CI against a local stand-in, not the real service.",
+      "sources": [
+        {
+          "file": "backend/src/services/urbackup.ts",
+          "text": "URBACKUP_API_URL"
+        }
+      ],
+      "tests": [
+        "restore-files",
+        "urbackup-settings"
+      ],
+      "run": "52689942009",
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "database-local",
+      "component": "Backend",
+      "destination": "MariaDB on the same server",
+      "port": "3306, loopback",
+      "purpose": "St0r's own data",
+      "trigger": "Always, while St0r runs",
+      "data": "Accounts, settings, audit log, encrypted credentials",
+      "enabledByDefault": true,
+      "disable": "Not possible",
+      "offlineImpact": "St0r cannot sign anyone in",
+      "need": "required",
+      "status": "partial",
+      "limitations": "St0r does not set up TLS for a database on another host. From source review.",
+      "sources": [
+        {
+          "file": "backend/src/config/database.ts",
+          "text": "DB_HOST"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "alert-email",
+      "component": "Backend",
+      "destination": "The operator's mail server",
+      "port": "Usually 25, 465 or 587",
+      "purpose": "Alerts for failed backups, offline endpoints and low storage",
+      "trigger": "An alert starts; checked every 10 minutes",
+      "data": "Rule, endpoint name and message; mail credentials",
+      "enabledByDefault": true,
+      "disable": "Settings → Email & Alerts: turn off the rules or their e-mail",
+      "offlineImpact": "Alerts still show in St0r; the mail is not sent",
+      "need": "optional",
+      "status": "verified",
+      "limitations": "Nothing is sent until a mail server is set in UrBackup's settings. Encryption is used when the server offers it, and required only when that setting is on. Tested in CI against a local stand-in, not the real service.",
+      "sources": [
+        {
+          "file": "backend/src/services/alertRules.ts",
+          "text": "requireTLS: sslOnly"
+        }
+      ],
+      "tests": [
+        "alert-rules"
+      ],
+      "run": "52689942009",
+      "defaults": [
+        {
+          "file": "backend/src/services/alertRules.ts",
+          "text": "name: 'Backup Failure Alert', enabled: true, threshold: null, notifyEmail: true, notifyPushover: false"
+        }
+      ],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "replication-email",
+      "component": "Backend",
+      "destination": "The operator's mail server",
+      "port": "Usually 25, 465 or 587",
+      "purpose": "Replication and recovery alerts",
+      "trigger": "A run fails or recovers",
+      "data": "Standby name and message; mail credentials",
+      "enabledByDefault": false,
+      "disable": "Replication → Alerts: remove the channel",
+      "offlineImpact": "The mail is not sent",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "Encryption is not enforced unless the channel asks for it. From source review.",
+      "sources": [
+        {
+          "file": "backend/src/services/replicationAlerts.ts",
+          "text": "secure: !!secure"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "replication-webhook",
+      "component": "Backend",
+      "destination": "An address the administrator enters",
+      "port": "443 or as entered",
+      "purpose": "Replication and recovery alerts",
+      "trigger": "A run fails or recovers",
+      "data": "Severity, type, standby id, message and time",
+      "enabledByDefault": false,
+      "disable": "Replication → Alerts: remove the channel",
+      "offlineImpact": "The message is lost after 10 seconds",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "Plain http addresses are accepted. From source review.",
+      "sources": [
+        {
+          "file": "backend/src/services/replicationAlerts.ts",
+          "text": "source: 'urbackup-gui-replication'"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "pushover",
+      "component": "Backend",
+      "destination": "api.pushover.net",
+      "port": "443 HTTPS",
+      "purpose": "Alerts on a phone",
+      "trigger": "An alert of a rule that uses Pushover",
+      "data": "Pushover keys, rule name, endpoint name and message",
+      "enabledByDefault": false,
+      "disable": "Settings → Email & Alerts: turn off Pushover",
+      "offlineImpact": "The message is not sent",
+      "need": "optional",
+      "status": "verified",
+      "limitations": "Tested in CI against a local stand-in, not the real service.",
+      "sources": [
+        {
+          "file": "backend/src/services/alertRules.ts",
+          "text": "https://api.pushover.net/1/messages.json"
+        }
+      ],
+      "tests": [
+        "pushover-alerts"
+      ],
+      "run": "52689942009",
+      "defaults": [],
+      "thirdParty": "Pushover handles the message under its own terms.",
+      "group": "St0r server"
+    },
+    {
+      "id": "replication-standby",
+      "component": "Backend (rsync, ssh, btrfs)",
+      "destination": "The operator's standby server",
+      "port": "22 SSH",
+      "purpose": "A second copy of the backup store; file drills",
+      "trigger": "After backups, on a schedule or on request",
+      "data": "The complete backup store, including file contents",
+      "enabledByDefault": false,
+      "disable": "Replication → Settings: turn off replication",
+      "offlineImpact": "The copy gets older; an alert is raised",
+      "need": "optional",
+      "status": "verified",
+      "limitations": "Tested in CI against a local SSH server; not confirmed on a real installation.",
+      "sources": [
+        {
+          "file": "backend/src/services/replicationEngine.ts",
+          "text": "spawn('rsync'"
+        }
+      ],
+      "tests": [
+        "replication",
+        "replication-engine"
+      ],
+      "run": "52689942009",
+      "defaults": [
+        {
+          "file": "database/migrations/003_replication.sql",
+          "text": "enabled TINYINT(1) NOT NULL DEFAULT 0"
+        }
+      ],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "remote-agents",
+      "component": "Backend",
+      "destination": "Servers with the St0r agent",
+      "port": "7420 TLS, pinned certificate",
+      "purpose": "Server health and updates",
+      "trigger": "While servers are configured",
+      "data": "Commands, API key; returns metrics, updates and log lines",
+      "enabledByDefault": false,
+      "disable": "Servers: remove the server",
+      "offlineImpact": "That server shows as unreachable",
+      "need": "optional",
+      "status": "verified",
+      "limitations": "Tested in CI against a local agent.",
+      "sources": [
+        {
+          "file": "backend/src/services/agentClient.ts",
+          "text": "tlsConnect("
+        }
+      ],
+      "tests": [
+        "agent-transport"
+      ],
+      "run": "52689942009",
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "agent-ssh",
+      "component": "Backend",
+      "destination": "A server the administrator enters",
+      "port": "22 SSH",
+      "purpose": "Install or update the agent",
+      "trigger": "An administrator starts it",
+      "data": "SSH credentials for that session; the agent package",
+      "enabledByDefault": false,
+      "disable": "Run the install command on the server instead",
+      "offlineImpact": "The agent is not installed",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "From source review; the traffic itself was not captured.",
+      "sources": [
+        {
+          "file": "backend/src/services/serverSsh.ts",
+          "text": "Client("
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "proxmox",
+      "component": "Backend",
+      "destination": "The operator's Proxmox VE node",
+      "port": "8006 HTTPS, pinned or verified certificate",
+      "purpose": "Boot drills",
+      "trigger": "A boot drill runs",
+      "data": "API token; the node downloads one disk image from St0r",
+      "enabledByDefault": false,
+      "disable": "Recovery Drills: remove the hypervisor",
+      "offlineImpact": "Boot drills fail",
+      "need": "optional",
+      "status": "verified",
+      "limitations": "Tested in CI against a simulated node; not confirmed on a real one.",
+      "sources": [
+        {
+          "file": "backend/src/services/drills/proxmox.ts",
+          "text": "tlsConnect("
+        }
+      ],
+      "tests": [
+        "recovery-boot-drill"
+      ],
+      "run": "52689942009",
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "agit8or-connect",
+      "component": "Backend",
+      "destination": "A Clientst0r server the administrator pairs",
+      "port": "443 HTTPS",
+      "purpose": "Share backup status with that server",
+      "trigger": "Paired and turned on by the operator",
+      "data": "Status fields and endpoints the administrator grants",
+      "enabledByDefault": false,
+      "disable": "Settings → Integrations: revoke; or remove ST0R_CONNECT_ENABLED",
+      "offlineImpact": "The other server shows older data",
+      "need": "optional",
+      "status": "verified",
+      "limitations": "Tested in CI against the reference implementation, not a real pairing.",
+      "sources": [
+        {
+          "file": "backend/src/connect/config.ts",
+          "text": "enabled: requested && problems.length === 0"
+        }
+      ],
+      "tests": [
+        "connect-interop",
+        "connect-admin"
+      ],
+      "run": "52689942009",
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "certificate-check",
+      "component": "Backend",
+      "destination": "St0r's own public address",
+      "port": "443 HTTPS",
+      "purpose": "Certificate expiry and name",
+      "trigger": "At start and every 12 hours",
+      "data": "A TLS handshake; no request",
+      "enabledByDefault": true,
+      "disable": "Not configurable",
+      "offlineImpact": "The certificate check shows unknown",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "It reads a certificate and sends no data, so an invalid certificate is reported, not trusted. From source review.",
+      "sources": [
+        {
+          "file": "backend/src/services/certificateMonitor.ts",
+          "text": "rejectUnauthorized: false"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "St0r server"
+    },
+    {
+      "id": "agent-registration",
+      "component": "Agent installer on a remote server",
+      "destination": "The St0r server, raw.githubusercontent.com, deb.nodesource.com, apt repositories",
+      "port": "443 HTTPS",
+      "purpose": "Install and register the agent",
+      "trigger": "The operator runs the install command",
+      "data": "One-time token; the agent's key and certificate fingerprint",
+      "enabledByDefault": false,
+      "disable": "Do not install the agent",
+      "offlineImpact": "The agent cannot be installed",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "The running agent only answers St0r; no outgoing calls were found in its source. From source review.",
+      "sources": [
+        {
+          "file": "agent/install.sh",
+          "text": "https://raw.githubusercontent.com/nodesource/distributions/"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "GitHub and NodeSource see the address of a server that needs Node.js. The operator chooses the St0r server.",
+      "group": "Other components"
+    },
+    {
+      "id": "browser",
+      "component": "Web interface",
+      "destination": "The St0r server",
+      "port": "443 HTTPS",
+      "purpose": "Pages, scripts, fonts and data",
+      "trigger": "A person uses St0r",
+      "data": "What is on the page",
+      "enabledByDefault": true,
+      "disable": "Not possible",
+      "offlineImpact": "The page does not load",
+      "need": "required",
+      "status": "partial",
+      "limitations": "All assets come from St0r itself, and its content policy blocks others. Links to other sites open only when clicked.",
+      "sources": [
+        {
+          "file": "backend/src/server.ts",
+          "text": "helmet("
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "Other components"
+    },
+    {
+      "id": "desktop-app",
+      "component": "St0r Desktop (optional Windows app)",
+      "destination": "The UrBackup client on the same PC",
+      "port": "35623, loopback",
+      "purpose": "Show and start this PC's backups",
+      "trigger": "The app is open or in the tray",
+      "data": "Status and commands for this PC",
+      "enabledByDefault": false,
+      "disable": "Do not install it; UrBackup's own tray works without it",
+      "offlineImpact": "None: it is local",
+      "need": "optional",
+      "status": "partial",
+      "limitations": "No other connection was found in its source. From source review.",
+      "sources": [
+        {
+          "file": "desktop/src/local.h"
+        }
+      ],
+      "tests": [],
+      "run": null,
+      "defaults": [],
+      "thirdParty": "None: the operator chooses the destination.",
+      "group": "Other components"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "release-tarball",
+      "kind": "St0r release (backend, web interface, agent and installers' source)",
+      "version": "3.2.171",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.171/st0r-v3.2.171.tar.gz",
+      "sha256": "28d5509ed0295144bd4003ee29756aa145dd56c95b603d2890bae542b5f6a0ce",
+      "verification": "ssh-keygen -Y verify with setup/release-signers: see docs/security/release-verification.md",
+      "status": "verified",
+      "limitations": "Signed by the maintainer. No bill of materials, checksum file or build provenance is attached to this release.",
+      "evidence": [
+        "release"
+      ]
+    },
+    {
+      "id": "release-signature",
+      "kind": "SSH signature of the release",
+      "version": "3.2.171",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.171/st0r-v3.2.171.tar.gz.sig",
+      "sha256": null,
+      "verification": "Checked together with the release file",
+      "status": "partial",
+      "limitations": "Trust starts with the public key in the repository and in install.sh.",
+      "evidence": [
+        "release"
+      ]
+    },
+    {
+      "id": "desktop-app",
+      "kind": "St0r Desktop, Windows program inside the release",
+      "version": "3.2.171",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "url": null,
+      "sha256": "5f7a90ea2d970007ff4a67ac2d00981d991b35d7e113ceba26e9481f11082c48",
+      "verification": "Compare backend/assets/St0r-Desktop.exe with this digest",
+      "status": "partial",
+      "limitations": "Covered by the signature of the release. Not signed for Windows, so Windows may warn. No separate bill of materials: it uses only Windows libraries.",
+      "evidence": [
+        "backend/assets/St0r-Desktop.exe"
+      ]
+    },
+    {
+      "id": "client-installers",
+      "kind": "UrBackup client installers made by each St0r server",
+      "version": "3.2.171",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "url": null,
+      "sha256": null,
+      "verification": null,
+      "status": "partial",
+      "limitations": "Made on the operator's server and contain that endpoint's key, so there is no public digest. The St0r wrapper is not signed for Windows.",
+      "evidence": [
+        "backend/src/services/installerWrapper.ts"
+      ]
+    },
+    {
+      "id": "agent-package",
+      "kind": "Agent package made by each St0r server",
+      "version": "3.2.171",
+      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
+      "reviewedAt": "2026-12-30T14:20:00Z",
+      "url": null,
+      "sha256": null,
+      "verification": null,
+      "status": "partial",
+      "limitations": "Packed from the installed release when a server is added. It has no signature of its own; it is sent over HTTPS or SSH.",
+      "evidence": [
+        "agent/install.sh"
+      ]
+    },
+    {
+      "id": "recovery-media",
+      "kind": "Recovery media",
+      "version": null,
+      "commit": null,
+      "reviewedAt": null,
+      "url": null,
+      "sha256": null,
+      "verification": null,
+      "status": "not_applicable",
+      "limitations": "St0r distributes none. It links to UrBackup's own recovery image.",
+      "evidence": []
+    }
+  ],
+  "advisories": [
+    {
+      "id": "GHSA-5745-m5v7-95q7",
+      "severity": "medium",
+      "published": "2026-12-30",
+      "fixedIn": "3.2.171"
+    },
+    {
+      "id": "GHSA-6v99-3prp-g6wh",
+      "severity": "medium",
+      "published": "2026-12-01",
+      "fixedIn": "3.2.149"
+    },
+    {
+      "id": "GHSA-62wr-6r33-9863",
+      "severity": "medium",
+      "published": "2026-11-10",
+      "fixedIn": "3.2.132"
+    },
+    {
+      "id": "GHSA-6f2v-5f8c-2jjj",
+      "severity": "medium",
+      "published": "2026-11-10",
+      "fixedIn": "3.2.131"
+    },
+    {
+      "id": "GHSA-hmxr-c2q9-q929",
+      "severity": "medium",
+      "published": "2026-11-09",
+      "fixedIn": "3.2.130"
+    },
+    {
+      "id": "GHSA-2xmc-6xrh-rj4x",
+      "severity": "critical",
+      "published": "2026-09-15",
+      "fixedIn": "3.2.116"
+    }
+  ],
+  "hosts": {
+    "api.github.com": "st0r-update-check",
+    "api.pushover.net": "pushover",
+    "github.com": "st0r-update",
+    "raw.githubusercontent.com": "install-script",
+    "hndl.urbackup.org": "urbackup-packages",
+    "agit8or.net": "link",
+    "www.agit8or.net": "link",
+    "exploithound.com": "link",
+    "facebook.com": "link",
+    "www.facebook.com": "link",
+    "mspreboot.com": "link",
+    "mspzero.com": "link",
+    "rufus.ie": "link",
+    "twitter.com": "link",
+    "www.linkedin.com": "link",
+    "www.urbackup.org": "link",
+    "www.w3.org": "not-contacted",
+    "st0r.lan": "not-contacted"
+  },
+  "callers": {
+    "backend/src/routes/urbackup.ts": [
+      "urbackup-local"
+    ],
+    "backend/src/routes/version.ts": [
+      "st0r-update-check"
+    ],
+    "backend/src/controllers/clientInstaller.ts": [
+      "urbackup-local"
+    ],
+    "backend/src/controllers/system.ts": [
+      "urbackup-update-check",
+      "urbackup-local"
+    ],
+    "backend/src/services/alertRules.ts": [
+      "pushover",
+      "alert-email"
+    ],
+    "backend/src/services/replicationAlerts.ts": [
+      "replication-webhook",
+      "replication-email"
+    ],
+    "backend/src/services/urbackup.ts": [
+      "urbackup-local"
+    ],
+    "backend/src/services/replicationEngine.ts": [
+      "replication-standby"
+    ],
+    "backend/src/services/drills/standby.ts": [
+      "replication-standby"
+    ],
+    "backend/src/services/serverSsh.ts": [
+      "agent-ssh"
+    ],
+    "backend/src/services/agentClient.ts": [
+      "remote-agents"
+    ],
+    "backend/src/services/drills/proxmox.ts": [
+      "proxmox"
+    ],
+    "backend/src/services/certificateMonitor.ts": [
+      "certificate-check"
+    ],
+    "backend/src/services/security/collect.ts": [
+      "urbackup-local"
+    ]
+  },
+  "reviewed": [
+    {
+      "file": "backend/src/controllers/browse.ts",
+      "sha256": "2426880ff0efdb43cb6dcd0a74b32ce42056a159ed2ee3db0533a1102104944f"
+    },
+    {
+      "file": "backend/src/middleware/auth.ts",
+      "sha256": "98e0042a0bab2db2cc7ab109bc564cdb09474803025b629de2390bbce272f314"
+    },
+    {
+      "file": "backend/src/middleware/scope.ts",
+      "sha256": "d615bc2efaded5bce2a07f92d859b860fcfb29c37145a68c09af30334e5be254"
+    },
+    {
+      "file": "backend/src/routes/browse.ts",
+      "sha256": "6f096e158c7b5670db64ad4f00ce6d28fd1587cd626e476d47d94ca27dbd7a54"
+    },
+    {
+      "file": "backend/src/routes/securityCenter.ts",
+      "sha256": "b9bf7cc79116225341adb76a76b30288f576f2a7e023256e4385f8ab528332c8"
+    },
+    {
+      "file": "backend/src/routes/version.ts",
+      "sha256": "f9c654fc648151416dfacdc8a524de8110332cbd8e23044382f74877ae470b5f"
+    },
+    {
+      "file": "backend/src/services/drills/fileDrill.ts",
+      "sha256": "443b24a7dad905f15447d2b82a46ed5135c78136bbf9ce0c25f0f301c34ad1ea"
+    },
+    {
+      "file": "backend/src/services/secrets.ts",
+      "sha256": "1eb2afabf3d114c3f4e42a6608b9315f524341846fe7002c0fd5791cf388f837"
+    },
+    {
+      "file": "backend/src/services/security/report.ts",
+      "sha256": "95d8a1ec86c687f6fd8d65717665bfe111b2fe621c2bed5d62d3da76a1e08aa5"
+    },
+    {
+      "file": "backend/src/utils/audit.ts",
+      "sha256": "fc68de7c8b942bdc824e9fb100a216f2ee9223bb35071395362ffe44225bbd46"
+    },
+    {
+      "file": "backend/src/utils/auth.ts",
+      "sha256": "3a73429f42207d1121ef09e460afeda0938590ebba05f1872bd8fc32abbb61b1"
+    },
+    {
+      "file": "backend/src/utils/totp.ts",
+      "sha256": "4bc83ba78f2f7daa1eed6dbea2fbb8dce174aa81e78cb62ad5e5374957f9d251"
+    },
+    {
+      "file": "backend/src/utils/transport.ts",
+      "sha256": "2dfdae613691ad87a3820a4b6aabe4f6fb0f12057e67f9ce006e5ca492aa7fb3"
+    },
+    {
+      "file": "setup/release-signers",
+      "sha256": "9d3ec43d86330505f7cb99a4ae955b8377e50e0aaca12752acaf8125e1f107d1"
+    },
+    {
+      "file": "setup/st0r-helper.sh",
+      "sha256": "5ef8e06aa3f6ca944fce28d03a194b2591f648ae3dff375ebfea4661bd24ea43"
+    }
+  ]
+}

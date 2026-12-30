@@ -106,5 +106,5 @@ run, with bug reports handled in the open regardless of whether the reporter is 
 
 ### Continuous integration
 
-There are no workflows in `.github/workflows`, so no CI badge is claimed in the README. If a build or test
-workflow is added later, a badge can be added then.
+The README's CI badges show the last run of each workflow in `.github/workflows` (added after this page was first
+written).
