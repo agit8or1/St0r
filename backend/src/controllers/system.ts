@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { readUrBackupReply } from '../utils/urbackupReply.js';
+import type { AuthRequest } from '../middleware/auth.js';
+import { filterByClientName, scopeOf } from '../middleware/scope.js';
 import { logger } from '../utils/logger.js';
 import { runHelper, HelperMissingError } from '../utils/privileged.js';
 import { existsSync, truncateSync } from 'fs';
@@ -350,7 +352,7 @@ export async function getUrBackupUpdateLog(req: Request, res: Response) {
   }
 }
 
-export async function getUrBackupClientVersions(req: Request, res: Response) {
+export async function getUrBackupClientVersions(req: AuthRequest, res: Response) {
   try {
     const URBACKUP_API_URL = process.env.URBACKUP_API_URL || 'http://localhost:55414/x';
     const URBACKUP_USERNAME = process.env.URBACKUP_USERNAME || 'admin';
@@ -379,7 +381,7 @@ export async function getUrBackupClientVersions(req: Request, res: Response) {
       client_version_string: c.client_version_string || null,
       os_simple: c.os_simple || null,
     }));
-    res.json({ clients });
+    res.json({ clients: filterByClientName(await scopeOf(req), clients, 'name') });
   } catch (error: any) {
     logger.error('Failed to get UrBackup client versions:', error);
     res.status(500).json({ error: 'Failed to get UrBackup client versions' });

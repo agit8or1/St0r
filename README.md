@@ -29,12 +29,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 99.1%, testing and validation 96.5%, production readiness 69.3%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 99.1%, testing and validation 96.6%, production readiness 69.6%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 99.1%** · **Testing & validation 96.5%** · **Production readiness 69.3%**. These measure different things and are never combined; they cover the 88 current-release items, and 21 future items are listed but not counted.
+**Development completion 99.1%** · **Testing & validation 96.6%** · **Production readiness 69.6%**. These measure different things and are never combined; they cover the 89 current-release items, and 21 future items are listed but not counted.
 
-Validated **61** · Implemented, tested **24** · Implemented, untested **2** · In development **1** · Future **21**.
+Validated **62** · Implemented, tested **24** · Implemented, untested **2** · In development **1** · Future **21**.
 
 | Capability | State |
 |---|---|
@@ -58,7 +58,7 @@ Validated **61** · Implemented, tested **24** · Implemented, untested **2** ·
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 100% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 100% | 33.3% |
-| Security and access control | 18 | 0 | 100% | 100% | 83.3% |
+| Security and access control | 19 | 0 | 100% | 100% | 84.2% |
 | Clientst0r and Rem0te integrations | 2 | 5 | 100% | 100% | 0% |
 | Installation and upgrades | 4 | 2 | 100% | 100% | 100% |
 | User interface and experience | 6 | 1 | 100% | 100% | 100% |
@@ -66,7 +66,7 @@ Validated **61** · Implemented, tested **24** · Implemented, untested **2** ·
 
 </details>
 
-[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-29
+[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-30
 <!-- dev-status:end -->
 
 ---
@@ -100,6 +100,11 @@ offsite copy and check it against a checksum St0r keeps separately, and can opti
 as an isolated, disposable Proxmox clone and check an application service. Backup, replication and
 verified recovery are shown as three separate statuses, with a customer-facing report.
 See [docs/recovery-verification.md](docs/recovery-verification.md).
+
+**An optional Windows app for endpoints.** *St0r Desktop* shows backup status, starts and pauses backups and opens
+logs and settings on the PC itself, next to the unchanged UrBackup client. Contributed by
+[@Dezperados](https://github.com/Dezperados). It is a preview and not code-signed yet; see
+[desktop/README.md](desktop/README.md).
 
 > Replication copies your backup store to another machine. It does not make backups immutable:
 > deletions and corruption replicate too. Recovery drills show whether what reached the copy can
@@ -354,6 +359,11 @@ Sign-ins, access to backup data and every change made through St0r are recorded 
 Questions and bug reports: [GitHub Issues](https://github.com/agit8or1/St0r/issues).
 Pull requests are welcome — please open an issue first for anything substantial, and see
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Credits.** [@Dezperados](https://github.com/Dezperados) came up with St0r Desktop, the optional Windows app, and
+contributed its original design and source ([#112](https://github.com/agit8or1/St0r/issues/112)). They also asked for the
+phone and tablet layout and supplied a working set of changes for it
+([#107](https://github.com/agit8or1/St0r/issues/107)).
 
 ---
 

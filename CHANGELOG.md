@@ -7,13 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security
+## [3.2.171] - 2026-12-30
 
+A security release; updating is recommended, above all if people other than administrators sign in to St0r. No database
+migrations and no new settings. Dependency updates: tar 8.2.3 and, for the build tools
+only, minimatch 11.0.31.
+
+### Security
 - The server and both agent installation paths now verify a pinned NodeSource setup script before running it as root. A failed download or checksum stops installation. Fresh installs that need Node.js require HTTPS access to raw.githubusercontent.com.
+- The list of UrBackup client versions in St0r's API (`/api/system-update/client-versions`) returned every endpoint's
+  name, client version and online state to any signed-in user. Like every other list, it now holds only the endpoints of
+  the user's customers; administrators still see all of them (SEC-23).
+- Backups of St0r's own database can now be read only by St0r's service account. They hold password hashes and
+  two-factor secrets, and were readable by every account on the server. The update also restricts the ones already
+  there; copies you moved elsewhere are not changed. The same applies to a backup file while it is uploaded for a
+  restore, and the temporary file with the database password now has its own private folder (SEC-23).
+- Updated tar to 8.2.3, which fixes three problems with paths and links that lead outside an archive's folder
+  (GHSA-4fq2-59rh-c7cw, and on Windows GHSA-q375-c72j-q2hj and GHSA-h4px-73qx-fmc4). St0r does not unpack archives with
+  it; only the installation of the sqlite3 module uses it. The build tools use minimatch 11.0.31 (GHSA-p9q2-3w37-w9wr)
+  (SEC-10).
+
+### Changed
+- St0r Desktop, the optional Windows app, is credited to its contributor, Dezperados, on the About page and in the README
+  (EP-10, #112).
 
 ## [3.2.170] - 2026-12-29
 
-St0r Desktop 0.6: the optional Windows app is easier to find, can start with Windows in the tray, and says what is
+St0r Desktop 0.6, built on the app Dezperados contributed (#112): the optional Windows app is easier to find, can start with Windows in the tray, and says what is
 missing instead of only "Unavailable". No database migrations, no new settings and no dependency updates.
 
 ### Changed
