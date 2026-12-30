@@ -1,6 +1,9 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
+import { randomBytes } from 'crypto';
+import { writeFileSync } from 'fs';
 import { tmpdir } from 'os';
+import { join } from 'path';
 import {
   createBackup,
   listBackups,
@@ -14,7 +17,23 @@ import {
 import { authenticate, requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
-const upload = multer({ dest: tmpdir(), limits: { fileSize: 100 * 1024 * 1024 } }); // 100 MB max
+// An uploaded dump holds password hashes. Multer has no option for the file mode, so the file is created here, readable
+// by the service account only, before multer writes to it. Synchronously: a request that breaks off between the two
+// steps would leave the file behind.
+const storage = multer.diskStorage({
+  destination: tmpdir(),
+  filename: (_req, _file, cb) => {
+    const name = randomBytes(16).toString('hex');
+    try {
+      writeFileSync(join(tmpdir(), name), '', { mode: 0o600, flag: 'wx' });
+    } catch (err) {
+      cb(err as Error, '');
+      return;
+    }
+    cb(null, name);
+  },
+});
+const upload = multer({ storage, limits: { fileSize: 100 * 1024 * 1024 } }); // 100 MB max
 
 // Multer errors carry no HTTP status, so the global handler would answer 500.
 // Limits and malformed multipart are the client's fault; disk errors (with a

@@ -7,7 +7,7 @@
 //  - uploaded files never stay in the temp directory
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, readFile, readdir, rm, chmod, access } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, readdir, rm, chmod, access, stat } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -54,10 +54,20 @@ test('backup: the compressed dump holds every byte mysqldump wrote', async () =>
   delete process.env.FAKE_DUMP_FAIL;
   const r = await svc.createBackup();
   assert.equal(r.success, true, r.error);
+  assert.equal((await stat(r.backupPath)).mode & 0o777, 0o600, 'only the service account can read a dump');
   const sql = gunzipSync(await readFile(r.backupPath)).toString();
   assert.equal(sql.length, expectedDump().length);
   assert.equal(sql, expectedDump());
   assert.deepEqual((await readdir(backups)).filter((f) => f.endsWith('.sql')), [], 'no uncompressed copy left');
+});
+
+test('backup: files written by earlier versions become private too, others are left alone', async () => {
+  const old = join(backups, 'urbackup_gui_db_backup_2026-01-01_00-00-00.sql.gz');
+  const other = join(backups, 'notes.txt');
+  for (const f of [old, other]) { await writeFile(f, 'x'); await chmod(f, 0o644); }
+  assert.equal((await svc.createBackup()).success, true);
+  assert.equal((await stat(old)).mode & 0o777, 0o600);
+  assert.equal((await stat(other)).mode & 0o777, 0o644);
 });
 
 test('backup: a failed dump leaves no partial file', async () => {
@@ -104,6 +114,7 @@ test('upload restore: temp files are removed on success and on every failure', a
   assert.equal((await readFile(received)).toString(), expectedDump());
   assert.equal(await gone(u2), true);
   assert.equal(await gone(`${u2}.gz`), true);
+  assert.equal((await stat(join(backups, r2.savedAs))).mode & 0o777, 0o600, 'the kept copy is private');
   assert.equal(gunzipSync(await readFile(join(backups, r2.savedAs))).toString(), expectedDump());
 
   // Corrupt .gz upload: restore fails, upload removed.

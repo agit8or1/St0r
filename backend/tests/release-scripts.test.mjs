@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 mock.module('../dist/utils/logger.js', { namedExports: { logger: { info() {}, warn() {}, error() {} } } });
+mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } }); // the system controller loads it; not used here
 
 const repo = new URL('../../', import.meta.url).pathname;
 const installSh = join(repo, 'install.sh');
