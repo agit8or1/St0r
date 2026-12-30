@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [3.2.171] - 2026-12-30
 
 A security release; updating is recommended, above all if people other than administrators sign in to St0r. No database
-migrations, no new settings and no dependency updates.
+migrations and no new settings. Dependency updates: tar 8.2.3 and, for the build tools
+only, minimatch 11.0.25.
 
 ### Security
 - The list of UrBackup client versions in St0r's API (`/api/system-update/client-versions`) returned every endpoint's
@@ -20,6 +21,10 @@ migrations, no new settings and no dependency updates.
   two-factor secrets, and were readable by every account on the server. The update also restricts the ones already
   there; copies you moved elsewhere are not changed. The same applies to a backup file while it is uploaded for a
   restore, and the temporary file with the database password now has its own private folder (SEC-23).
+- Updated tar to 8.2.3, which fixes three problems with paths and links that lead outside an archive's folder
+  (GHSA-4fq2-59rh-c7cw, and on Windows GHSA-q375-c72j-q2hj and GHSA-h4px-73qx-fmc4). St0r does not unpack archives with
+  it; only the installation of the sqlite3 module uses it. The build tools use minimatch 11.0.25 (GHSA-p9q2-3w37-w9wr)
+  (SEC-10).
 
 ### Changed
 - St0r Desktop, the optional Windows app, is credited to its contributor, Dezperados, on the About page and in the README
