@@ -1572,7 +1572,7 @@
               "ref": "frontend/tests/components.test.mjs"
             }
           ],
-          "notes": "Administrators only. 28 checks of accounts, exposure, keys, versions, backups, recovery and audit, each with severity, scope, what was seen, reason, steps, how to verify and how to go back. What St0r cannot see is shown as unknown, not as good. Exceptions have a scope, reason, owner and end date and never change the finding. Exports leave out names unless asked for, and are audited. Results are cached for 5 minutes; nothing is changed or sent. The role matrix test covers administrators, two unrelated customers, unassigned and disabled accounts. Not yet used on a real installation."
+          "notes": "Administrators only. 28 checks of accounts, exposure, keys, versions, backups, recovery and audit, each with severity, scope, what was seen, reason, steps, how to verify and how to go back. What St0r cannot see, or what can be a deliberate choice, is shown as 'check yourself', not as good and not as a finding. Exceptions have a scope, reason, owner and end date and never change the finding. Exports leave out names unless asked for, and are audited. Results are cached for 5 minutes; nothing is changed or sent. The role matrix test covers administrators, two unrelated customers, unassigned and disabled accounts. On one real installation 3.2.172 reported 10 findings, of which 3 were real problems; the rules were corrected for that."
         },
         {
           "id": "SEC-20",

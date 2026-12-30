@@ -55,8 +55,8 @@ server, unless that server prevents it. St0r has no setting that changes this. W
 - an SSH account on the standby server that can write the copy and nothing else;
 - a copy that is offline.
 
-St0r cannot see such protection, and it has not been tested with St0r. The Security Center therefore shows it as
-unknown.
+St0r cannot see such protection, and it has not been tested with St0r. The Security Center therefore asks you
+to check it yourself.
 
 ## Data and encryption
 

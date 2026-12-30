@@ -1,6 +1,7 @@
 /**
  * The Security Center's checks (SEC-19): pure functions from collected facts to results, so every state can be
- * tested without a server. A fact that could not be read gives "unknown", never "ok".
+ * tested without a server. A fact that could not be read gives "unknown", never "ok". "attention" is kept for a problem
+ * St0r observed: what it can never see, or a choice that can be right, is "manual".
  */
 import type { AccountFact, Check, CheckState, CustomerHealth, EndpointFact, Facts, Observed, Severity } from './types.js';
 
@@ -14,6 +15,8 @@ type Rule = Definition & { evaluate: (f: Facts, now: number) => Finding };
 const ok = (observed: string): Finding => ({ state: 'ok', observed });
 const attention = (observed: string, affected: string[] = [], severity?: Severity): Finding => ({ state: 'attention', observed, affected, severity });
 const unknown = (observed: string, affected: string[] = []): Finding => ({ state: 'unknown', observed, affected });
+/** Not a finding: only the administrator can tell whether this is right. */
+const manual = (observed: string, affected: string[] = []): Finding => ({ state: 'manual', observed, affected });
 const notApplicable = (observed: string): Finding => ({ state: 'not_applicable', observed });
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -92,7 +95,7 @@ const access: Rule[] = [
       const users = all.filter((a) => !a.admin);
       if (!users.length) return notApplicable('There are no read-only accounts');
       const wide = users.filter((a) => a.customers > 1);
-      return wide.length ? attention(`${plural(wide.length, 'read-only account')} assigned to more than one customer`, wide.map((a) => a.username))
+      return wide.length ? manual(`${plural(wide.length, 'read-only account')} assigned to more than one customer`, wide.map((a) => a.username))
         : ok('Every read-only account is limited to one customer or none');
     }),
   },
@@ -106,7 +109,7 @@ const access: Rule[] = [
       const free = all.filter((e) => !e.customer);
       if (!all.length) return notApplicable('UrBackup has no endpoints yet');
       if (free.length === all.length) return notApplicable('Customers are not used on this installation');
-      return free.length ? attention(`${free.length} of ${plural(all.length, 'endpoint')} have no customer`, names(free))
+      return free.length ? manual(`${free.length} of ${plural(all.length, 'endpoint')} have no customer`, names(free))
         : ok(`All ${plural(all.length, 'endpoint')} belong to a customer`);
     }),
   },
@@ -159,18 +162,19 @@ const exposure: Rule[] = [
   {
     id: 'urbackup-web', area: 'exposure', title: "UrBackup's own web interface", severity: 'high',
     scope: "UrBackup's web port on this server: its password and the addresses it listens on",
-    reason: "St0r's accounts, customer limits and audit log do not apply to UrBackup's own interface. Without a password, anyone who reaches it controls every backup.",
+    reason: "St0r's accounts, customer limits and audit log do not apply to UrBackup's own interface. Without a password, anyone who reaches it over the network controls every backup.",
     steps: ["Set an administrator password in UrBackup, then the same one in St0r's UrBackup settings.",
       "Block UrBackup's web port in the firewall for everything except this server. Leave the client ports open."],
     verify: 'From another computer, open the UrBackup web port: it must not answer. Then recheck, and confirm St0r still lists endpoints.',
     rollback: 'Remove the firewall rule, or clear the password in both places.',
     evaluate: (f) => when(f.urbackup, ({ withoutPassword }) => {
       const password = withoutPassword ? 'No password is set' : 'A password is set';
+      // Only programs and accounts on this server reach a local address, and St0r itself uses it that way.
       if (!f.host.ok || !f.host.value.urbackupWebListeners.length) return unknown(`${password}; the listening addresses could not be read`);
       const open = f.host.value.urbackupWebListeners.some((a) => a !== '::1' && !a.startsWith('127.'));
-      if (!open) return withoutPassword ? attention('It answers on this server only, but no password is set', [], 'low') : ok('It answers on this server only, with a password');
+      if (!open) return ok(`It answers on this server only, not on the network. ${password}`);
       const seen = `${password}, and it listens on the network. St0r cannot see firewall rules`;
-      return withoutPassword ? attention(seen) : unknown(seen);
+      return withoutPassword ? attention(seen) : manual(seen);
     }),
   },
   {
@@ -220,8 +224,8 @@ const keys: Rule[] = [
     verify: 'Send a test alert, then recheck.', rollback: 'Enter the previous channel settings again under Replication.',
     evaluate: (f) => when(f.secrets, (s) => {
       if (!s.plaintextChannels) return notApplicable('No alert channel stores a password or webhook address');
-      const http = s.insecureWebhooks ? `; ${s.insecureWebhooks} without HTTPS` : '';
-      return attention(`${plural(s.plaintextChannels, 'channel')} with a readable password or address${http}`, [], s.insecureWebhooks ? 'medium' : 'low');
+      const seen = `${plural(s.plaintextChannels, 'channel')} with a readable password or address`;
+      return s.insecureWebhooks ? attention(`${seen}; ${s.insecureWebhooks} without HTTPS`) : manual(`${seen}. St0r always stores them this way`);
     }),
   },
   {
@@ -248,14 +252,14 @@ const software: Rule[] = [
     reason: 'Only the latest St0r release gets security fixes. This page makes no outside request, so it does not know whether a newer version exists.',
     steps: ['About → Check for Updates compares with the latest release.', 'Read the security advisories linked in SECURITY.md.'],
     verify: 'About shows the installed and the latest version.', rollback: 'A failed update restores the previous version by itself.',
-    evaluate: (f) => when(f.software, (s) => unknown(`St0r ${s.st0r}, Node.js ${s.node}, UrBackup ${s.urbackup ?? 'unknown'}, ${s.dependencies ?? 'unknown number of'} server packages. Whether these are current is not checked here`)),
+    evaluate: (f) => when(f.software, (s) => manual(`St0r ${s.st0r}, Node.js ${s.node}, UrBackup ${s.urbackup ?? 'unknown'}, ${s.dependencies ?? 'unknown number of'} server packages. Whether these are current is not checked here`)),
   },
   {
     id: 'urbackup-updates', area: 'software', title: 'Automatic UrBackup updates', severity: 'medium', scope: 'The nightly UrBackup package update St0r runs on this server',
     reason: "UrBackup receives connections from endpoints, so its fixes matter as much as St0r's.",
     steps: ['About: turn on automatic UrBackup updates, or install updates yourself.'],
     verify: 'Recheck, and look at the last result on the About page the next day.', rollback: 'Turn it off again on the same page.',
-    evaluate: (f) => (f.env.autoUpdate === null ? unknown('The setting could not be read') : f.env.autoUpdate ? ok('On') : attention('Off')),
+    evaluate: (f) => (f.env.autoUpdate === null ? unknown('The setting could not be read') : f.env.autoUpdate ? ok('On') : manual('Off: someone has to install UrBackup updates')),
   },
 ];
 
@@ -315,7 +319,8 @@ const backups: Rule[] = [
     verify: 'Run replication once, then run a recovery drill from that copy.', rollback: 'Turn replication off. The copy stays on the standby.',
     evaluate: (f, now) => when(f.replication, (r) => {
       const on = r.targets.filter((t) => t.enabled);
-      if (!r.enabled || !on.length) return attention('Replication is off. St0r knows of no second copy');
+      if (r.enabled && !on.length) return attention('Replication is on, but no target is turned on: nothing is copied');
+      if (!r.enabled) return manual('Replication is off. St0r cannot see copies made by other tools');
       const late = on.filter((t) => !t.lastSuccess || now - t.lastSuccess.getTime() > LIMITS.replicationHours * 3_600_000);
       return late.length ? attention(`${late.length} of ${plural(on.length, 'target')} without a successful run in ${LIMITS.replicationHours} hours`, names(late))
         : ok(`${plural(on.length, 'target')}, all replicated within ${LIMITS.replicationHours} hours`);
@@ -329,7 +334,7 @@ const backups: Rule[] = [
     evaluate: (f) => when(f.replication, (r) => {
       const asRoot = r.targets.filter((t) => t.enabled && t.rootLogin);
       if (asRoot.length) return attention(`${plural(asRoot.length, 'target')} replicated with a root login, which can delete the copy and its snapshots`, names(asRoot));
-      return unknown('St0r cannot see snapshot or immutability settings of the storage. Do not assume that backups cannot be deleted');
+      return manual('St0r cannot see snapshot or immutability settings of the storage. Do not assume that backups cannot be deleted');
     }),
   },
   {
@@ -341,7 +346,7 @@ const backups: Rule[] = [
       if (b.newest === null) return attention('There is no database backup');
       const age = days(b.newest, now);
       if (b.readableByOthers) return attention(`${plural(b.readableByOthers, 'file')} readable by every account on this server; the newest is ${plural(age, 'day')} old`);
-      return age > LIMITS.dumpDays ? attention(`The newest is ${plural(age, 'day')} old`) : ok(`${plural(b.count, 'backup')}; the newest is ${plural(age, 'day')} old`);
+      return age > LIMITS.dumpDays ? attention(`The newest is ${plural(age, 'day')} old`, [], 'low') : ok(`${plural(b.count, 'backup')}; the newest is ${plural(age, 'day')} old`);
     }),
   },
 ];
@@ -358,13 +363,16 @@ const recovery: Rule[] = [{
   reason: 'A finished backup or an accepted restore request does not prove that data comes back. A drill restores one chosen file, or boots one image, and checks it.',
   steps: ['Recovery Drills: register a canary file, or a test hypervisor for images.', 'Schedule a drill for each important endpoint.'],
   verify: 'Run the drill now and open its report. It must say passed and name the backup it used.', rollback: 'Delete the drill. It writes only to temporary storage and cleans up after itself.',
-  evaluate: (f, now) => when(f.endpoints, (all) => when(f.recoveries, () => {
+  evaluate: (f, now) => when(f.endpoints, (all) => when(f.recoveries, (tested) => {
     const used = all.filter(active);
     if (!used.length) return notApplicable('No endpoint has backups turned on');
     const without = used.filter((e) => !recovered(f, e, now));
+    // Drills are optional. Once an endpoint has one, a failed or outdated drill is a finding.
+    const lapsed = without.filter((e) => tested.has(e.name.toLowerCase()));
     const last = Math.max(0, ...used.map((e) => recoveredAt(f, e) ?? 0));
     const seen = `${used.length - without.length} of ${plural(used.length, 'endpoint')} have a passed drill from the last ${LIMITS.drillDays} days; ${last ? `the newest is ${plural(days(last, now), 'day')} old` : 'none has ever passed one'}`;
-    return without.length ? attention(seen, names(without)) : ok(seen);
+    if (lapsed.length) return attention(`${seen}. ${plural(lapsed.length, 'endpoint')} with a failed or outdated drill`, names(lapsed));
+    return without.length ? manual(seen, names(without)) : ok(seen);
   })),
 }];
 
@@ -385,7 +393,7 @@ const auditing: Rule[] = [
     reason: 'An attacker who controls this server or its database can change or delete the audit log. St0r neither signs it nor limits how long it is kept.',
     steps: ['Forward the urbackup-gui journal to a log server that this server cannot change.', 'Or export the audit log as CSV regularly and store it elsewhere.'],
     verify: 'Sign in to St0r and find the event on the log server.', rollback: 'Remove the forwarding rule.',
-    evaluate: () => unknown('St0r cannot see whether the journal is forwarded'),
+    evaluate: () => manual('St0r cannot see whether the journal is forwarded'),
   },
   {
     id: 'alerts', area: 'audit', title: 'Alerts reach someone', severity: 'medium', scope: 'Enabled alert rules and the delivery settings they need',

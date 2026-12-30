@@ -481,7 +481,7 @@
       "setup": "None. The report stays on the server until an administrator exports it.",
       "method": "Source review; integration tests with synthetic data in CI",
       "status": "verified",
-      "limitations": "It is a self-check, not an audit, and shows unknown for what St0r cannot see. Tested with made-up installations only.",
+      "limitations": "It is a self-check, not an audit, and never shows OK for what St0r cannot see. Tested with made-up installations only.",
       "released": true,
       "reviewedAt": "2026-12-30T17:45:00Z",
       "sources": [
@@ -1599,7 +1599,7 @@
     },
     {
       "file": "backend/src/services/security/report.ts",
-      "sha256": "95d8a1ec86c687f6fd8d65717665bfe111b2fe621c2bed5d62d3da76a1e08aa5"
+      "sha256": "649143987a85a4b36a73633e2ed900539aaef7e5fc6993b666dcfcc2f1e620c8"
     },
     {
       "file": "backend/src/utils/audit.ts",
