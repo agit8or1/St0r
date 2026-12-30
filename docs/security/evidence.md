@@ -2,20 +2,20 @@
 
 # Release and test evidence
 
-St0r **3.2.171**, released 2026-12-30, commit [`f62f15e`](https://github.com/agit8or1/St0r/commit/f62f15e34e72346ee19b2d49802ee61d0e73ca79). Recorded 2026-12-30. This page is a dated record, not a live status; [GitHub Actions](https://github.com/agit8or1/St0r/actions) has the current runs.
+St0r **3.2.172**, released 2026-12-30, commit [`3f8998e`](https://github.com/agit8or1/St0r/commit/3f8998e568e7aad910a4336b2532a58bfdbb417f). Recorded 2026-12-30. This page is a dated record, not a live status; [GitHub Actions](https://github.com/agit8or1/St0r/actions) has the current runs.
 
-**At a glance:** [statements](claims.md): 8 verified, 5 partly verified, 2 unknown, 1 not applicable. Checks: 7 verified. No outside assessment is on record. The state of your own installation is in St0r under **Security Center** (not in a published release yet).
+**At a glance:** [statements](claims.md): 9 verified, 5 partly verified, 1 unknown, 1 not applicable. Checks: 7 verified. No outside assessment is on record. The state of your own installation is in St0r under **Security Center**.
 
 ## Automated checks
 
 | Check | Covers | Result | Finished (UTC) | Commit | Enforced |
 |---|---|---|---|---|---|
-| Build, lint and tests | Backend, web interface, agent and scripts | [pass](https://github.com/agit8or1/St0r/actions/runs/52689942009) | 2026-12-30 06:28 | `f62f15e` | Required to merge |
-| CodeQL, secret scan and script checks | JavaScript/TypeScript, workflows, shell scripts and the pushed commits | [pass](https://github.com/agit8or1/St0r/actions/runs/52689941916) | 2026-12-30 06:20 | `f62f15e` | Required to merge, except the Python job |
-| Known vulnerabilities, licences and lockfiles | npm packages of the backend, web interface, agent and vendored Connect kit | [pass](https://github.com/agit8or1/St0r/actions/runs/52768167082) | 2026-12-30 14:25 | `f62f15e` | npm audit jobs required to merge; daily |
-| Source bill of materials and attestation | The tracked source of one commit | [pass](https://github.com/agit8or1/St0r/actions/runs/52689941946) | 2026-12-30 06:22 | `f62f15e` | Runs, not required to merge |
-| OpenSSF Scorecard | Repository practices | [pass](https://github.com/agit8or1/St0r/actions/runs/52689941940) | 2026-12-30 06:01 | `f62f15e` | Runs, not required to merge |
-| Development status | Roadmap, generated files and commit records | [pass](https://github.com/agit8or1/St0r/actions/runs/52689941879) | 2026-12-30 06:04 | `f62f15e` | Required to merge |
+| Build, lint and tests | Backend, web interface, agent and scripts | [pass](https://github.com/agit8or1/St0r/actions/runs/52803574674) | 2026-12-30 17:43 | `3f8998e` | Required to merge |
+| CodeQL, secret scan and script checks | JavaScript/TypeScript, workflows, shell scripts and the pushed commits | [pass](https://github.com/agit8or1/St0r/actions/runs/52803573706) | 2026-12-30 17:45 | `3f8998e` | Required to merge, except the Python job |
+| Known vulnerabilities, licences and lockfiles | npm packages of the backend, web interface, agent and vendored Connect kit | [pass](https://github.com/agit8or1/St0r/actions/runs/52803573688) | 2026-12-30 17:44 | `3f8998e` | npm audit jobs required to merge; daily |
+| Source bill of materials and attestation | The tracked source of one commit | [pass](https://github.com/agit8or1/St0r/actions/runs/52803573613) | 2026-12-30 17:39 | `3f8998e` | Runs, not required to merge |
+| OpenSSF Scorecard | Repository practices | [pass](https://github.com/agit8or1/St0r/actions/runs/52803573549) | 2026-12-30 17:35 | `3f8998e` | Runs, not required to merge |
+| Development status | Roadmap, generated files and commit records | [pass](https://github.com/agit8or1/St0r/actions/runs/52803573547) | 2026-12-30 17:35 | `3f8998e` | Required to merge |
 | Windows desktop app build and start test | St0r Desktop and its installer | [pass](https://github.com/agit8or1/St0r/actions/runs/52689941932) | 2026-12-30 06:25 | `f62f15e` | Runs, not required to merge |
 
 What each result does not say:
@@ -36,14 +36,18 @@ Repository settings are separate from these jobs: GitHub secret scanning with pu
 
 | File | Result | SHA-256 | How to check | Limits | Evidence |
 |---|---|---|---|---|---|
-| [St0r release (backend, web interface, agent and installers' source)](https://github.com/agit8or1/St0r/releases/download/v3.2.171/st0r-v3.2.171.tar.gz) | Verified | `28d5509ed0295144bd4003ee29756aa145dd56c95b603d2890bae542b5f6a0ce` | ssh-keygen -Y verify with setup/release-signers: see docs/security/release-verification.md | Signed by the maintainer. No bill of materials, checksum file or build provenance is attached to this release. | [release](https://github.com/agit8or1/St0r/releases/tag/v3.2.171) |
-| [SSH signature of the release](https://github.com/agit8or1/St0r/releases/download/v3.2.171/st0r-v3.2.171.tar.gz.sig) | Partly verified | None | Checked together with the release file | Trust starts with the public key in the repository and in install.sh. | [release](https://github.com/agit8or1/St0r/releases/tag/v3.2.171) |
-| St0r Desktop, Windows program inside the release | Partly verified | `5f7a90ea2d970007ff4a67ac2d00981d991b35d7e113ceba26e9481f11082c48` | Compare backend/assets/St0r-Desktop.exe with this digest | Covered by the signature of the release. Not signed for Windows, so Windows may warn. No separate bill of materials: it uses only Windows libraries. | [St0r-Desktop.exe](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/assets/St0r-Desktop.exe) |
-| UrBackup client installers made by each St0r server | Partly verified | None | None | Made on the operator's server and contain that endpoint's key, so there is no public digest. The St0r wrapper is not signed for Windows. | [installerWrapper.ts](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/backend/src/services/installerWrapper.ts) |
-| Agent package made by each St0r server | Partly verified | None | None | Packed from the installed release when a server is added. It has no signature of its own; it is sent over HTTPS or SSH. | [install.sh](https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/agent/install.sh) |
+| [St0r release (backend, web interface, agent and installers' source)](https://github.com/agit8or1/St0r/releases/download/v3.2.172/st0r-v3.2.172.tar.gz) | Verified | `e826a639d18771f408787fd51bbe8330acc14f9717913af03bc1e3337797556a` | ssh-keygen -Y verify with setup/release-signers: see docs/security/release-verification.md | Signed by the maintainer. No build provenance is attached. | [release](https://github.com/agit8or1/St0r/releases/tag/v3.2.172) |
+| [SSH signature of the release](https://github.com/agit8or1/St0r/releases/download/v3.2.172/st0r-v3.2.172.tar.gz.sig) | Partly verified | None | Checked together with the release file | Trust starts with the public key in the repository and in install.sh. | [release](https://github.com/agit8or1/St0r/releases/tag/v3.2.172) |
+| [SHA-256 checksums of the release files, with a signature](https://github.com/agit8or1/St0r/releases/download/v3.2.172/SHA256SUMS) | Partly verified | None | ssh-keygen -Y verify with SHA256SUMS.sig, then sha256sum -c: see docs/security/release-verification.md | Signed with the same key as the release, so it adds no second party. | [release](https://github.com/agit8or1/St0r/releases/tag/v3.2.172) |
+| [Bill of materials of the backend (CycloneDX)](https://github.com/agit8or1/St0r/releases/download/v3.2.172/st0r-v3.2.172-backend.cdx.json) | Verified | `6f710524778100980c74dc04fdb7d8eb6c371f75efba59a46aeed788ce5ae140` | Listed in the signed SHA256SUMS | npm packages from the lockfile, development packages included. Not UrBackup, MariaDB, nginx, Node.js or operating system packages. | [release](https://github.com/agit8or1/St0r/releases/tag/v3.2.172) |
+| [Bill of materials of the web interface (CycloneDX)](https://github.com/agit8or1/St0r/releases/download/v3.2.172/st0r-v3.2.172-frontend.cdx.json) | Verified | `0530554edce9f6f4ee2e2d15cf3344c966d2571385d0407b9773ef53b25c04c3` | Listed in the signed SHA256SUMS | npm packages from the lockfile, development packages included. Not UrBackup, MariaDB, nginx, Node.js or operating system packages. | [release](https://github.com/agit8or1/St0r/releases/tag/v3.2.172) |
+| [Bill of materials of the agent (CycloneDX)](https://github.com/agit8or1/St0r/releases/download/v3.2.172/st0r-v3.2.172-agent.cdx.json) | Verified | `7d26be64212da3958f0eded8d9c749d13e1ec594052a207df93b31bfb13bb8ba` | Listed in the signed SHA256SUMS | npm packages from the lockfile, development packages included. Not UrBackup, MariaDB, nginx, Node.js or operating system packages. | [release](https://github.com/agit8or1/St0r/releases/tag/v3.2.172) |
+| St0r Desktop, Windows program inside the release | Partly verified | `5f7a90ea2d970007ff4a67ac2d00981d991b35d7e113ceba26e9481f11082c48` | Compare backend/assets/St0r-Desktop.exe with this digest | Covered by the signature of the release. Not signed for Windows, so Windows may warn. No separate bill of materials: it uses only Windows libraries. | [St0r-Desktop.exe](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/assets/St0r-Desktop.exe) |
+| UrBackup client installers made by each St0r server | Partly verified | None | None | Made on the operator's server and contain that endpoint's key, so there is no public digest. The St0r wrapper is not signed for Windows. | [installerWrapper.ts](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/services/installerWrapper.ts) |
+| Agent package made by each St0r server | Partly verified | None | None | Packed from the installed release when a server is added. It has no signature of its own; it is sent over HTTPS or SSH. | [install.sh](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/agent/install.sh) |
 | Recovery media | Not applicable | None | None | St0r distributes none. It links to UrBackup's own recovery image. | None |
 
-Steps: [verify a release](release-verification.md). From the next release on, the signing script also attaches bills of materials and a signed checksum file. Build provenance is not available.
+Steps: [verify a release](release-verification.md). Build provenance is not available.
 
 ## Advisories
 

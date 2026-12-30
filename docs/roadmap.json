@@ -1604,7 +1604,7 @@
               "ref": "backend/tests/release-scripts.test.mjs"
             }
           ],
-          "notes": "scripts/sign-release.sh makes a CycloneDX file for the backend, frontend and agent from the signed tarball's lockfiles and signs SHA256SUMS over every attached file. Tested with throwaway keys; not yet used for a published release. Build provenance and Windows code signing are not available."
+          "notes": "scripts/sign-release.sh makes a CycloneDX file for the backend, frontend and agent from the signed tarball's lockfiles and signs SHA256SUMS over every attached file. Tested with throwaway keys and first used for 3.2.172, whose published files were downloaded and verified. Build provenance and Windows code signing are not available."
         },
         {
           "id": "SEC-23",
