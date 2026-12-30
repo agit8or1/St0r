@@ -1,11 +1,10 @@
 {
-  "version": "3.2.170",
-  "releaseDate": "2026-12-29",
+  "version": "3.2.171",
+  "releaseDate": "2026-12-30",
   "changelog": [
-    "St0r Desktop 0.6 (optional Windows app): the installer adds a desktop shortcut and opens the app when done. A new checkbox, off by default, starts it with Windows and keeps it in the tray.",
-    "Without administrator rights, St0r Desktop could not show logs or change paths, components and settings. Those buttons now open UrBackup's own windows, and Windows asks for permission first.",
-    "St0r Desktop says why a backup cannot be started: \"No server connected\" or \"Turned off by the server\".",
-    "To get St0r Desktop 0.6, download \"Windows + St0r Desktop\" from the endpoint's page again and run it.",
-    "No database migrations and no new settings."
+    "Security: the list of UrBackup client versions in St0r's API showed every endpoint's name to any signed-in user. It now holds only the endpoints of the user's customers.",
+    "Security: backups of St0r's own database can be read only by St0r's service account, including the ones already on this server. Copies you moved elsewhere are not changed.",
+    "St0r Desktop, the optional Windows app, is credited to its contributor, Dezperados, on this page.",
+    "No database migrations, no new settings and no dependency updates."
   ]
 }
