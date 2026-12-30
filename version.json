@@ -4,6 +4,7 @@
   "changelog": [
     "Security: the list of UrBackup client versions in St0r's API showed every endpoint's name to any signed-in user. It now holds only the endpoints of the user's customers.",
     "Security: backups of St0r's own database can be read only by St0r's service account, including the ones already on this server. Copies you moved elsewhere are not changed.",
+    "New installs check the Node.js setup script against a pinned checksum before running it.",
     "St0r Desktop, the optional Windows app, is credited to its contributor, Dezperados, on this page.",
     "No database migrations and no new settings. Dependency update: tar 8.2.3, which is only used while installing."
   ]

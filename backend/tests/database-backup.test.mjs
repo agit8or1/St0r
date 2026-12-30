@@ -7,7 +7,7 @@
 //  - uploaded files never stay in the temp directory
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, readFile, readdir, rm, chmod, access, stat } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, readdir, rm, chmod, access, stat, open } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -50,12 +50,22 @@ test.after(() => rm(root, { recursive: true, force: true }));
 
 const expectedDump = () => line.repeat(8 * 1024 * 1024 / line.length | 0);
 
+/** Permissions and content of a dump, both from the same open file. */
+async function readDump(path) {
+  const file = await open(path);
+  try {
+    return { mode: (await file.stat()).mode & 0o777, sql: gunzipSync(await file.readFile()).toString() };
+  } finally {
+    await file.close();
+  }
+}
+
 test('backup: the compressed dump holds every byte mysqldump wrote', async () => {
   delete process.env.FAKE_DUMP_FAIL;
   const r = await svc.createBackup();
   assert.equal(r.success, true, r.error);
-  assert.equal((await stat(r.backupPath)).mode & 0o777, 0o600, 'only the service account can read a dump');
-  const sql = gunzipSync(await readFile(r.backupPath)).toString();
+  const { mode, sql } = await readDump(r.backupPath);
+  assert.equal(mode, 0o600, 'only the service account can read a dump');
   assert.equal(sql.length, expectedDump().length);
   assert.equal(sql, expectedDump());
   assert.deepEqual((await readdir(backups)).filter((f) => f.endsWith('.sql')), [], 'no uncompressed copy left');
@@ -114,8 +124,9 @@ test('upload restore: temp files are removed on success and on every failure', a
   assert.equal((await readFile(received)).toString(), expectedDump());
   assert.equal(await gone(u2), true);
   assert.equal(await gone(`${u2}.gz`), true);
-  assert.equal((await stat(join(backups, r2.savedAs))).mode & 0o777, 0o600, 'the kept copy is private');
-  assert.equal(gunzipSync(await readFile(join(backups, r2.savedAs))).toString(), expectedDump());
+  const kept = await readDump(join(backups, r2.savedAs));
+  assert.equal(kept.mode, 0o600, 'the kept copy is private');
+  assert.equal(kept.sql, expectedDump());
 
   // Corrupt .gz upload: restore fails, upload removed.
   const u3 = join(uploads, 'u3');

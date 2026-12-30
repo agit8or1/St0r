@@ -6,7 +6,6 @@ import { test, mock, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import express from 'express';
-import cookieParser from 'cookie-parser';
 
 const listen = (server) => new Promise((r) => server.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${server.address().port}`)));
 const urbackup = createServer((req, res) => {
@@ -29,7 +28,6 @@ mock.module('../dist/config/database.js', { namedExports: { pool: {}, query: asy
 
 const { generateToken, credentialVersion } = await import('../dist/utils/auth.js');
 const app = express();
-app.use(cookieParser());
 app.use('/api/system-update', (await import('../dist/routes/system.js')).default);
 const server = createServer(app);
 const base = await listen(server);
@@ -37,7 +35,7 @@ after(() => { server.close(); urbackup.close(); });
 
 const names = async (id) => {
   const token = generateToken({ userId: id, username: accounts[id].username, isAdmin: !!accounts[id].is_admin, credentialVersion: credentialVersion(`h${id}`) });
-  const r = await fetch(`${base}/api/system-update/client-versions`, { headers: { cookie: `auth_token=${token}` } });
+  const r = await fetch(`${base}/api/system-update/client-versions`, { headers: { authorization: `Bearer ${token}` } });
   assert.equal(r.status, 200);
   return (await r.json()).clients.map((c) => c.name);
 };
