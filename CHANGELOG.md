@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it is still a finding when it listens on the network. A local address in the IPv6 table is now recognised as local.
 - A failed or outdated recovery drill is a finding, also when that endpoint never passed one. Replication that is on
   without an active target is a finding.
+- Automatic UrBackup updates are a finding when the last one failed or none ran for three days. Until now "on" was enough.
+
+### Fixed
+- St0r said "UrBackup server is up to date" on servers without a package source for UrBackup, whatever had been released.
+  This affects Debian, where the installer uses UrBackup's own package file. St0r now compares with UrBackup's latest
+  release there, and says when a newer version has to be installed by hand (URB-5).
 
 ## [3.2.172] - 2026-12-30
 

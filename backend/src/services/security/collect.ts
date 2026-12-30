@@ -18,7 +18,7 @@ import { auditStoreFailures } from '../../utils/audit.js';
 import { latestTransportReport, refreshTransportReport } from '../certificateMonitor.js';
 import { databaseBackupService } from '../databaseBackup.js';
 import { getAlertRules } from '../alertRules.js';
-import { getConfig as autoUpdateConfig } from '../urbackupAutoUpdate.js';
+import { getConfig as autoUpdateConfig, getState as autoUpdateState } from '../urbackupAutoUpdate.js';
 import { decrypt } from '../secrets.js';
 import { UrBackupService } from '../urbackup.js';
 import type {
@@ -264,7 +264,7 @@ export async function collectFacts(): Promise<Facts> {
     observe('The database backup folder', dbBackups),
     observe('The audit log', auditHealth),
     observe('The alert settings', () => alerts(urbackup)),
-    observe('The update settings', autoUpdateConfig),
+    observe('The update settings', async () => ({ config: await autoUpdateConfig(), state: await autoUpdateState() })),
   ]);
   return {
     accounts: acc, host: hst, transport: tls, secrets: sec, credentials: cred, software: soft, urbackup: login, endpoints: ends,
@@ -272,7 +272,8 @@ export async function collectFacts(): Promise<Facts> {
     env: {
       appKeyValid: /^[0-9a-f]{64}/i.test(process.env.APP_SECRET_KEY ?? ''), jwtLength: (process.env.JWT_SECRET ?? '').length,
       corsLocked: !corsOriginAllowed('https://other-site.invalid', process.env), production: process.env.NODE_ENV === 'production',
-      autoUpdate: auto.ok ? auto.value.enabled : null,
+      autoUpdate: auto.ok ? auto.value.config.enabled : null,
+      lastUpdate: auto.ok && auto.value.state.lastResult ? { result: auto.value.state.lastResult, at: date(auto.value.state.lastRunAt) } : null,
     },
   };
 }

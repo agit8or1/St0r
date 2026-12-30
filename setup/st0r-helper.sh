@@ -96,6 +96,14 @@ start_unit() {
 
 urbackup_version() { dpkg-query -W -f='${Version}' urbackup-server 2>/dev/null || true; }
 
+# Whether apt knows anywhere to get urbackup-server from, besides the installed copy (/var/lib/dpkg/status).
+# Without a source "apt-get install --only-upgrade" succeeds and changes nothing, whatever has been released.
+urbackup_has_source() {
+  local policy
+  policy=$(LC_ALL=C apt-cache policy urbackup-server 2>/dev/null) || return 1
+  grep -qE '^ +-?[0-9]+ [a-z][a-z0-9+.-]*:' <<<"$policy"
+}
+
 # Upgrade the urbackup-server package. Prints one SUCCESS: or FAILED: line last,
 # which the panel waits for.
 urbackup_server_update_run() {
@@ -109,7 +117,10 @@ urbackup_server_update_run() {
   after=$(urbackup_version)
   # Restart only when the package changed: a restart drops client sessions
   # and interrupts running backups for nothing.
-  if [ "$before" = "$after" ]; then
+  if [ "$before" = "$after" ] && ! urbackup_has_source; then
+    # St0r recognises this line (urbackupAutoUpdate.ts) and compares with UrBackup's latest release.
+    echo "FAILED: no package source for urbackup-server on this server, so apt cannot update it (installed: ${after:-none})"; return 1
+  elif [ "$before" = "$after" ]; then
     echo "SUCCESS: UrBackup server is up to date ($after)"
   elif systemctl restart urbackupsrv; then
     echo "SUCCESS: UrBackup server updated from $before to $after and restarted"

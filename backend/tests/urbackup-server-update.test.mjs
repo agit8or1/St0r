@@ -15,7 +15,8 @@ mock.module('../dist/utils/logger.js', { namedExports: { logger: { info() {}, wa
 mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } });
 mock.module('../dist/utils/privileged.js', { namedExports: { runHelper: async () => ({ stdout: '', stderr: '' }) } });
 mock.module('../dist/services/urbackup.js', { namedExports: { UrBackupService: class {} } });
-const { waitForResult } = await import('../dist/services/urbackupAutoUpdate.js');
+const { waitForResult, withoutPackageSource } = await import('../dist/services/urbackupAutoUpdate.js');
+const { isNewer, latestUrBackupRelease } = await import('../dist/services/urbackupRelease.js');
 
 const helper = join(import.meta.dirname, '..', '..', 'setup', 'st0r-helper.sh');
 
@@ -40,7 +41,16 @@ test('the unit runs a helper action, never a script systemd-run would rewrite', 
   }
 });
 
-const stubs = (before, after, { aptFails = false, restartFails = false } = {}) => `
+// What apt-cache policy prints with and without a repository that has the package.
+const POLICY = (source) => `urbackup-server:
+  Installed: 1
+  Candidate: 1
+  Version table:
+ *** 1 500
+${source ? `        500 ${source}\n` : ''}        100 /var/lib/dpkg/status`;
+
+const stubs = (before, after, { aptFails = false, restartFails = false, source = 'https://repo.invalid/ubuntu noble/main amd64 Packages' } = {}) => `
+  apt-cache() { echo '${POLICY(source)}'; }
   n=0
   dpkg-query() { n=$((n+1)); if [ -f "$T/upgraded" ]; then echo -n "${after}"; else echo -n "${before}"; fi; }
   apt-get() { echo "apt-get $*"; ${aptFails ? 'return 100' : `[ "$1" = install ] && [ "${before}" != "${after}" ] && touch "$T/upgraded"; return 0`}; }
@@ -53,6 +63,42 @@ test('already up to date: SUCCESS, and UrBackup is not restarted', () => {
   assert.match(r.stdout, /^SUCCESS: UrBackup server is up to date \(2\.5\.38\.0-1\)$/m);
   assert.doesNotMatch(r.stdout, /systemctl restart/);
   assert.match(r.stdout, /rc=0/);
+});
+
+test('without a package source "nothing to upgrade" is not reported as up to date', () => {
+  const r = helperShell(stubs('2.5.34', '2.5.34', { source: '' }));
+  assert.match(r.stdout, /^FAILED: no package source for urbackup-server.*\(installed: 2\.5\.34\)$/m);
+  assert.doesNotMatch(r.stdout, /SUCCESS|systemctl restart/);
+  assert.match(r.stdout, /rc=1/);
+  for (const source of ['http://repo.invalid/debian bookworm/main amd64 Packages', 'file:/srv/repo ./ Packages', 'mirror+https://repo.invalid ./ Packages']) {
+    assert.match(helperShell(stubs('1', '1', { source })).stdout, /^SUCCESS: UrBackup server is up to date/m, source);
+  }
+});
+
+test('St0r then compares with the latest release, and never guesses', async () => {
+  const { stdout } = helperShell(stubs('2.5.34', '2.5.34', { source: '' }));
+  const line = stdout.split('\n').find((l) => l.startsWith('FAILED')); // the helper's own words, so the two cannot drift apart
+  const say = (have, newest) => withoutPackageSource(line, async () => have, async () => newest);
+  assert.match(await say('2.5.34', '2.5.39'), /^FAILED: UrBackup 2\.5\.39 is available, 2\.5\.34 is installed.*by hand$/);
+  assert.match(await say('2.5.39', '2.5.39'), /^SUCCESS: UrBackup server is up to date \(2\.5\.39, compared/);
+  assert.match(await say('2.5.34', null), /^FAILED: no package source.*could not be compared either$/);
+  assert.match(await say(null, '2.5.39'), /^FAILED/);
+  const never = async () => { throw new Error('asked GitHub although apt has a source'); };
+  for (const other of ['SUCCESS: UrBackup server is up to date (1)', 'FAILED: UrBackup server update failed']) assert.equal(await withoutPackageSource(other, never, never), other);
+});
+
+test('package versions compare by their upstream part', () => {
+  for (const [latest, installed] of [['2.5.40', '2.5.39.0-1ubuntu1~noble'], ['2.5.39', '2.5.9'], ['2.6', '2.5.39-1'], ['3.0.0', '2.9.9']]) assert.ok(isNewer(latest, installed), `${latest} > ${installed}`);
+  for (const [latest, installed] of [['2.5.39', '2.5.39.0-1ubuntu1~noble'], ['2.5.39', '2.5.39'], ['2.5.39', '2.5.40.0-1']]) assert.ok(!isNewer(latest, installed), `${latest} <= ${installed}`);
+});
+
+test('the latest release is a version or null, whatever GitHub answers', async (t) => {
+  const answer = (body, ok = true) => t.mock.method(globalThis, 'fetch', async () => ({ ok, json: async () => body }));
+  answer({ tag_name: '2.5.39' }); assert.equal(await latestUrBackupRelease(), '2.5.39');
+  answer({ tag_name: 'v2.5.40' }); assert.equal(await latestUrBackupRelease(), '2.5.40');
+  for (const bad of [{ tag_name: 'nightly' }, { tag_name: '2.5.39; reboot' }, {}, null]) { answer(bad); assert.equal(await latestUrBackupRelease(), null, JSON.stringify(bad)); }
+  answer({ tag_name: '2.5.39' }, false); assert.equal(await latestUrBackupRelease(), null);
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('offline'); }); assert.equal(await latestUrBackupRelease(), null);
 });
 
 test('a newer package: SUCCESS with both versions, and UrBackup is restarted', () => {

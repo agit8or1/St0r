@@ -6,19 +6,9 @@ import type { AuthRequest } from '../middleware/auth.js';
 import { filterByClientName, scopeOf } from '../middleware/scope.js';
 import { logger } from '../utils/logger.js';
 import { runHelper, HelperMissingError } from '../utils/privileged.js';
+import { isNewer, latestUrBackupRelease } from '../services/urbackupRelease.js';
 import { existsSync, truncateSync } from 'fs';
 import { readFile } from 'fs/promises';
-
-function compareVersionStrings(latest: string, installed: string): boolean {
-  const a = latest.replace(/[^0-9.]/g, '').split('.').map(Number);
-  const b = installed.replace(/[^0-9.]/g, '').split('.').map(Number);
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const la = a[i] || 0, lb = b[i] || 0;
-    if (la > lb) return true;
-    if (la < lb) return false;
-  }
-  return false;
-}
 
 // --- /proc-based metrics helpers ---
 
@@ -274,22 +264,8 @@ export async function getUrBackupServerVersion(req: Request, res: Response) {
       if (m) installed = m[1];
     } catch (_e) { /* dpkg unavailable or package not found */ }
 
-    // Latest from GitHub
-    let latest = 'unknown';
-    let updateAvailable = false;
-    try {
-      const resp = await fetch('https://api.github.com/repos/uroni/urbackup_backend/releases/latest', {
-        headers: { 'User-Agent': 'st0r', 'Accept': 'application/vnd.github.v3+json' }
-      });
-      if (resp.ok) {
-        const data: any = await resp.json();
-        latest = (data.tag_name || '').replace(/^v/, '') || 'unknown';
-        if (installed !== 'unknown' && latest !== 'unknown') {
-          updateAvailable = compareVersionStrings(latest, installed);
-        }
-      }
-    } catch (_e) { /* no network */ }
-
+    const latest = await latestUrBackupRelease() ?? 'unknown';
+    const updateAvailable = installed !== 'unknown' && latest !== 'unknown' && isNewer(latest, installed);
     res.json({ installed, latest, updateAvailable });
   } catch (error: any) {
     logger.error('Failed to get UrBackup server version:', error);
