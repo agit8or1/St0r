@@ -35,10 +35,12 @@ The work happens on a `release/X.Y.Z` branch.
 ## Publishing
 
 - [ ] Tag `vX.Y.Z` (annotated) on the merge commit, and push the tag.
-- [ ] Create the GitHub release from the tag, with the notes from `CHANGELOG.md`.
+- [ ] Create the GitHub release from the tag **as a draft**, with the notes from `CHANGELOG.md`. Immutable releases are
+      on: once published, its files and tag cannot be changed, and a mistake in them needs a new version.
 - [ ] **Sign it:** `scripts/sign-release.sh vX.Y.Z`. This uploads `st0r-vX.Y.Z.tar.gz` and its signature,
       the bills of materials, and `SHA256SUMS` with its signature.
       Installs and updates refuse unsigned releases.
+- [ ] Download the draft's files, verify both signatures and the checksums, then publish it as the latest release.
 - [ ] Publish the security advisories that belong to the release.
 - [ ] Update the security evidence: in `security/trust-inputs.json` set `release`, the run ids, digests and review date,
       read each statement against the release, run `node scripts/trust.mjs`, and merge it.
