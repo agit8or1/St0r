@@ -57,7 +57,7 @@ function healthy() {
     dbBackups: yes({ newest: ago(1).getTime(), count: 3, readableByOthers: 0 }),
     audit: yes({ newest: ago(0), oldest: ago(90), lastDay: 12, failedSinceStart: 0 }),
     alerts: yes({ rules: 3, mailReady: true, pushoverReady: false, wantsMail: true, wantsPushover: false }),
-    env: { appKeyValid: true, jwtLength: 128, corsLocked: true, production: true, autoUpdate: true },
+    env: { appKeyValid: true, jwtLength: 128, corsLocked: true, production: true, autoUpdate: true, lastUpdate: { result: 'SUCCESS: UrBackup server is up to date (1)', at: ago(0.5) } },
   };
 }
 const { runChecks, customerHealth, RULES } = await import('../dist/services/security/checks.js');
@@ -113,6 +113,8 @@ test('each check reports the problem it is for', () => {
     ['plaintext-secrets', (f) => { Object.assign(f.secrets.value, { plaintextChannels: 2, insecureWebhooks: 1 }); }, /1 without HTTPS/, [], 'medium'],
     ['config-file', (f) => { f.host.value.envMode = 0o644; }, /other accounts can read/],
     ['config-file', (f) => { f.host.value.firstPasswordFile = true; }, /first-run password/],
+    ['urbackup-updates', (f) => { f.env.lastUpdate.result = 'FAILED: apt said repo.invalid'; }, /last run did not/, ['FAILED: apt said repo.invalid']],
+    ['urbackup-updates', (f) => { f.env.lastUpdate.at = ago(4); }, /4 days ago/],
     ['urbackup-reachable', (f) => { f.urbackup = no('UrBackup'); }, /could not be read/],
     ['backup-age', (f) => { f.endpoints.value[0].lastFile = ago(8).getTime(); }, /1 of 2/, ['pc-1']],
     ['backup-age', (f) => { f.endpoints.value[0].lastFile = null; }, /1 of 2/, ['pc-1']],
@@ -144,6 +146,7 @@ test('each check reports the problem it is for', () => {
 test('a disabled endpoint, or one with backups turned off, is not overdue; an unused feature is not applicable', () => {
   assert.equal(after1('backup-age', (f) => { Object.assign(f.endpoints.value[0], { disabled: true, lastFile: null }); }).state, 'ok');
   assert.equal(after1('unassigned-endpoints', (f) => { for (const e of f.endpoints.value) e.customer = null; }).state, 'not_applicable');
+  assert.equal(after1('urbackup-updates', (f) => { f.env.lastUpdate = null; }).state, 'ok', 'a new installation has not updated yet');
   assert.equal(after1('stale-keys', (f) => { f.credentials.value = []; }).state, 'not_applicable');
   assert.equal(after1('user-mfa', (f) => { f.accounts.value.pop(); }).state, 'not_applicable');
 });
@@ -166,6 +169,7 @@ test('a choice that can be right, or what St0r can never see, is for a person to
     ['unassigned-endpoints', (f) => { f.endpoints.value[0].customer = null; }, /1 of 2/, ['pc-1']],
     ['plaintext-secrets', (f) => { f.secrets.value.plaintextChannels = 1; }, /1 channel with a readable password/],
     ['urbackup-updates', (f) => { f.env.autoUpdate = false; }, /Off/],
+    ['urbackup-updates', (f) => { f.env.lastUpdate.result = 'SKIPPED: backups were running for the whole update window'; }, /skipped/],
     ['offsite-copy', (f) => { f.replication.value = { enabled: false, targets: [] }; }, /cannot see copies made by other tools/],
     ['storage-protection', () => {}, /Do not assume/],
     ['verified-recovery', (f) => { f.recoveries.value.clear(); }, /0 of 2.*none has ever passed/, ['pc-1', 'pc-2']],
@@ -242,6 +246,7 @@ test('over HTTP on a real database', { skip: mariadbMissing, timeout: 120_000 },
   await ensureAlertTables();
   const { ensureSettingsTable } = await import('../dist/services/urbackupAutoUpdate.js');
   await ensureSettingsTable();
+  sql.sql(`INSERT INTO st0r_settings (k, v) VALUES ('urbackup_auto_update_last_result', 'FAILED: x'), ('urbackup_auto_update_last_run_at', '${new Date().toISOString()}')`);
 
   const { requireAdmin } = await import('../dist/middleware/auth.js');
   mock.module('../dist/middleware/auth.js', { namedExports: { requireAdmin, authenticate: (req, res, next) => {
@@ -289,6 +294,7 @@ test('over HTTP on a real database', { skip: mariadbMissing, timeout: 120_000 },
     assert.equal(by['database-backup'].state, 'ok', by['database-backup'].observed);
     assert.equal(by['backup-age'].state, 'ok', by['backup-age'].observed);
     assert.equal(by['verified-recovery'].state, 'manual', 'a finished backup is not a verified recovery');
+    assert.match(by['urbackup-updates'].observed, /last run did not/, 'read from the stored result');
     assert.deepEqual(by['storage-protection'].affected, ['standby-name']);
     assert.equal(by.retention.state, 'unknown', 'this UrBackup does not answer the settings request');
     assert.deepEqual(body.customers.map((c) => c.name), ['Customer-Name-Ltd']);

@@ -5,7 +5,7 @@
  */
 import type { AccountFact, Check, CheckState, CustomerHealth, EndpointFact, Facts, Observed, Severity } from './types.js';
 
-export const LIMITS = { staleAccountDays: 90, staleKeyDays: 90, backupDays: 7, drillDays: 90, dumpDays: 30, replicationHours: 48, certDays: 30 };
+export const LIMITS = { staleAccountDays: 90, staleKeyDays: 90, backupDays: 7, drillDays: 90, dumpDays: 30, replicationHours: 48, certDays: 30, updateDays: 3 };
 const DAY = 86_400_000;
 
 type Finding = { state: CheckState; severity?: Severity; observed: string; affected?: string[] };
@@ -255,11 +255,22 @@ const software: Rule[] = [
     evaluate: (f) => when(f.software, (s) => manual(`St0r ${s.st0r}, Node.js ${s.node}, UrBackup ${s.urbackup ?? 'unknown'}, ${s.dependencies ?? 'unknown number of'} server packages. Whether these are current is not checked here`)),
   },
   {
-    id: 'urbackup-updates', area: 'software', title: 'Automatic UrBackup updates', severity: 'medium', scope: 'The nightly UrBackup package update St0r runs on this server',
+    id: 'urbackup-updates', area: 'software', title: 'Automatic UrBackup updates', severity: 'medium', scope: 'The nightly UrBackup package update St0r runs on this server, and its last result',
     reason: "UrBackup receives connections from endpoints, so its fixes matter as much as St0r's.",
-    steps: ['About: turn on automatic UrBackup updates, or install updates yourself.'],
+    steps: ['About: turn on automatic UrBackup updates, or install updates yourself.', 'If the last update failed, read its result here and on the About page.',
+      "Without a package source for UrBackup, download the new version from UrBackup's website and install it by hand."],
     verify: 'Recheck, and look at the last result on the About page the next day.', rollback: 'Turn it off again on the same page.',
-    evaluate: (f) => (f.env.autoUpdate === null ? unknown('The setting could not be read') : f.env.autoUpdate ? ok('On') : manual('Off: someone has to install UrBackup updates')),
+    evaluate: (f, now) => {
+      if (f.env.autoUpdate === null) return unknown('The setting could not be read');
+      if (!f.env.autoUpdate) return manual('Off: someone has to install UrBackup updates');
+      const last = f.env.lastUpdate;
+      if (!last) return ok('On; it has not run yet');
+      if (last.at && days(last.at.getTime(), now) >= LIMITS.updateDays) return attention(`On, but it last ran ${days(last.at.getTime(), now)} days ago`);
+      // The result can quote apt, so it is shown with the names, not in a report without them.
+      if (last.result.startsWith('FAILED')) return attention('On, but the last run did not leave UrBackup up to date', [last.result]);
+      if (last.result.startsWith('SKIPPED')) return manual('On, but the last run was skipped because backups were running. Choose a quieter hour if this happens often');
+      return ok('On; the last run succeeded');
+    },
   },
 ];
 

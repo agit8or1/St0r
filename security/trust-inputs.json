@@ -651,7 +651,7 @@
       "destination": "api.github.com",
       "port": "443 HTTPS",
       "purpose": "Is there a newer UrBackup server?",
-      "trigger": "An administrator opens the About page",
+      "trigger": "An administrator opens the About page. After 3.2.172 also daily, when automatic UrBackup updates are on and the server has no package source for UrBackup",
       "data": "Server address and program name",
       "enabledByDefault": true,
       "disable": "Block api.github.com for the server",
@@ -662,7 +662,7 @@
       "sources": [
         {
           "file": "backend/src/controllers/system.ts",
-          "text": "https://api.github.com/repos/uroni/urbackup_backend/releases/latest"
+          "text": "export async function getUrBackupServerVersion"
         }
       ],
       "tests": [],
@@ -1528,7 +1528,6 @@
       "urbackup-local"
     ],
     "backend/src/controllers/system.ts": [
-      "urbackup-update-check",
       "urbackup-local"
     ],
     "backend/src/services/alertRules.ts": [
@@ -1541,6 +1540,9 @@
     ],
     "backend/src/services/urbackup.ts": [
       "urbackup-local"
+    ],
+    "backend/src/services/urbackupRelease.ts": [
+      "urbackup-update-check"
     ],
     "backend/src/services/replicationEngine.ts": [
       "replication-standby"
@@ -1623,7 +1625,7 @@
     },
     {
       "file": "setup/st0r-helper.sh",
-      "sha256": "5ef8e06aa3f6ca944fce28d03a194b2591f648ae3dff375ebfea4661bd24ea43"
+      "sha256": "2bf0d7b4c3d6d0524abd642a6f0c11ac2a13c1a9b23fd1ac4bcf888c1bc5be13"
     }
   ]
 }

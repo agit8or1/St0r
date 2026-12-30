@@ -98,5 +98,7 @@ export interface Facts {
   dbBackups: Observed<DbBackupFact>;
   audit: Observed<AuditFact>;
   alerts: Observed<{ rules: number; mailReady: boolean; pushoverReady: boolean; wantsMail: boolean; wantsPushover: boolean }>;
-  env: { appKeyValid: boolean; jwtLength: number; corsLocked: boolean; production: boolean; autoUpdate: boolean | null };
+  env: { appKeyValid: boolean; jwtLength: number; corsLocked: boolean; production: boolean; autoUpdate: boolean | null;
+    /** The last nightly UrBackup update: its result line, and when. Null before the first one. */
+    lastUpdate: { result: string; at: Date | null } | null };
 }

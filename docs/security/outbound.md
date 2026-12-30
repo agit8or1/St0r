@@ -63,12 +63,12 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 
 ### urbackup-update-check
 
-- **Starts when:** An administrator opens the About page
+- **Starts when:** An administrator opens the About page. After 3.2.172 also daily, when automatic UrBackup updates are on and the server has no package source for UrBackup
 - **Data:** Server address and program name
 - **Other party:** GitHub sees the server's address and the request, under its own privacy statement.
 - **Turn off:** Block api.github.com for the server
 - **Without it:** The latest version shows as unknown
-- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [system.ts line 281](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/controllers/system.ts#L281)
+- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [system.ts line 267](https://github.com/agit8or1/St0r/blob/3f8998e568e7aad910a4336b2532a58bfdbb417f/backend/src/controllers/system.ts#L267)
 
 ### st0r-update
 
