@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.173] - 2026-12-30
+
+Fewer false alerts in the Security Center, and honest UrBackup update messages. No database migrations, no new settings
+and no dependency updates.
+
 ### Changed
 - The Security Center raises fewer false alerts (SEC-19). "Needs attention" is now only for a problem St0r observed. What it
   cannot see, or what can be a deliberate choice, is shown as "Check yourself", without a severity and never as OK:
