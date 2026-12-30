@@ -294,7 +294,7 @@
         "https://github.com/agit8or1/St0r/actions/runs/52803574674"
       ],
       "status": "verified",
-      "limitations": "It is a self-check, not an audit, and shows unknown for what St0r cannot see. Tested with made-up installations only."
+      "limitations": "It is a self-check, not an audit, and never shows OK for what St0r cannot see. Tested with made-up installations only."
     }
   ],
   "checks": [

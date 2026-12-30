@@ -158,9 +158,9 @@ test('Audit log: lists entries, applies filters, pages back with the cursor and 
 const CHECK = { area: 'access', severity: 'high', scope: 'Administrator accounts', reason: 'One password is not enough.', steps: ['Open Profile.', 'Enable 2FA.'],
   verify: 'Recheck afterwards.', rollback: 'Disable 2FA.', affected: [], checked_at: '2026-12-01T10:00:00.000Z', exception: null };
 const REPORT = { schema: 'st0r-security-report/1', generated_at: '2026-12-01T10:00:00.000Z', checked_at: '2026-12-01T10:00:00.000Z', st0r_version: '3.2.170', scope: 'x', redacted: false,
-  summary: { ok: 1, attention: 1, unknown: 1, not_applicable: 0, accepted: 0 },
+  summary: { ok: 1, attention: 1, unknown: 0, manual: 1, not_applicable: 0, accepted: 0 },
   checks: [{ ...CHECK, id: 'admin-mfa', title: 'Two-factor for administrators', state: 'attention', observed: '1 of 2 administrators', affected: ['boss'] },
-    { ...CHECK, id: 'storage-protection', area: 'backups', title: 'Protection against deletion', state: 'unknown', observed: 'St0r cannot see it' },
+    { ...CHECK, id: 'storage-protection', area: 'backups', title: 'Protection against deletion', state: 'manual', observed: 'St0r cannot see it' },
     { ...CHECK, id: 'cors', area: 'exposure', title: 'Other websites', state: 'ok', observed: 'Locked' }],
   customers: [{ name: 'Alpha', endpoints: 3, overdue: 1, failing: 0, recovered: 2 }], exceptions: [], limitations: ['It is not an audit.'] };
 const cards = () => [...document.querySelectorAll('details')].map((d) => d.querySelector('summary').textContent);
@@ -174,8 +174,10 @@ test('Security Center: results in words, with the reason and steps, filtered by 
   assert.match(h.text(), /Open Profile\..*Enable 2FA\./);
   assert.match(h.text(), /Alpha3102 of 3/);
   assert.match(h.text(), /It is not an audit/);
-  await h.click(h.button('Unknown: 1'));
-  assert.equal(h.button('Unknown: 1').getAttribute('aria-pressed'), 'true');
+  await h.click(h.button('Check yourself: 1'));
+  assert.doesNotMatch(cards()[0], /Severity/, 'something to look at is not shown as a finding');
+  assert.ok(h.button('Record that you checked this'));
+  assert.equal(h.button('Check yourself: 1').getAttribute('aria-pressed'), 'true');
   assert.deepEqual(cards().length, 1);
   assert.match(h.text(), /1 of 3 checks/);
   const hrefs = [...document.querySelectorAll('a[href^="/api/security-center"]')].map((a) => a.getAttribute('href'));

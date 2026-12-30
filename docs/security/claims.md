@@ -320,7 +320,7 @@ Administrators get read-only checks of accounts, exposure, keys, backups, recove
 | Setup | None. The report stays on the server until an administrator exports it. |
 | Accounts | Administrators |
 | Exceptions | None recorded |
-| Limits | It is a self-check, not an audit, and shows unknown for what St0r cannot see. Tested with made-up installations only. |
+| Limits | It is a self-check, not an audit, and never shows OK for what St0r cannot see. Tested with made-up installations only. |
 | Method | Source review; integration tests with synthetic data in CI |
 | Reviewed | 2026-12-30 |
 | Owner | Maintainer |
