@@ -7,10 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.174] - 2026-12-31
+
+UrBackup can update itself on Debian 12 and 13. No database migrations and no new settings.
+
 ### Added
 - UrBackup updates on Debian 12 and 13 (URB-5). New installations get UrBackup from its maintainer's signed package
   source, so automatic updates work there as on Ubuntu. Existing servers are not changed: the About page offers to add the
   source. apt accepts only that source's own key for it, and takes only `urbackup-server` from it.
+
+### Changed
+- Dependency updates: nodemailer 11.2.1 and lucide-react 1.96.0. For the build and test tools only: vite 8.4.6,
+  @vitejs/plugin-react 6.4.0, typescript-eslint 8.77.0, globals 17.15.1 and playwright-core 1.66.1, and newer versions of
+  the GitHub Actions.
+
+### Security
+- The test tools use ws 8.23.4, which fixes GHSA-25qv-j4h4-x525 and GHSA-8862-65x6-997w. St0r itself does not use this
+  package.
 
 ## [3.2.173] - 2026-12-30
 
