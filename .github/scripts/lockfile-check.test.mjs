@@ -95,3 +95,14 @@ for (const project of ['backend', 'frontend']) {
     }
   });
 }
+
+// Guard against reintroducing the vulnerable WebSocket dependency through happy-dom.
+test('frontend lockfile excludes unpatched ws 8.x versions (GHSA-25qv-j4h4-x525 and GHSA-8862-65x6-997w)', () => {
+  const { packages } = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'frontend', 'package-lock.json'), 'utf8'));
+  for (const [key, entry] of Object.entries(packages)) {
+    if (key !== 'node_modules/ws' && !key.endsWith('/node_modules/ws')) continue;
+    assert.match(entry.version, /^\d+\.\d+\.\d+$/, key);
+    const [major, minor, patch] = entry.version.split('.').map(Number);
+    assert.ok(major > 8 || (major === 8 && (minor > 23 || (minor === 23 && patch >= 4))), key);
+  }
+});
