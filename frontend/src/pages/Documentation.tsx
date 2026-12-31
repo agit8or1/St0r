@@ -730,7 +730,7 @@ export function Documentation() {
             <div>
               <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">UrBackup Server Update</h3>
               <p className="text-gray-600 dark:text-gray-400 mb-3">
-                The About page shows your installed UrBackup server version alongside the latest available release from GitHub. If an upgrade is available, click <strong>Update UrBackup</strong> to run an apt-based upgrade with live terminal output. This needs a package repository for UrBackup, which Debian servers do not have by default: there, install the new package from UrBackup's website by hand.
+                The About page shows your installed UrBackup server version alongside the latest available release from GitHub. If an upgrade is available, click <strong>Update UrBackup</strong> to run an apt-based upgrade with live terminal output. This needs a package repository for UrBackup. New installations on Ubuntu and on Debian 12 and 13 have one. On a Debian 12 or 13 server that was installed before that, add UrBackup's signed repository on the About page. Elsewhere, install the new package from UrBackup's website by hand.
               </p>
               <div className="space-y-2 ml-4">
                 <p className="text-gray-600 dark:text-gray-400 text-sm">• Runs <code className="bg-gray-900 text-green-400 px-1 rounded-sm">apt-get install --only-upgrade urbackup-server</code> in the background</p>

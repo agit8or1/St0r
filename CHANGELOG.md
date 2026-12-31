@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- UrBackup updates on Debian 12 and 13 (URB-5). New installations get UrBackup from its maintainer's signed package
+  source, so automatic updates work there as on Ubuntu. Existing servers are not changed: the About page offers to add the
+  source. apt accepts only that source's own key for it, and takes only `urbackup-server` from it.
+
 ## [3.2.173] - 2026-12-30
 
 Fewer false alerts in the Security Center, and honest UrBackup update messages. No database migrations, no new settings

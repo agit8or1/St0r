@@ -29,7 +29,14 @@ and the backup storage folder as local files, so a remote UrBackup server is not
 | Runtime | Node.js 22+, MariaDB, Nginx |
 
 If UrBackup Server is not already installed, the automated installer will install it — from the
-`ppa:uroni/urbackup` PPA on Ubuntu, or the official `.deb` on Debian.
+`ppa:uroni/urbackup` PPA on Ubuntu, or from the UrBackup maintainer's signed package source on Debian 12 and 13
+(`download.opensuse.org/repositories/home:/uroni`). On other Debian versions it uses UrBackup's `.deb` file, and you
+install later UrBackup versions by hand.
+
+A Debian 12 or 13 server that has UrBackup from the `.deb` file can switch: **About** offers **Add UrBackup's package
+source**. It writes two files, `/etc/apt/sources.list.d/st0r-urbackup.sources` and
+`/etc/apt/preferences.d/st0r-urbackup`, and apt takes only `urbackup-server` from that source. Delete both files to go
+back. UrBackup's settings, database and backup folder stay as they are.
 
 ---
 

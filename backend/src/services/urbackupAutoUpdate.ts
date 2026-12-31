@@ -19,9 +19,10 @@ const execFileAsync = promisify(execFile);
  * check in the window, so an upgrade never interrupts one; if backups run for
  * the whole window, the update is skipped until the next day.
  *
- * A server without a package source for urbackup-server (Debian, where install.sh
- * installs UrBackup's own .deb file) cannot be updated by apt. The helper says so,
- * and St0r then compares the installed version with UrBackup's latest release.
+ * A server without a package source for urbackup-server (UrBackup's own .deb file,
+ * which install.sh used on Debian until 3.2.173) cannot be updated by apt. The helper
+ * says so, and St0r then compares the installed version with UrBackup's latest release.
+ * On Debian 12 and 13 an administrator can add UrBackup's signed source instead.
  */
 
 export const UPDATE_LOG = '/var/log/urbackup-server-update.log';
@@ -144,6 +145,31 @@ export async function installedVersion(): Promise<string | null> {
   }
 }
 
+/**
+ * Where apt gets urbackup-server from: 'configured' (it has a source), 'available' (none, but UrBackup's signed Debian
+ * source can be added), 'none', or 'unknown' when apt could not be asked. The helper makes the same checks as root
+ * before it adds anything (setup/st0r-helper.sh); this only decides what the page offers.
+ */
+export type PackageSource = 'configured' | 'available' | 'none' | 'unknown';
+
+const output = async (cmd: string, args: string[]) => (await execFileAsync(cmd, args, { env: { ...process.env, LC_ALL: 'C' } })).stdout;
+
+export async function packageSource(
+  run: (cmd: string, args: string[]) => Promise<string> = output, osRelease: () => Promise<string> = () => readFile('/etc/os-release', 'utf-8'),
+): Promise<PackageSource> {
+  try {
+    const policy = await run('apt-cache', ['policy', 'urbackup-server']);
+    if (/^ +-?\d+ [a-z][a-z0-9+.-]*:/m.test(policy)) return 'configured';
+    if (!/^ +Installed: (?!\(none\))/m.test(policy)) return 'none';
+    const os = await osRelease();
+    const field = (name: string) => new RegExp(`^${name}="?([^"\\n]*)"?$`, 'm').exec(os)?.[1];
+    if (field('ID') !== 'debian' || !['12', '13'].includes(field('VERSION_ID') ?? '')) return 'none';
+    return ['amd64', 'arm64', 'armhf'].includes((await run('dpkg', ['--print-architecture'])).trim()) ? 'available' : 'none';
+  } catch {
+    return 'unknown';
+  }
+}
+
 /** The helper's background unit (st0r-helper urbackup-server-update). */
 export const UPDATE_UNIT = 'urbackup-server-pkg-update.service';
 
@@ -163,11 +189,15 @@ const NO_SOURCE = /^FAILED: no package source/;
 /** "Up to date" is only said when it is known: from apt, or by comparing with UrBackup's latest release. */
 export async function withoutPackageSource(
   result: string, installed: () => Promise<string | null> = installedVersion, latest: () => Promise<string | null> = latestUrBackupRelease,
+  source: () => Promise<PackageSource> = packageSource,
 ): Promise<string> {
   if (!NO_SOURCE.test(result)) return result;
   const [have, newest] = await Promise.all([installed(), latest()]);
   if (!have || !newest) return `${result}. UrBackup's latest release could not be compared either`;
-  if (isNewer(newest, have)) return `FAILED: UrBackup ${newest} is available, ${have} is installed. This server has no package source for it, so install it by hand`;
+  if (isNewer(newest, have)) {
+    const next = await source() === 'available' ? "add UrBackup's package source on the About page, or install it by hand" : 'install it by hand';
+    return `FAILED: UrBackup ${newest} is available, ${have} is installed. This server has no package source for it, so ${next}`;
+  }
   return `SUCCESS: UrBackup server is up to date (${have}, compared with UrBackup's latest release; this server has no package source for updates)`;
 }
 

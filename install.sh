@@ -110,6 +110,74 @@ install_nginx_site() {
     echo "  ✓ Installed nginx site $site"
 }
 
+# >>> UrBackup package source for Debian: the same lines are in install.sh and setup/st0r-helper.sh (a test checks this)
+# UrBackup's maintainer publishes signed Debian packages on the openSUSE Build Service. This is the key that signs them,
+# home:uroni OBS Project, AA0A 74CA 1716 BDA9 8C71 04CD 60EE 7A4D 9B48 3075, valid until 2028-08-18. apt accepts it for
+# this source only.
+URBACKUP_SOURCE_KEY='-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mQENBFmUTcoBCAClybwJng/w8+9jBKjlmDSGYwPfKYy062QHd3JlOn45BcE2IDiy
+fe9cRhS80f2KjF7o9e9cq6HUtnH78ZmOyvNgmkbuSKy5sH0LYkvrnvNQrldBAray
+857Q8dkSwN6uCFgcLBTfWrM/oDjVfKzMD0Kt1L6sGlMKcbB1ZdYdhL7x70d3rx8r
+EbFtOBeXh05kftvz6pW8q73ljm5npCs3pUH8QnzQix0oq4l0TI0C36UYDBA4qGVG
+GdN7ORxj7hWiCNhl117bohxpw1wF5VtykYap6tJfH0kZZIDypzauf3eaZzxSqVY2
+AwPeQXzBI/emclR0WMx8hKTP57vlW0JedtWhABEBAAG0NmhvbWU6dXJvbmkgT0JT
+IFByb2plY3QgPGhvbWU6dXJvbmlAYnVpbGQub3BlbnN1c2Uub3JnPokBPgQTAQgA
+KAUCailc+AIbAwUJFLO/LgYLCQgHAwIGFQgCCQoLBBYCAwECHgECF4AACgkQYO56
+TZtIMHX5Egf9F2REdhljX5ZXfop3hY3uG6FH8YiHChClO4AE0WIcGE7sELUu+vun
+qev8fQ0nsb9cD6MGs7wXA447Vw9osqmbXbpV0eIi/U+dttcU32U8XAVXk6dvXtF/
+30AUQnuzyB8gmm1YBZ3VWimMAcEofn4nNMgEKDMq08l6EVBAv4WhPoms6mQf0DXn
+oOklPsvE1HfIq0GKz5u3+xq2e5TikDth5pX7FYnM1kgoYi9m2f9JovX9Ya+dVp25
+jl7HKsxTZW8YAs3azxP3p9LUoMGSEC/Pf4qJfcdJdZKVrtFB6kKZHWzu2xKkND4j
+xkSTvJrQ7w9GK/rzUlqg8chccpiCZ3wG14hGBBMRAgAGBQJZlE3KAAoJEDswEbdr
+nWUjhrgAn2rLa/PuzJSRuRMicOAkHoBdjMXSAKCg6KcvoIaLWUMVws3vQf7Q2xiW
+yQ==
+=995+
+-----END PGP PUBLIC KEY BLOCK-----'
+URBACKUP_SOURCE_FILE=/etc/apt/sources.list.d/st0r-urbackup.sources
+URBACKUP_PIN_FILE=/etc/apt/preferences.d/st0r-urbackup
+
+# urbackup_debian_suite [os-release]: the source's name for this server, or failure when it has no packages for it.
+urbackup_debian_suite() {
+  local release arch
+  # shellcheck source=/dev/null  # the target system's file, not part of this repository
+  release=$(. "${1:-/etc/os-release}" 2>/dev/null && printf '%s %s' "${ID:-}" "${VERSION_ID:-}") || return 1
+  arch=$(dpkg --print-architecture 2>/dev/null) || return 1
+  case "$release" in "debian 12"|"debian 13") ;; *) return 1 ;; esac
+  case "$arch" in amd64|arm64|armhf) ;; *) return 1 ;; esac
+  printf 'Debian_%s\n' "${release#debian }"
+}
+
+# write_urbackup_debian_source <suite>: the source, and a pin so that apt takes only urbackup-server from it.
+write_urbackup_debian_source() {
+  local suite="$1"
+  {
+    printf '%s\n' "# Written by St0r: UrBackup's own packages for Debian. To stop using it, delete this file" \
+      "# and $URBACKUP_PIN_FILE, or add the line \"Enabled: no\"." \
+      "Types: deb" "URIs: https://download.opensuse.org/repositories/home:/uroni/${suite}/" "Suites: ./" "Signed-By:"
+    sed -e 's/^$/./' -e 's/^/ /' <<<"$URBACKUP_SOURCE_KEY"
+  } | install -D -m 0644 /dev/stdin "$URBACKUP_SOURCE_FILE"
+  printf '%s\n' "# Written by St0r: only urbackup-server may come from UrBackup's package source." \
+    "Package: *" "Pin: release o=obs://build.opensuse.org/home:uroni/${suite}" "Pin-Priority: -1" "" \
+    "Package: urbackup-server" "Pin: release o=obs://build.opensuse.org/home:uroni/${suite}" "Pin-Priority: 500" \
+    | install -D -m 0644 /dev/stdin "$URBACKUP_PIN_FILE"
+}
+
+# add_urbackup_debian_source <suite>: write it and read its package list. Prints apt's output. When apt does not accept
+# it or it has no urbackup-server, both files are removed again and this fails.
+add_urbackup_debian_source() {
+  local suite="$1" policy=""
+  write_urbackup_debian_source "$suite"
+  if apt-get update -q -o Dir::Etc::sourcelist="$URBACKUP_SOURCE_FILE" -o Dir::Etc::sourceparts=- \
+       -o APT::Get::List-Cleanup=0 -o APT::Update::Error-Mode=any 2>&1; then
+    policy=$(LC_ALL=C apt-cache policy urbackup-server 2>/dev/null) || policy=""
+    if grep -qF "/repositories/home:/uroni/${suite}" <<<"$policy"; then return 0; fi
+  fi
+  rm -f -- "$URBACKUP_SOURCE_FILE" "$URBACKUP_PIN_FILE"
+  return 1
+}
+# <<< UrBackup package source for Debian
+
 # Self-signed certificate used until (or instead of) a Let's Encrypt one.
 SELF_SIGNED_DIR=/etc/ssl/st0r
 
@@ -845,26 +913,33 @@ if [ "$INSTALL_URBACKUP" = true ]; then
         DEBIAN_FRONTEND=noninteractive apt-get install -y -qq urbackup-server
 
     elif [ "$OS" = "debian" ]; then
-        echo "  Installing UrBackup Server (Debian — direct .deb download)..."
-        echo "  Note: PPAs are Ubuntu-only; using UrBackup's official .deb package."
-
-        # Detect latest UrBackup version from GitHub releases; fall back to known stable
-        URBACKUP_DEB_VER=$(curl -fsSL "https://api.github.com/repos/uroni/urbackup_backend/releases/latest" 2>/dev/null \
-            | grep '"tag_name"' | cut -d'"' -f4 | sed 's/^v//' || echo "")
-        [ -z "$URBACKUP_DEB_VER" ] && URBACKUP_DEB_VER="2.5.34"
-
-        URBACKUP_ARCH=$(dpkg --print-architecture)
-        URBACKUP_DEB_URL="https://hndl.urbackup.org/Server/${URBACKUP_DEB_VER}/urbackup-server_${URBACKUP_DEB_VER}_${URBACKUP_ARCH}.deb"
-        echo "  Downloading urbackup-server ${URBACKUP_DEB_VER} (${URBACKUP_ARCH})..."
-
-        URBACKUP_DEB_DIR=$(mktemp -d)
-        if curl -fsSL "$URBACKUP_DEB_URL" -o "$URBACKUP_DEB_DIR/urbackup-server.deb"; then
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$URBACKUP_DEB_DIR/urbackup-server.deb"
-            rm -rf "$URBACKUP_DEB_DIR"
+        # UrBackup's signed package source, so that later updates come from there as well.
+        if URBACKUP_SUITE=$(urbackup_debian_suite) && URBACKUP_SOURCE_OUT=$(add_urbackup_debian_source "$URBACKUP_SUITE"); then
+            echo "  Installing UrBackup Server from UrBackup's package source ($URBACKUP_SUITE)..."
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq urbackup-server
         else
-            echo "  ✗ Download failed: $URBACKUP_DEB_URL"
-            echo "  Please install UrBackup Server manually: https://www.urbackup.org/download.html"
-            exit 1
+            [ -z "${URBACKUP_SOURCE_OUT:-}" ] || grep -E '^[EW]: ' <<<"$URBACKUP_SOURCE_OUT" | sed 's/^/    /' || true
+            echo "  UrBackup's package source cannot be used here (it is for Debian 12 and 13)."
+            echo "  Installing UrBackup's .deb file instead. St0r will tell you about new versions; you install them by hand."
+
+            # Detect latest UrBackup version from GitHub releases; fall back to known stable
+            URBACKUP_DEB_VER=$(curl -fsSL "https://api.github.com/repos/uroni/urbackup_backend/releases/latest" 2>/dev/null \
+                | grep '"tag_name"' | cut -d'"' -f4 | sed 's/^v//' || echo "")
+            [ -z "$URBACKUP_DEB_VER" ] && URBACKUP_DEB_VER="2.5.34"
+
+            URBACKUP_ARCH=$(dpkg --print-architecture)
+            URBACKUP_DEB_URL="https://hndl.urbackup.org/Server/${URBACKUP_DEB_VER}/urbackup-server_${URBACKUP_DEB_VER}_${URBACKUP_ARCH}.deb"
+            echo "  Downloading urbackup-server ${URBACKUP_DEB_VER} (${URBACKUP_ARCH})..."
+
+            URBACKUP_DEB_DIR=$(mktemp -d)
+            if curl -fsSL "$URBACKUP_DEB_URL" -o "$URBACKUP_DEB_DIR/urbackup-server.deb"; then
+                DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$URBACKUP_DEB_DIR/urbackup-server.deb"
+                rm -rf "$URBACKUP_DEB_DIR"
+            else
+                echo "  ✗ Download failed: $URBACKUP_DEB_URL"
+                echo "  Please install UrBackup Server manually: https://www.urbackup.org/download.html"
+                exit 1
+            fi
         fi
 
     else

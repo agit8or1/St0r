@@ -14,6 +14,11 @@ mock.module('../dist/middleware/auth.js', { namedExports: {
   authenticate: (req, _res, next) => { req.user = JSON.parse(req.headers['x-test-user']); next(); },
 } });
 mock.module('../dist/utils/logger.js', { namedExports: { logger: { info() {}, warn() {}, error() {}, debug() {} } } });
+const helper = { calls: [], fail: null };
+mock.module('../dist/utils/privileged.js', { namedExports: {
+  runHelper: async (...args) => { helper.calls.push(args.slice(0, 2)); if (helper.fail) throw new Error(helper.fail); return { stdout: '', stderr: '' }; },
+  helperInstalled: () => true, HELPER: '', HelperMissingError: class extends Error {},
+} });
 mock.module('../dist/services/alertRules.js', { namedExports: {
   getAlertRules: async () => [{ type: 'storage_low', threshold: 90 }],
   updateAlertRule: async () => ({}), validateRuleUpdate: () => null, getActiveAlerts: async () => [], notify: async () => [],
@@ -49,3 +54,18 @@ for (const path of ['/api/alerts/rules', '/api/settings', '/api/system-update/me
     assert.equal((await get(path, admin)).status, 200);
   });
 }
+
+test('only an administrator can add UrBackup\'s package source, and nothing from the request reaches the helper', async () => {
+  const add = (user) => fetch(`${base}/api/system-update/urbackup-package-source`, { method: 'POST', body: '{"url":"https://evil.invalid"}',
+    headers: { 'x-test-user': JSON.stringify(user), 'content-type': 'application/json' } });
+  assert.equal((await add(viewer)).status, 403);
+  assert.deepEqual(helper.calls, []);
+  const ok = await add(admin);
+  assert.equal(ok.status, 200);
+  assert.match((await ok.json()).packageSource, /^(configured|available|none|unknown)$/);
+  assert.deepEqual(helper.calls, [['urbackup-add-source', []]]);
+  helper.fail = "urbackup-add-source: st0r-helper: UrBackup's package source could not be added";
+  const failed = await add(admin);
+  assert.equal(failed.status, 500);
+  assert.match((await failed.json()).error, /could not be added/);
+});

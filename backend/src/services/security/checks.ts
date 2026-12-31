@@ -258,7 +258,7 @@ const software: Rule[] = [
     id: 'urbackup-updates', area: 'software', title: 'Automatic UrBackup updates', severity: 'medium', scope: 'The nightly UrBackup package update St0r runs on this server, and its last result',
     reason: "UrBackup receives connections from endpoints, so its fixes matter as much as St0r's.",
     steps: ['About: turn on automatic UrBackup updates, or install updates yourself.', 'If the last update failed, read its result here and on the About page.',
-      "Without a package source for UrBackup, download the new version from UrBackup's website and install it by hand."],
+      "Without a package source for UrBackup: on Debian 12 and 13, add UrBackup's on the About page. Elsewhere, install the new version from UrBackup's website by hand."],
     verify: 'Recheck, and look at the last result on the About page the next day.', rollback: 'Turn it off again on the same page.',
     evaluate: (f, now) => {
       if (f.env.autoUpdate === null) return unknown('The setting could not be read');

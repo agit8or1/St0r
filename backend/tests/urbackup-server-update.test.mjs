@@ -8,14 +8,15 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 mock.module('../dist/utils/logger.js', { namedExports: { logger: { info() {}, warn() {}, error() {}, debug() {} } } });
 mock.module('../dist/config/database.js', { namedExports: { query: async () => [], pool: {} } });
 mock.module('../dist/utils/privileged.js', { namedExports: { runHelper: async () => ({ stdout: '', stderr: '' }) } });
 mock.module('../dist/services/urbackup.js', { namedExports: { UrBackupService: class {} } });
-const { waitForResult, withoutPackageSource } = await import('../dist/services/urbackupAutoUpdate.js');
+const { waitForResult, withoutPackageSource, packageSource } = await import('../dist/services/urbackupAutoUpdate.js');
 const { isNewer, latestUrBackupRelease } = await import('../dist/services/urbackupRelease.js');
 
 const helper = join(import.meta.dirname, '..', '..', 'setup', 'st0r-helper.sh');
@@ -78,8 +79,9 @@ test('without a package source "nothing to upgrade" is not reported as up to dat
 test('St0r then compares with the latest release, and never guesses', async () => {
   const { stdout } = helperShell(stubs('2.5.34', '2.5.34', { source: '' }));
   const line = stdout.split('\n').find((l) => l.startsWith('FAILED')); // the helper's own words, so the two cannot drift apart
-  const say = (have, newest) => withoutPackageSource(line, async () => have, async () => newest);
+  const say = (have, newest, source = 'none') => withoutPackageSource(line, async () => have, async () => newest, async () => source);
   assert.match(await say('2.5.34', '2.5.39'), /^FAILED: UrBackup 2\.5\.39 is available, 2\.5\.34 is installed.*by hand$/);
+  assert.match(await say('2.5.34', '2.5.39', 'available'), /so add UrBackup's package source on the About page, or install it by hand$/);
   assert.match(await say('2.5.39', '2.5.39'), /^SUCCESS: UrBackup server is up to date \(2\.5\.39, compared/);
   assert.match(await say('2.5.34', null), /^FAILED: no package source.*could not be compared either$/);
   assert.match(await say(null, '2.5.39'), /^FAILED/);
@@ -145,4 +147,84 @@ test('a result written as the unit stops is still found', async () => {
 test('a unit still running past the timeout reports the timeout', async () => {
   const r = await waitForResult({ pollMs: 1, timeoutMs: 20, readLog: async () => 'Installed: 1\n', unitRunning: async () => true });
   assert.match(r, /^FAILED: no result within 0 minutes/);
+});
+
+// ── UrBackup's package source for Debian ──
+const installSh = join(import.meta.dirname, '..', '..', 'install.sh');
+const block = (file) => /# >>> UrBackup package source for Debian[\s\S]*# <<< UrBackup package source for Debian\n/.exec(readFileSync(file, 'utf-8'))?.[0];
+
+test('install.sh and the helper carry the same package source and key', () => {
+  assert.ok(block(helper));
+  assert.equal(block(installSh), block(helper));
+  assert.match(block(helper), /URIs: https:\/\/download\.opensuse\.org\/repositories\/home:\/uroni\//);
+});
+
+/** Run `body` in the helper as a Debian server: apt is faked, and its files go to a scratch folder ($T). */
+function debian(body, { os = 'ID=debian\nVERSION_ID="12"', arch = 'amd64', update = 'return 0', has = true, installed = '2.5.34' } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'st0r-source-'));
+  writeFileSync(join(dir, 'os-release'), `${os}\n`);
+  const r = helperShell(`T='${dir}'; URBACKUP_SOURCE_FILE=$T/s.sources; URBACKUP_PIN_FILE=$T/pin
+    eval "real_$(declare -f urbackup_debian_suite)"; urbackup_debian_suite() { real_urbackup_debian_suite "$T/os-release"; }
+    dpkg() { echo '${arch}'; }; dpkg-query() { echo -n '${installed}'; }
+    apt-get() { echo "apt-get $*" >> "$T/calls"; ${update}; }
+    apt-cache() { printf 'urbackup-server:\\n  Installed: 1\\n'; if [ -f "$URBACKUP_SOURCE_FILE" ] && ${has}; then echo "        -1 $(sed -n 's/^URIs: //p' "$URBACKUP_SOURCE_FILE" | sed 's,/$,,') ./ Packages"; fi; echo '        100 /var/lib/dpkg/status'; }
+    ${body}`);
+  const read = (f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf-8') : null);
+  const out = { ...r, source: read('s.sources'), pin: read('pin'), calls: read('calls'), mode: read('s.sources') && statSync(join(dir, 's.sources')).mode & 0o777 };
+  rmSync(dir, { recursive: true, force: true });
+  return out;
+}
+
+test('adding the source writes it with its own key, and only urbackup-server may come from it', () => {
+  for (const v of ['12', '13']) {
+    const r = debian('main urbackup-add-source', { os: `ID=debian\nVERSION_ID="${v}"` });
+    assert.match(r.stdout, new RegExp(`^SUCCESS: added UrBackup's package source \\(Debian_${v}\\)$`, 'm'), r.stderr);
+    assert.match(r.source, new RegExp(`^URIs: https://download\\.opensuse\\.org/repositories/home:/uroni/Debian_${v}/$`, 'm'));
+    assert.match(r.source, /^Signed-By:\n -----BEGIN PGP PUBLIC KEY BLOCK-----\n \.\n mQEN/m, 'the key is part of the source, not of the keys apt trusts for everything');
+    assert.doesNotMatch(r.source, /trusted=|Trusted:|Allow-Insecure/i);
+    assert.match(r.pin, new RegExp(`^Package: \\*\\nPin: release o=obs://build\\.opensuse\\.org/home:uroni/Debian_${v}\\nPin-Priority: -1$`, 'm'));
+    assert.match(r.pin, /^Package: urbackup-server\nPin: release .*\nPin-Priority: 500$/m);
+    assert.equal(r.mode, 0o644);
+    assert.doesNotMatch(r.calls, /install/, 'it installs nothing');
+  }
+});
+
+test('a source apt does not accept, or without the package, leaves no files behind', () => {
+  for (const bad of [{ update: 'echo "W: GPG error: NO_PUBKEY"; return 100' }, { has: false }]) {
+    const r = debian('main urbackup-add-source', bad);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /could not be added/);
+    assert.equal(r.source, null); assert.equal(r.pin, null);
+  }
+});
+
+test('no source is added on another system, without UrBackup, or when apt already has one', () => {
+  for (const other of [{ os: 'ID=debian\nVERSION_ID="11"' }, { os: 'ID=debian' }, { os: 'ID=ubuntu\nVERSION_ID="12"' }, { os: 'ID=raspbian\nVERSION_ID="12"' }, { arch: 's390x' }]) {
+    const r = debian('main urbackup-add-source', other);
+    assert.match(r.stderr, /Debian 12 and 13 only/, JSON.stringify(other)); assert.equal(r.source, null);
+  }
+  assert.match(debian('main urbackup-add-source', { installed: '' }).stderr, /not installed/);
+  const twice = debian('main urbackup-add-source; main urbackup-add-source');
+  assert.match(twice.stdout, /^SUCCESS: apt already has a package source/m);
+  assert.notEqual(debian('main urbackup-add-source x').status, 0, 'it takes no arguments');
+});
+
+test('an update keeps the source current, and respects one that was switched off or removed', () => {
+  const after = (change) => debian(`main urbackup-add-source; ${change}; urbackup_refresh_source`).source;
+  assert.match(after(`sed -i 's/Debian_12/Debian_11/; s/mQEN/old/' "$URBACKUP_SOURCE_FILE"`), /Debian_12\/$[\s\S]* mQEN/m);
+  assert.match(after(`sed -i 's/Debian_12/Debian_11/; s/^Suites/Enabled: no\\nSuites/' "$URBACKUP_SOURCE_FILE"`), /Debian_11/);
+  assert.equal(after('rm "$URBACKUP_SOURCE_FILE"'), null);
+});
+
+test('St0r offers the source only where it can be added', async () => {
+  const ask = (os, { policy = POLICY('').replace('Installed: 1', 'Installed: 2.5.34'), arch = 'amd64' } = {}) =>
+    packageSource(async (cmd) => (cmd === 'dpkg' ? `${arch}\n` : policy), async () => os);
+  assert.equal(await ask('ID=debian\nVERSION_ID="12"\n'), 'available');
+  assert.equal(await ask('PRETTY_NAME="Debian"\nVERSION_ID="13"\nID=debian\n'), 'available');
+  for (const os of ['ID=debian\nVERSION_ID="11"', 'ID=debian', 'ID=ubuntu\nVERSION_ID="24.04"', 'ID=raspbian\nVERSION_ID="12"']) assert.equal(await ask(os), 'none', os);
+  assert.equal(await ask('ID=debian\nVERSION_ID="12"', { arch: 's390x' }), 'none');
+  assert.equal(await ask('ID=debian\nVERSION_ID="12"', { policy: 'urbackup-server:\n  Installed: (none)\n' }), 'none');
+  assert.equal(await ask('ID=debian\nVERSION_ID="12"', { policy: POLICY('https://repo.invalid ./ Packages') }), 'configured');
+  assert.equal(await ask('ID=debian\nVERSION_ID="12"', { policy: POLICY('').replace('        100', '        -1 https://repo.invalid ./ Packages\n        100') }), 'configured');
+  assert.equal(await packageSource(async () => { throw new Error('no apt'); }), 'unknown');
 });

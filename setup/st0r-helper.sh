@@ -10,6 +10,7 @@
 #   st0r-helper urbackup-server-update   upgrade the urbackup-server package (background unit,
 #                                        which runs urbackup-server-update-run)
 #   st0r-helper urbackup-server-update-run  the upgrade itself, in the foreground
+#   st0r-helper urbackup-add-source      add UrBackup's signed package source (Debian 12 and 13)
 #   st0r-helper os-update                apt-get upgrade (background unit)
 #   st0r-helper reboot                   reboot the machine
 #   st0r-helper urbackup-cleanup <n>     urbackupsrv cleanup -a <n>   (n: 5% / 500M / 20G / 1T)
@@ -104,6 +105,93 @@ urbackup_has_source() {
   grep -qE '^ +-?[0-9]+ [a-z][a-z0-9+.-]*:' <<<"$policy"
 }
 
+# >>> UrBackup package source for Debian: the same lines are in install.sh and setup/st0r-helper.sh (a test checks this)
+# UrBackup's maintainer publishes signed Debian packages on the openSUSE Build Service. This is the key that signs them,
+# home:uroni OBS Project, AA0A 74CA 1716 BDA9 8C71 04CD 60EE 7A4D 9B48 3075, valid until 2028-08-18. apt accepts it for
+# this source only.
+URBACKUP_SOURCE_KEY='-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mQENBFmUTcoBCAClybwJng/w8+9jBKjlmDSGYwPfKYy062QHd3JlOn45BcE2IDiy
+fe9cRhS80f2KjF7o9e9cq6HUtnH78ZmOyvNgmkbuSKy5sH0LYkvrnvNQrldBAray
+857Q8dkSwN6uCFgcLBTfWrM/oDjVfKzMD0Kt1L6sGlMKcbB1ZdYdhL7x70d3rx8r
+EbFtOBeXh05kftvz6pW8q73ljm5npCs3pUH8QnzQix0oq4l0TI0C36UYDBA4qGVG
+GdN7ORxj7hWiCNhl117bohxpw1wF5VtykYap6tJfH0kZZIDypzauf3eaZzxSqVY2
+AwPeQXzBI/emclR0WMx8hKTP57vlW0JedtWhABEBAAG0NmhvbWU6dXJvbmkgT0JT
+IFByb2plY3QgPGhvbWU6dXJvbmlAYnVpbGQub3BlbnN1c2Uub3JnPokBPgQTAQgA
+KAUCailc+AIbAwUJFLO/LgYLCQgHAwIGFQgCCQoLBBYCAwECHgECF4AACgkQYO56
+TZtIMHX5Egf9F2REdhljX5ZXfop3hY3uG6FH8YiHChClO4AE0WIcGE7sELUu+vun
+qev8fQ0nsb9cD6MGs7wXA447Vw9osqmbXbpV0eIi/U+dttcU32U8XAVXk6dvXtF/
+30AUQnuzyB8gmm1YBZ3VWimMAcEofn4nNMgEKDMq08l6EVBAv4WhPoms6mQf0DXn
+oOklPsvE1HfIq0GKz5u3+xq2e5TikDth5pX7FYnM1kgoYi9m2f9JovX9Ya+dVp25
+jl7HKsxTZW8YAs3azxP3p9LUoMGSEC/Pf4qJfcdJdZKVrtFB6kKZHWzu2xKkND4j
+xkSTvJrQ7w9GK/rzUlqg8chccpiCZ3wG14hGBBMRAgAGBQJZlE3KAAoJEDswEbdr
+nWUjhrgAn2rLa/PuzJSRuRMicOAkHoBdjMXSAKCg6KcvoIaLWUMVws3vQf7Q2xiW
+yQ==
+=995+
+-----END PGP PUBLIC KEY BLOCK-----'
+URBACKUP_SOURCE_FILE=/etc/apt/sources.list.d/st0r-urbackup.sources
+URBACKUP_PIN_FILE=/etc/apt/preferences.d/st0r-urbackup
+
+# urbackup_debian_suite [os-release]: the source's name for this server, or failure when it has no packages for it.
+urbackup_debian_suite() {
+  local release arch
+  # shellcheck source=/dev/null  # the target system's file, not part of this repository
+  release=$(. "${1:-/etc/os-release}" 2>/dev/null && printf '%s %s' "${ID:-}" "${VERSION_ID:-}") || return 1
+  arch=$(dpkg --print-architecture 2>/dev/null) || return 1
+  case "$release" in "debian 12"|"debian 13") ;; *) return 1 ;; esac
+  case "$arch" in amd64|arm64|armhf) ;; *) return 1 ;; esac
+  printf 'Debian_%s\n' "${release#debian }"
+}
+
+# write_urbackup_debian_source <suite>: the source, and a pin so that apt takes only urbackup-server from it.
+write_urbackup_debian_source() {
+  local suite="$1"
+  {
+    printf '%s\n' "# Written by St0r: UrBackup's own packages for Debian. To stop using it, delete this file" \
+      "# and $URBACKUP_PIN_FILE, or add the line \"Enabled: no\"." \
+      "Types: deb" "URIs: https://download.opensuse.org/repositories/home:/uroni/${suite}/" "Suites: ./" "Signed-By:"
+    sed -e 's/^$/./' -e 's/^/ /' <<<"$URBACKUP_SOURCE_KEY"
+  } | install -D -m 0644 /dev/stdin "$URBACKUP_SOURCE_FILE"
+  printf '%s\n' "# Written by St0r: only urbackup-server may come from UrBackup's package source." \
+    "Package: *" "Pin: release o=obs://build.opensuse.org/home:uroni/${suite}" "Pin-Priority: -1" "" \
+    "Package: urbackup-server" "Pin: release o=obs://build.opensuse.org/home:uroni/${suite}" "Pin-Priority: 500" \
+    | install -D -m 0644 /dev/stdin "$URBACKUP_PIN_FILE"
+}
+
+# add_urbackup_debian_source <suite>: write it and read its package list. Prints apt's output. When apt does not accept
+# it or it has no urbackup-server, both files are removed again and this fails.
+add_urbackup_debian_source() {
+  local suite="$1" policy=""
+  write_urbackup_debian_source "$suite"
+  if apt-get update -q -o Dir::Etc::sourcelist="$URBACKUP_SOURCE_FILE" -o Dir::Etc::sourceparts=- \
+       -o APT::Get::List-Cleanup=0 -o APT::Update::Error-Mode=any 2>&1; then
+    policy=$(LC_ALL=C apt-cache policy urbackup-server 2>/dev/null) || policy=""
+    if grep -qF "/repositories/home:/uroni/${suite}" <<<"$policy"; then return 0; fi
+  fi
+  rm -f -- "$URBACKUP_SOURCE_FILE" "$URBACKUP_PIN_FILE"
+  return 1
+}
+# <<< UrBackup package source for Debian
+
+# Give a server that installed UrBackup's .deb file by hand its package source, so that updates reach it.
+urbackup_add_source() {
+  local suite out
+  [ -n "$(urbackup_version)" ] || die "urbackup-server is not installed"
+  if urbackup_has_source; then echo "SUCCESS: apt already has a package source for urbackup-server"; return 0; fi
+  suite=$(urbackup_debian_suite) || die "UrBackup's package source is for Debian 12 and 13 only"
+  out=$(add_urbackup_debian_source "$suite") || die "UrBackup's package source could not be added: $(grep -E '^[EW]: ' <<<"$out" | head -1 | cut -c1-300 || true)"
+  echo "SUCCESS: added UrBackup's package source ($suite)"
+}
+
+# Keep the source St0r wrote current: the key in this helper, and the Debian version after an upgrade of the system.
+# A source that was removed or switched off stays that way.
+urbackup_refresh_source() {
+  local suite
+  [ -f "$URBACKUP_SOURCE_FILE" ] && ! grep -qiE '^Enabled:[[:space:]]*(no|false|0)' "$URBACKUP_SOURCE_FILE" || return 0
+  suite=$(urbackup_debian_suite) || return 0
+  write_urbackup_debian_source "$suite"
+}
+
 # Upgrade the urbackup-server package. Prints one SUCCESS: or FAILED: line last,
 # which the panel waits for.
 urbackup_server_update_run() {
@@ -111,6 +199,7 @@ urbackup_server_update_run() {
   local before after
   before=$(urbackup_version)
   echo "Installed: ${before:-none}"
+  urbackup_refresh_source
   if ! apt-get update -q 2>&1 || ! apt-get install -y --only-upgrade urbackup-server 2>&1; then
     echo "FAILED: UrBackup server update failed"; return 1
   fi
@@ -149,6 +238,11 @@ case "$ACTION" in
   urbackup-server-update-run)
     EXPECT=0 nargs "$@"
     urbackup_server_update_run
+    ;;
+
+  urbackup-add-source)
+    EXPECT=0 nargs "$@"
+    urbackup_add_source
     ;;
 
   os-update)

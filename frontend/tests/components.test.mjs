@@ -17,6 +17,7 @@ const { TwoFactorSection } = await h.load('/src/components/TwoFactorSection.tsx'
 const { Users } = await h.load('/src/pages/Users.tsx');
 const { AuditLog } = await h.load('/src/pages/AuditLog.tsx');
 const { SecurityCenter } = await h.load('/src/pages/SecurityCenter.tsx');
+const { UrBackupAutoUpdatePanel } = await h.load('/src/components/UrBackupAutoUpdatePanel.tsx');
 const { Layout } = await h.load('/src/components/Layout.tsx');
 const { Reports } = await h.load('/src/pages/Reports.tsx');
 const { SecurityQualityCard } = await h.load('/src/components/SecurityQualityCard.tsx');
@@ -78,6 +79,36 @@ test('2FA: a rejected code is shown on the page and 2FA stays on', async () => {
   await h.waitFor(() => document.querySelector('[role="status"]'), 'the error');
   assert.equal(document.querySelector('[role="status"]').textContent, 'Invalid 2FA code');
   assert.match(h.text(), /2FA is on/);
+});
+
+// ── UrBackup's package source on Debian (URB-5) ──
+const UPDATES = { enabled: true, hour: 4, windowHours: 3, lastRunAt: null, lastResult: null, installedVersion: '2.5.34' };
+test('UrBackup updates: the package source is offered where it can be added, and asks on the page first', async () => {
+  const api = h.fakeApi({ 'GET /api/system-update/urbackup-auto-update': { ...UPDATES, packageSource: 'available' }, 'POST /api/system-update/urbackup-package-source': { packageSource: 'configured' } });
+  await h.render(el(UrBackupAutoUpdatePanel));
+  await h.waitFor(() => h.button("Add UrBackup's package source"), 'the offer');
+  await h.click(h.button("Add UrBackup's package source"));
+  assert.equal(api.find('POST', '/api/system-update/urbackup-package-source').length, 0, 'nothing is sent before it is confirmed');
+  await h.click(h.button('Add it'));
+  await h.waitFor(() => /Package source added/.test(h.text()), 'the result');
+  assert.equal(api.find('POST', '/api/system-update/urbackup-package-source').length, 1);
+  assert.equal(h.button("Add UrBackup's package source"), null);
+});
+
+test('UrBackup updates: a failure is shown and the offer stays; other servers get no offer', async () => {
+  h.fakeApi({ 'GET /api/system-update/urbackup-auto-update': { ...UPDATES, packageSource: 'available' }, 'POST /api/system-update/urbackup-package-source': { status: 500, body: { error: 'could not be added: offline' } } });
+  await h.render(el(UrBackupAutoUpdatePanel));
+  await h.waitFor(() => h.button("Add UrBackup's package source"), 'the offer');
+  await h.click(h.button("Add UrBackup's package source"));
+  await h.click(h.button('Add it'));
+  await h.waitFor(() => /could not be added: offline/.test(h.text()), 'the error');
+  assert.ok(h.button("Add UrBackup's package source"));
+  for (const packageSource of ['configured', 'none', 'unknown']) {
+    h.fakeApi({ 'GET /api/system-update/urbackup-auto-update': { ...UPDATES, packageSource } });
+    await h.render(el(UrBackupAutoUpdatePanel));
+    await h.waitFor(() => /Install UrBackup server updates automatically/.test(h.text()), 'the panel');
+    assert.equal(h.button("Add UrBackup's package source"), null, packageSource);
+  }
 });
 
 // ── Users: inline delete confirmation (UX-4) ──
