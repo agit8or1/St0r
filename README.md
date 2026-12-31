@@ -343,7 +343,7 @@ Our development practices include:
   unnecessary complexity and duplication.
 - **Dependency and supply-chain security.** Third-party libraries are reviewed for security, maintenance,
   licensing and compatibility. Locked dependencies are integrity-checked. CI makes a bill of materials for each
-  commit on `main`; releases up to 3.2.171 do not include one.
+  commit on `main`, and releases include one since 3.2.172.
 - **Credential and secret protection.** Automated checks help prevent the accidental exposure of passwords, API
   keys, tokens and other sensitive information.
 - **Performance and efficiency.** Reviews of page load size, API request volume, startup time and resource use.

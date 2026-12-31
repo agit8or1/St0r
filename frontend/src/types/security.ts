@@ -1,4 +1,4 @@
-export type CheckState = 'ok' | 'attention' | 'unknown' | 'not_applicable';
+export type CheckState = 'ok' | 'attention' | 'unknown' | 'manual' | 'not_applicable';
 export type CheckArea = 'access' | 'exposure' | 'keys' | 'software' | 'backups' | 'recovery' | 'audit';
 
 export interface NewSecurityException { check_id: string; scope: string; reason: string; owner: string; expires_at: string }

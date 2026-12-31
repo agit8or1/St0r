@@ -57,7 +57,7 @@ function healthy() {
     dbBackups: yes({ newest: ago(1).getTime(), count: 3, readableByOthers: 0 }),
     audit: yes({ newest: ago(0), oldest: ago(90), lastDay: 12, failedSinceStart: 0 }),
     alerts: yes({ rules: 3, mailReady: true, pushoverReady: false, wantsMail: true, wantsPushover: false }),
-    env: { appKeyValid: true, jwtLength: 128, corsLocked: true, production: true, autoUpdate: true },
+    env: { appKeyValid: true, jwtLength: 128, corsLocked: true, production: true, autoUpdate: true, lastUpdate: { result: 'SUCCESS: UrBackup server is up to date (1)', at: ago(0.5) } },
   };
 }
 const { runChecks, customerHealth, RULES } = await import('../dist/services/security/checks.js');
@@ -69,7 +69,8 @@ const after1 = (id, change) => { const f = healthy(); change(f); return runCheck
 test('a healthy installation is ok, except for what St0r cannot see', () => {
   const byState = Object.groupBy(runChecks(healthy(), NOW), (c) => c.state);
   assert.deepEqual(byState.attention, undefined);
-  assert.deepEqual(byState.unknown.map((c) => c.id).sort(), ['audit-copy', 'storage-protection', 'versions']);
+  assert.equal(byState.unknown, undefined);
+  assert.deepEqual(byState.manual.map((c) => c.id).sort(), ['audit-copy', 'storage-protection', 'versions']);
 });
 
 test('nothing is "ok" when its source could not be read', () => {
@@ -77,6 +78,8 @@ test('nothing is "ok" when its source could not be read', () => {
   f.env = { ...healthy().env, autoUpdate: null };
   const s = states(f);
   delete s.cors; // judged from St0r's own configuration, which is always known
+  assert.equal(s['audit-copy'], 'manual'); // never readable, on any installation
+  delete s['audit-copy'];
   assert.deepEqual(Object.entries(s).filter(([, v]) => v !== 'unknown'), [['urbackup-reachable', 'attention']]);
 });
 
@@ -93,8 +96,6 @@ test('each check reports the problem it is for', () => {
     ['admin-mfa', (f) => { f.accounts.value[0].mfa = false; }, /0 of 1/, ['root']],
     ['user-mfa', (f) => { f.accounts.value[1].mfa = false; }, /0 of 1/, ['ann']],
     ['stale-accounts', (f) => { f.accounts.value[0].lastLogin = ago(100); }, /1 with administrator/, ['root'], 'high'],
-    ['spanning-accounts', (f) => { f.accounts.value[1].customers = 2; }, /more than one customer/, ['ann']],
-    ['unassigned-endpoints', (f) => { f.endpoints.value[0].customer = null; }, /1 of 2/, ['pc-1']],
     ['stale-keys', (f) => { f.credentials.value[0].lastUsed = null; }, /1 of 1/, ['agent key: srv']],
     ['https', (f) => { f.transport.value.httpsRequired = false; }, /Plain HTTP/],
     ['https', (f) => { f.transport.value.bindLoopback = false; }, /trusted proxies/],
@@ -103,7 +104,6 @@ test('each check reports the problem it is for', () => {
     ['certificate', (f) => { f.transport.value.nameMatches = false; }, /does not cover/],
     ['certificate', (f) => { Object.assign(f.transport.value, { trusted: false, selfSigned: true }); }, /self-signed/, [], 'low'],
     ['urbackup-web', (f) => { f.urbackup.value.withoutPassword = true; f.host.value.urbackupWebListeners = ['0.0.0.0']; }, /cannot see firewall/, [], 'high'],
-    ['urbackup-web', (f) => { f.urbackup.value.withoutPassword = true; }, /this server only/, [], 'low'],
     ['cors', (f) => { f.env.corsLocked = false; }, /every website/],
     ['service-account', (f) => { f.host.value.uid = 0; }, /as root/, [], 'critical'],
     ['service-account', (f) => { f.host.value.helperMode = 0o777; }, /helper can be changed/, [], 'critical'],
@@ -113,21 +113,22 @@ test('each check reports the problem it is for', () => {
     ['plaintext-secrets', (f) => { Object.assign(f.secrets.value, { plaintextChannels: 2, insecureWebhooks: 1 }); }, /1 without HTTPS/, [], 'medium'],
     ['config-file', (f) => { f.host.value.envMode = 0o644; }, /other accounts can read/],
     ['config-file', (f) => { f.host.value.firstPasswordFile = true; }, /first-run password/],
-    ['urbackup-updates', (f) => { f.env.autoUpdate = false; }, /Off/],
+    ['urbackup-updates', (f) => { f.env.lastUpdate.result = 'FAILED: apt said repo.invalid'; }, /last run did not/, ['FAILED: apt said repo.invalid']],
+    ['urbackup-updates', (f) => { f.env.lastUpdate.at = ago(4); }, /4 days ago/],
     ['urbackup-reachable', (f) => { f.urbackup = no('UrBackup'); }, /could not be read/],
     ['backup-age', (f) => { f.endpoints.value[0].lastFile = ago(8).getTime(); }, /1 of 2/, ['pc-1']],
     ['backup-age', (f) => { f.endpoints.value[0].lastFile = null; }, /1 of 2/, ['pc-1']],
     ['failed-backups', (f) => { f.endpoints.value[1].fileOk = false; }, /1 endpoint/, ['pc-2']],
     ['retention', (f) => { f.retention.value.min_file_incr = 40; }, /minimum is above/, [], 'high'],
     ['retention', (f) => { Object.assign(f.retention.value, { min_file_full: 1, max_file_full: 1 }); }, /Only one full/],
-    ['offsite-copy', (f) => { f.replication.value.enabled = false; }, /no second copy/],
+    ['offsite-copy', (f) => { f.replication.value.targets[0].enabled = false; }, /nothing is copied/],
     ['offsite-copy', (f) => { f.replication.value.targets[0].lastSuccess = ago(3); }, /1 of 1/, ['standby']],
     ['storage-protection', (f) => { f.replication.value.targets[0].rootLogin = true; }, /root login/, ['standby']],
     ['database-backup', (f) => { f.dbBackups.value.newest = null; }, /no database backup/],
-    ['database-backup', (f) => { f.dbBackups.value.newest = ago(40).getTime(); }, /40 days/],
+    ['database-backup', (f) => { f.dbBackups.value.newest = ago(40).getTime(); }, /40 days/, [], 'low'],
     ['database-backup', (f) => { f.dbBackups.value.readableByOthers = 1; }, /readable by every account/],
-    ['verified-recovery', (f) => { f.recoveries.value.delete('pc-2'); }, /1 of 2/, ['pc-2']],
-    ['verified-recovery', (f) => { f.recoveries.value.set('pc-2', ago(120)); }, /1 of 2/, ['pc-2']],
+    ['verified-recovery', (f) => { f.recoveries.value.set('pc-2', ago(120)); }, /1 of 2.*outdated drill/, ['pc-2']],
+    ['verified-recovery', (f) => { f.recoveries.value.set('pc-2', null).delete('pc-1'); }, /1 endpoint with a failed/, ['pc-2']],
     ['audit-health', (f) => { f.audit.value.failedSinceStart = 2; }, /2 events/],
     ['audit-health', (f) => { f.audit.value.newest = null; }, /empty/],
     ['alerts', (f) => { f.alerts.value.mailReady = false; }, /e-mail is not set up/],
@@ -145,9 +146,41 @@ test('each check reports the problem it is for', () => {
 test('a disabled endpoint, or one with backups turned off, is not overdue; an unused feature is not applicable', () => {
   assert.equal(after1('backup-age', (f) => { Object.assign(f.endpoints.value[0], { disabled: true, lastFile: null }); }).state, 'ok');
   assert.equal(after1('unassigned-endpoints', (f) => { for (const e of f.endpoints.value) e.customer = null; }).state, 'not_applicable');
+  assert.equal(after1('urbackup-updates', (f) => { f.env.lastUpdate = null; }).state, 'ok', 'a new installation has not updated yet');
   assert.equal(after1('stale-keys', (f) => { f.credentials.value = []; }).state, 'not_applicable');
   assert.equal(after1('user-mfa', (f) => { f.accounts.value.pop(); }).state, 'not_applicable');
-  assert.equal(after1('urbackup-web', (f) => { f.host.value.urbackupWebListeners = ['0.0.0.0']; }).state, 'unknown', 'a firewall may or may not protect it');
+});
+
+test("UrBackup's own web interface is only a problem when it is open to the network without a password", () => {
+  const web = (withoutPassword, listeners) => after1('urbackup-web', (f) => { f.urbackup.value.withoutPassword = withoutPassword; f.host.value.urbackupWebListeners = listeners; });
+  for (const local of [['127.0.0.1'], ['127.0.0.1', '::1']]) {
+    assert.equal(web(true, local).state, 'ok');
+    assert.match(web(true, local).observed, /this server only.*No password is set/, 'the missing password is still mentioned');
+  }
+  assert.equal(web(true, ['127.0.0.1', '0.0.0.0']).state, 'attention');
+  assert.equal(web(true, ['::']).state, 'attention');
+  assert.equal(web(false, ['0.0.0.0']).state, 'manual', 'a firewall may or may not protect it');
+  assert.equal(web(true, []).state, 'unknown');
+});
+
+test('a choice that can be right, or what St0r can never see, is for a person to check: no alert, and never "ok"', () => {
+  const cases = [
+    ['spanning-accounts', (f) => { f.accounts.value[1].customers = 2; }, /more than one customer/, ['ann']],
+    ['unassigned-endpoints', (f) => { f.endpoints.value[0].customer = null; }, /1 of 2/, ['pc-1']],
+    ['plaintext-secrets', (f) => { f.secrets.value.plaintextChannels = 1; }, /1 channel with a readable password/],
+    ['urbackup-updates', (f) => { f.env.autoUpdate = false; }, /Off/],
+    ['urbackup-updates', (f) => { f.env.lastUpdate.result = 'SKIPPED: backups were running for the whole update window'; }, /skipped/],
+    ['offsite-copy', (f) => { f.replication.value = { enabled: false, targets: [] }; }, /cannot see copies made by other tools/],
+    ['storage-protection', () => {}, /Do not assume/],
+    ['verified-recovery', (f) => { f.recoveries.value.clear(); }, /0 of 2.*none has ever passed/, ['pc-1', 'pc-2']],
+    ['verified-recovery', (f) => { f.recoveries.value.delete('pc-2'); }, /1 of 2/, ['pc-2']],
+  ];
+  for (const [id, change, seen, affected = []] of cases) {
+    const c = after1(id, change);
+    assert.equal(c.state, 'manual', `${id}: ${c.observed}`);
+    assert.match(c.observed, seen, id);
+    assert.deepEqual(c.affected, affected, id);
+  }
 });
 
 test('names appear only in the affected list, never in the observed text', () => {
@@ -173,6 +206,7 @@ test('listeners() reads addresses from the kernel table', () => {
    2: 0100007F:D876 0100007F:9999 01 x
    3: 00000000:0050 00000000:0000 0A x`;
   assert.deepEqual(listeners(table, 55414), ['127.0.0.1', '0.0.0.0']);
+  assert.deepEqual(listeners('h\n 0: 0000000000000000FFFF00000100007F:D876 0:0 0A', 55414), ['127.0.0.1'], 'an IPv4 address in the IPv6 table');
   assert.deepEqual(listeners('h\n 0: 00000000000000000000000000000000:D876 0:0 0A', 55414), ['::']);
 });
 
@@ -212,6 +246,7 @@ test('over HTTP on a real database', { skip: mariadbMissing, timeout: 120_000 },
   await ensureAlertTables();
   const { ensureSettingsTable } = await import('../dist/services/urbackupAutoUpdate.js');
   await ensureSettingsTable();
+  sql.sql(`INSERT INTO st0r_settings (k, v) VALUES ('urbackup_auto_update_last_result', 'FAILED: x'), ('urbackup_auto_update_last_run_at', '${new Date().toISOString()}')`);
 
   const { requireAdmin } = await import('../dist/middleware/auth.js');
   mock.module('../dist/middleware/auth.js', { namedExports: { requireAdmin, authenticate: (req, res, next) => {
@@ -258,7 +293,8 @@ test('over HTTP on a real database', { skip: mariadbMissing, timeout: 120_000 },
     assert.match(by['plaintext-secrets'].observed, /1 without HTTPS/);
     assert.equal(by['database-backup'].state, 'ok', by['database-backup'].observed);
     assert.equal(by['backup-age'].state, 'ok', by['backup-age'].observed);
-    assert.equal(by['verified-recovery'].state, 'attention', 'a finished backup is not a verified recovery');
+    assert.equal(by['verified-recovery'].state, 'manual', 'a finished backup is not a verified recovery');
+    assert.match(by['urbackup-updates'].observed, /last run did not/, 'read from the stored result');
     assert.deepEqual(by['storage-protection'].affected, ['standby-name']);
     assert.equal(by.retention.state, 'unknown', 'this UrBackup does not answer the settings request');
     assert.deepEqual(body.customers.map((c) => c.name), ['Customer-Name-Ltd']);
@@ -281,6 +317,19 @@ test('over HTTP on a real database', { skip: mariadbMissing, timeout: 120_000 },
     assert.equal(checks.find((c) => c.id === 'admin-mfa').state, 'ok');
     assert.match(checks.find((c) => c.id === 'database-backup').observed, /1 file readable by every account/);
     assert.equal((await audited('security-center.view')).length, 1);
+  });
+
+  await t.test('drill results are read from the history: a failed drill is a finding, a simulated or running one is not', async () => {
+    const { clearSecurityReport } = await import('../dist/services/security/report.js');
+    const state = async (rows) => {
+      sql.sql(`DELETE FROM recovery_drill_runs; ${rows.map(([evidence, status], i) => `INSERT INTO recovery_drill_runs (id, kind, client_name, evidence, status, finished_at) VALUES ('d${i}', 'file', 'SECRET-PC', '${evidence}', '${status}', ${status === 'running' ? 'NULL' : 'NOW()'});`).join('')}`);
+      clearSecurityReport();
+      return (await call('GET', '/')).body.checks.find((c) => c.id === 'verified-recovery').state;
+    };
+    assert.equal(await state([['actual', 'failed']]), 'attention');
+    assert.equal(await state([['actual', 'failed'], ['actual', 'passed']]), 'ok');
+    assert.equal(await state([['simulated', 'passed'], ['actual', 'running']]), 'manual');
+    assert.equal(await state([]), 'manual');
   });
 
   await t.test('an exception marks a finding as accepted without changing it, and ends', async () => {

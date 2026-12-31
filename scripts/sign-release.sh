@@ -7,7 +7,8 @@
 # It also attaches a CycloneDX bill of materials for the backend, the frontend and the agent, made from the lockfiles
 # in the tarball, and SHA256SUMS over all of these files, signed with the same key.
 #
-# Run AFTER the tag is pushed and the GitHub release exists. The private key
+# Run AFTER the tag is pushed and the GitHub release exists as a DRAFT: releases are immutable, so files cannot be
+# added once it is published. The private key
 # stays on the release machine (default ~/.config/st0r-release/release_ed25519,
 # override with ST0R_RELEASE_KEY) — never commit it or put it in CI secrets.
 # Updates verify against /etc/st0r/release-signers (installed from

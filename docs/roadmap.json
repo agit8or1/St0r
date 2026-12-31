@@ -2,7 +2,7 @@
   "schema": "st0r-roadmap/2",
   "product": "St0r",
   "updated": "2026-12-30",
-  "version_reviewed": "3.2.171",
+  "version_reviewed": "3.2.173",
   "reference_installation": "The maintainer's production St0r installation: one UrBackup 2.5.x server on Ubuntu, St0r installed from signed releases, managing real endpoints over the internet.",
   "capabilities": [
     {
@@ -146,7 +146,7 @@
               "ref": "backend/tests/urbackup-server-update.test.mjs"
             }
           ],
-          "notes": "On the reference installation the nightly run started in its window and waited while backups ran, but every update from 2026-11-20 to 2026-12-01 failed: systemd-run substituted ${...} in the helper's inline script, making it a syntax error, and St0r reported only a 30-minute timeout. Fixed: the unit runs a helper action, and St0r reports a unit that stops without a result at once. The fixed helper ran on that installation on 2026-12-01 (up to date, no restart), but a scheduled run of the released fix has not been observed yet.",
+          "notes": "On the reference installation the nightly run started in its window and waited while backups ran, but every update from 2026-11-20 to 2026-12-01 failed: systemd-run substituted ${...} in the helper's inline script, making it a syntax error, and St0r reported only a 30-minute timeout. Fixed: the unit runs a helper action, and St0r reports a unit that stops without a result at once. The fixed helper ran on that installation on 2026-12-01 (up to date, no restart), and scheduled runs of the released fix succeeded there on 2026-12-29 and 2026-12-30 (up to date). Without a package source (Debian by default) apt cannot update UrBackup: St0r compares with UrBackup's latest release and says when it is behind, tested with fakes only.",
           "refs": [
             "v3.2.138"
           ]
@@ -1572,7 +1572,7 @@
               "ref": "frontend/tests/components.test.mjs"
             }
           ],
-          "notes": "Administrators only. 28 checks of accounts, exposure, keys, versions, backups, recovery and audit, each with severity, scope, what was seen, reason, steps, how to verify and how to go back. What St0r cannot see is shown as unknown, not as good. Exceptions have a scope, reason, owner and end date and never change the finding. Exports leave out names unless asked for, and are audited. Results are cached for 5 minutes; nothing is changed or sent. The role matrix test covers administrators, two unrelated customers, unassigned and disabled accounts. Not yet used on a real installation."
+          "notes": "Administrators only. 28 checks of accounts, exposure, keys, versions, backups, recovery and audit, each with severity, scope, what was seen, reason, steps, how to verify and how to go back. What St0r cannot see, or what can be a deliberate choice, is shown as 'check yourself', not as good and not as a finding. Exceptions have a scope, reason, owner and end date and never change the finding. Exports leave out names unless asked for, and are audited. Results are cached for 5 minutes; nothing is changed or sent. The role matrix test covers administrators, two unrelated customers, unassigned and disabled accounts. On one real installation 3.2.172 reported 10 findings, of which 3 were real problems; the rules were corrected for that."
         },
         {
           "id": "SEC-20",
@@ -1604,7 +1604,7 @@
               "ref": "backend/tests/release-scripts.test.mjs"
             }
           ],
-          "notes": "scripts/sign-release.sh makes a CycloneDX file for the backend, frontend and agent from the signed tarball's lockfiles and signs SHA256SUMS over every attached file. Tested with throwaway keys; not yet used for a published release. Build provenance and Windows code signing are not available."
+          "notes": "scripts/sign-release.sh makes a CycloneDX file for the backend, frontend and agent from the signed tarball's lockfiles and signs SHA256SUMS over every attached file. Tested with throwaway keys and first used for 3.2.172, whose published files were downloaded and verified. Build provenance and Windows code signing are not available."
         },
         {
           "id": "SEC-23",

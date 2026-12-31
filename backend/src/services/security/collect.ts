@@ -18,7 +18,7 @@ import { auditStoreFailures } from '../../utils/audit.js';
 import { latestTransportReport, refreshTransportReport } from '../certificateMonitor.js';
 import { databaseBackupService } from '../databaseBackup.js';
 import { getAlertRules } from '../alertRules.js';
-import { getConfig as autoUpdateConfig } from '../urbackupAutoUpdate.js';
+import { getConfig as autoUpdateConfig, getState as autoUpdateState } from '../urbackupAutoUpdate.js';
 import { decrypt } from '../secrets.js';
 import { UrBackupService } from '../urbackup.js';
 import type {
@@ -82,7 +82,9 @@ export function listeners(table: string, port: number): string[] {
     const [, local, , state] = line.trim().split(/\s+/);
     if (state !== '0A' || !local?.endsWith(`:${wanted}`)) continue;
     const hex = local.slice(0, -5);
-    if (hex.length === 8) out.push(hex.match(/../g)!.reverse().map((b) => parseInt(b, 16)).join('.'));
+    // An IPv4 address in the IPv6 table (::ffff:127.0.0.1) counts as that IPv4 address.
+    const v4 = hex.length === 8 ? hex : /^0{16}FFFF0000([0-9A-F]{8})$/.exec(hex)?.[1];
+    if (v4) out.push(v4.match(/../g)!.reverse().map((b) => parseInt(b, 16)).join('.'));
     else out.push(/^0{32}$/.test(hex) ? '::' : hex === '00000000000000000000000001000000' ? '::1' : 'an IPv6 address');
   }
   return out;
@@ -189,11 +191,11 @@ async function endpoints(urbackup: UrBackupService): Promise<EndpointFact[]> {
   }));
 }
 
-/** Newest drill per endpoint that restored real data and passed. Simulations never count. */
-async function recoveries(): Promise<Map<string, Date>> {
+/** Endpoints with a finished drill that restored real data, and when one last passed. Simulations never count. */
+async function recoveries(): Promise<Map<string, Date | null>> {
   const rows = await query<any[]>(
-    "SELECT client_name, MAX(finished_at) AS at FROM recovery_drill_runs WHERE evidence = 'actual' AND status = 'passed' GROUP BY client_name");
-  return new Map(rows.map((r) => [String(r.client_name).toLowerCase(), new Date(r.at)]));
+    "SELECT client_name, MAX(IF(status = 'passed', finished_at, NULL)) AS at FROM recovery_drill_runs WHERE evidence = 'actual' AND status <> 'running' GROUP BY client_name");
+  return new Map(rows.map((r) => [String(r.client_name).toLowerCase(), date(r.at)]));
 }
 
 export const RETENTION_KEYS = ['min_file_incr', 'max_file_incr', 'min_file_full', 'max_file_full',
@@ -262,7 +264,7 @@ export async function collectFacts(): Promise<Facts> {
     observe('The database backup folder', dbBackups),
     observe('The audit log', auditHealth),
     observe('The alert settings', () => alerts(urbackup)),
-    observe('The update settings', autoUpdateConfig),
+    observe('The update settings', async () => ({ config: await autoUpdateConfig(), state: await autoUpdateState() })),
   ]);
   return {
     accounts: acc, host: hst, transport: tls, secrets: sec, credentials: cred, software: soft, urbackup: login, endpoints: ends,
@@ -270,7 +272,8 @@ export async function collectFacts(): Promise<Facts> {
     env: {
       appKeyValid: /^[0-9a-f]{64}/i.test(process.env.APP_SECRET_KEY ?? ''), jwtLength: (process.env.JWT_SECRET ?? '').length,
       corsLocked: !corsOriginAllowed('https://other-site.invalid', process.env), production: process.env.NODE_ENV === 'production',
-      autoUpdate: auto.ok ? auto.value.enabled : null,
+      autoUpdate: auto.ok ? auto.value.config.enabled : null,
+      lastUpdate: auto.ok && auto.value.state.lastResult ? { result: auto.value.state.lastResult, at: date(auto.value.state.lastRunAt) } : null,
     },
   };
 }

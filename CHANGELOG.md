@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.173] - 2026-12-30
+
+Fewer false alerts in the Security Center, and honest UrBackup update messages. No database migrations, no new settings
+and no dependency updates.
+
+### Changed
+- The Security Center raises fewer false alerts (SEC-19). "Needs attention" is now only for a problem St0r observed. What it
+  cannot see, or what can be a deliberate choice, is shown as "Check yourself", without a severity and never as OK:
+  replication that is off, storage protection, forwarding of the audit log, endpoints without a recovery drill or a
+  customer, read-only accounts with several customers, automatic UrBackup updates that are off, and alert channels.
+- UrBackup's own web interface is OK when it answers on this server only, with or without a password. Without a password
+  it is still a finding when it listens on the network. A local address in the IPv6 table is now recognised as local.
+- A failed or outdated recovery drill is a finding, also when that endpoint never passed one. Replication that is on
+  without an active target is a finding.
+- Automatic UrBackup updates are a finding when the last one failed or none ran for three days. Until now "on" was enough.
+
+### Fixed
+- St0r said "UrBackup server is up to date" on servers without a package source for UrBackup, whatever had been released.
+  This affects Debian, where the installer uses UrBackup's own package file. St0r now compares with UrBackup's latest
+  release there, and says when a newer version has to be installed by hand (URB-5).
+
+## [3.2.172] - 2026-12-30
+
 One database migration (017, a table for accepted findings). No new settings and no dependency updates.
 
 ### Added

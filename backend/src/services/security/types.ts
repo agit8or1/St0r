@@ -6,9 +6,10 @@ export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
 
 /**
  * ok: observed and as recommended. attention: observed and not as recommended.
- * unknown: it applies, but St0r could not observe it. not_applicable: the feature is not in use here.
+ * unknown: St0r should have been able to read it, but could not. manual: St0r cannot judge it, so a person has to.
+ * not_applicable: the feature is not in use here.
  */
-export type CheckState = 'ok' | 'attention' | 'unknown' | 'not_applicable';
+export type CheckState = 'ok' | 'attention' | 'unknown' | 'manual' | 'not_applicable';
 
 export type Area = 'access' | 'exposure' | 'keys' | 'software' | 'backups' | 'recovery' | 'audit';
 
@@ -90,11 +91,14 @@ export interface Facts {
   /** Whether UrBackup answered, and whether it let St0r in without a password. */
   urbackup: Observed<{ withoutPassword: boolean }>;
   endpoints: Observed<EndpointFact[]>;
-  recoveries: Observed<Map<string, Date>>;
+  /** Per endpoint with a finished drill on real data: when one last passed, or null when none did. */
+  recoveries: Observed<Map<string, Date | null>>;
   retention: Observed<Record<string, number>>;
   replication: Observed<ReplicationFact>;
   dbBackups: Observed<DbBackupFact>;
   audit: Observed<AuditFact>;
   alerts: Observed<{ rules: number; mailReady: boolean; pushoverReady: boolean; wantsMail: boolean; wantsPushover: boolean }>;
-  env: { appKeyValid: boolean; jwtLength: number; corsLocked: boolean; production: boolean; autoUpdate: boolean | null };
+  env: { appKeyValid: boolean; jwtLength: number; corsLocked: boolean; production: boolean; autoUpdate: boolean | null;
+    /** The last nightly UrBackup update: its result line, and when. Null before the first one. */
+    lastUpdate: { result: string; at: Date | null } | null };
 }

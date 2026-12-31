@@ -49,7 +49,7 @@ export interface SecurityReport {
 
 const LIMITATIONS = [
   'This is an automated self-check by St0r of one installation. It is not an audit, a certification or a statement of compliance.',
-  'St0r cannot see firewall rules, storage snapshots or immutability, journal forwarding, or copies made by other tools. Such checks say "unknown".',
+  'St0r cannot see firewall rules, storage snapshots or immutability, journal forwarding, or copies made by other tools. Such checks say "check yourself", never "OK".',
   'A finished backup or an accepted restore request is not counted as recovery. Only drills that restored real data and passed are.',
   'An exception records that a finding was accepted. It does not change the finding.',
 ];
@@ -60,7 +60,7 @@ export async function securityReport({ recheck = false } = {}): Promise<Security
   const checked_at = new Date(snap.at).toISOString();
   const active = all.filter((e) => inForce(e, now));
   const checks = snap.checks.map((c) => ({ ...c, checked_at, exception: active.find((e) => e.check_id === c.id) ?? null }));
-  const summary = { ok: 0, attention: 0, unknown: 0, not_applicable: 0, accepted: 0 };
+  const summary = { ok: 0, attention: 0, unknown: 0, manual: 0, not_applicable: 0, accepted: 0 };
   for (const c of checks) summary[c.state !== 'ok' && c.state !== 'not_applicable' && c.exception ? 'accepted' : c.state]++;
   return {
     schema: 'st0r-security-report/1', generated_at: now.toISOString(), checked_at, st0r_version: snap.version,

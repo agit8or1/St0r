@@ -1,11 +1,12 @@
 import { FormEvent, useState } from 'react';
-import { CircleCheck, CircleHelp, CircleMinus, CircleAlert, ClipboardCheck } from 'lucide-react';
-import { ShownState, STATE_LABELS, shownState } from '../utils/securityState';
+import { CircleCheck, CircleHelp, CircleMinus, CircleAlert, ClipboardCheck, Eye } from 'lucide-react';
+import { needsAnswer, ShownState, STATE_LABELS, shownState } from '../utils/securityState';
 import type { NewSecurityException, SecurityCheck } from '../types/security';
 
 const BADGES = {
   attention: { icon: CircleAlert, tone: 'text-red-700 dark:text-red-300' },
   unknown: { icon: CircleHelp, tone: 'text-amber-700 dark:text-amber-300' },
+  manual: { icon: Eye, tone: 'text-blue-700 dark:text-blue-300' },
   accepted: { icon: ClipboardCheck, tone: 'text-purple-700 dark:text-purple-300' },
   ok: { icon: CircleCheck, tone: 'text-green-700 dark:text-green-300' },
   not_applicable: { icon: CircleMinus, tone: 'text-gray-600 dark:text-gray-400' },
@@ -57,7 +58,7 @@ function Row({ name, children }: { name: string; children: React.ReactNode }) {
 export function SecurityCheckCard({ check: c, open, onAccept }: { check: SecurityCheck; open?: boolean; onAccept: (e: NewSecurityException) => Promise<void> }) {
   const [accepting, setAccepting] = useState(false);
   const state = shownState(c);
-  const finding = c.state === 'attention' || c.state === 'unknown';
+  const finding = needsAnswer(c);
   return (
     <li>
       <details open={open} className="border-b border-gray-200 py-3 dark:border-gray-700">
@@ -68,7 +69,7 @@ export function SecurityCheckCard({ check: c, open, onAccept }: { check: Securit
               <span className="block text-sm text-gray-600 dark:text-gray-400">{c.observed}</span>
             </span>
             <span className="flex items-baseline gap-3">
-              {finding && <span className="text-xs text-gray-600 dark:text-gray-400">Severity: {c.severity}</span>}
+              {finding && c.state !== 'manual' && <span className="text-xs text-gray-600 dark:text-gray-400">Severity: {c.severity}</span>}
               <StateBadge state={state} />
             </span>
           </span>
@@ -87,7 +88,7 @@ export function SecurityCheckCard({ check: c, open, onAccept }: { check: Securit
           <div className="pl-4 print:hidden">
             {accepting
               ? <ExceptionForm check={c} onCancel={() => setAccepting(false)} onSave={async (e) => { await onAccept(e); setAccepting(false); }} />
-              : <button type="button" onClick={() => setAccepting(true)} className="mt-3 text-sm text-primary-600 hover:underline dark:text-primary-400">Accept this finding for a limited time</button>}
+              : <button type="button" onClick={() => setAccepting(true)} className="mt-3 text-sm text-primary-600 hover:underline dark:text-primary-400">{c.state === 'manual' ? 'Record that you checked this' : 'Accept this finding for a limited time'}</button>}
           </div>
         )}
       </details>
