@@ -1,11 +1,11 @@
 {
-  "version": "3.2.173",
-  "releaseDate": "2026-12-30",
+  "version": "3.2.174",
+  "releaseDate": "2026-12-31",
   "changelog": [
-    "The Security Center raises fewer false alerts. \"Needs attention\" is now only for a problem St0r observed; what it cannot see or what can be a deliberate choice is shown as \"Check yourself\", without a severity.",
-    "UrBackup's own web interface is OK when it answers on this server only, with or without a password. Without a password it is still a finding when it listens on the network.",
-    "New findings: a failed or outdated recovery drill, replication that is on without an active target, and automatic UrBackup updates that failed or have not run for three days.",
-    "Fixed: on servers without a package source for UrBackup, such as Debian, St0r always said UrBackup was up to date. It now compares with UrBackup's latest release and says when a newer version has to be installed by hand.",
-    "No database migrations, no new settings and no dependency updates."
+    "UrBackup updates on Debian 12 and 13: new installations get UrBackup from its maintainer's signed package source, so automatic updates work there as on Ubuntu.",
+    "Existing Debian servers are not changed by themselves. The About page offers administrators to add the package source and asks for confirmation first.",
+    "The server accepts only the UrBackup server package from that source, and only with the maintainer's key.",
+    "Dependency updates: nodemailer 11.2.1, lucide-react 1.96.0, and newer build and test tools, including a security fix in ws, which only the tests use.",
+    "No database migrations and no new settings."
   ]
 }

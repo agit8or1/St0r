@@ -1,6 +1,6 @@
 {
   "name": "urbackup-gui-backend",
-  "version": "3.2.173",
+  "version": "3.2.174",
   "description": "Backend API for UrBackup GUI",
   "main": "dist/server.js",
   "type": "module",
