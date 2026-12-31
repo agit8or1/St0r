@@ -1,7 +1,7 @@
 {
   "schema": "st0r-dev-status/2",
   "product": "St0r",
-  "updated": "2026-12-28",
+  "updated": "2026-12-30",
   "source": "docs/roadmap.json",
   "method": {
     "scope": "Indicators cover current-release items only. Future items are listed but excluded. Percentages are rounded down.",
@@ -86,37 +86,37 @@
     "development": {
       "label": "Development completion",
       "percent": 99.1,
-      "credit": 87.25,
-      "of": 88
+      "credit": 91.25,
+      "of": 92
     },
     "testing": {
       "label": "Testing & validation",
-      "percent": 96.5,
-      "count": 85,
-      "of": 88
+      "percent": 96.7,
+      "count": 89,
+      "of": 92
     },
     "readiness": {
       "label": "Production readiness",
-      "percent": 69.3,
-      "count": 61,
-      "of": 88
+      "percent": 68.4,
+      "count": 63,
+      "of": 92
     }
   },
-  "items_current": 88,
-  "items_future": 21,
+  "items_current": 92,
+  "items_future": 23,
   "implementation": {
-    "complete": 87,
+    "complete": 91,
     "substantial": 0,
     "partial": 0,
     "early": 1,
     "not_started": 0
   },
   "states": {
-    "validated": 61,
-    "tested": 24,
+    "validated": 63,
+    "tested": 26,
     "untested": 2,
     "in_development": 1,
-    "future": 21
+    "future": 23
   },
   "capabilities": [
     {
@@ -380,17 +380,17 @@
     {
       "id": "security",
       "title": "Security and access control",
-      "current": 18,
-      "future": 0,
+      "current": 21,
+      "future": 2,
       "development": 100,
       "testing": 100,
-      "readiness": 83.3,
+      "readiness": 76.1,
       "states": {
-        "validated": 15,
-        "tested": 3,
+        "validated": 16,
+        "tested": 5,
         "untested": 0,
         "in_development": 0,
-        "future": 0
+        "future": 2
       }
     },
     {
@@ -444,13 +444,13 @@
     {
       "id": "testing",
       "title": "Testing and production readiness",
-      "current": 7,
+      "current": 8,
       "future": 1,
       "development": 100,
       "testing": 100,
       "readiness": 100,
       "states": {
-        "validated": 7,
+        "validated": 8,
         "tested": 0,
         "untested": 0,
         "in_development": 0,
@@ -1432,6 +1432,66 @@
       "state": "validated"
     },
     {
+      "id": "SEC-19",
+      "category": "security",
+      "title": "Security Center: read-only checks of an installation, exceptions, printable report and export",
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
+    },
+    {
+      "id": "SEC-20",
+      "category": "security",
+      "title": "Encrypt the remaining stored credentials: alert channels, two-factor secrets, Pushover keys",
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "future"
+    },
+    {
+      "id": "SEC-21",
+      "category": "security",
+      "title": "Administrator reset of a lost two-factor device, and sign-out that ends the session on the server",
+      "release": "future",
+      "implementation": "not_started",
+      "credit": 0,
+      "requires": "test",
+      "tested": false,
+      "validated": false,
+      "state": "future"
+    },
+    {
+      "id": "SEC-22",
+      "category": "security",
+      "title": "Bills of materials and signed checksums attached to each release",
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "production",
+      "tested": true,
+      "validated": false,
+      "state": "tested"
+    },
+    {
+      "id": "SEC-23",
+      "category": "security",
+      "title": "Client version list limited to visible endpoints; database backups readable by the service account only",
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
+    },
+    {
       "id": "INTG-1",
       "category": "integrations",
       "title": "Hashed, scoped and revocable integration tokens",
@@ -1759,6 +1819,18 @@
       "id": "TST-8",
       "category": "testing",
       "title": "Weekly review with a machine-readable audit report (PASS / FAIL / WARNING / NOT RUN / NOT APPLICABLE / UNAVAILABLE)",
+      "release": "current",
+      "implementation": "complete",
+      "credit": 1,
+      "requires": "test",
+      "tested": true,
+      "validated": true,
+      "state": "validated"
+    },
+    {
+      "id": "TST-9",
+      "category": "testing",
+      "title": "Public security evidence generated from reviewed inputs and checked against the code",
       "release": "current",
       "implementation": "complete",
       "credit": 1,

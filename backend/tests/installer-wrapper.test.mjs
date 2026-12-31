@@ -88,6 +88,20 @@ test('the St0r Desktop UI is only in the installer that asks for it, and has its
   assert.match(nsi, /File "\/oname=St0r-Desktop\.exe" "\/srv\/St0r-Desktop\.exe"/);
   // After the UrBackup client is in place, never instead of it.
   assert.ok(nsi.indexOf('File "/oname=St0r-Desktop.exe"') > nsi.indexOf('UrBackupClientSetup.exe" /S'));
+  // The version it is listed under is the one the program shows on its Settings page.
+  const version = /"DisplayVersion" "([\d.]+)"/.exec(nsi)[1];
+  assert.ok(readFileSync(new URL('../../desktop/src/pages.h', import.meta.url), 'utf8').includes(`L"Desktop UI ${version}"`), version);
+  // On the desktop and in the Start menu, and opened when done, but not as administrator or after a silent install.
+  for (const place of ['$DESKTOP', '$SMPROGRAMS']) {
+    assert.ok(nsi.includes(`CreateShortcut "${place}\\St0r Desktop UI.lnk"`), place);
+    assert.ok(nsi.includes(`Delete "${place}\\St0r Desktop UI.lnk"`), `${place} uninstall`);
+  }
+  assert.match(nsi, /\$\{IfNot\} \$\{Silent\}\s+Exec '"\$WINDIR\\explorer\.exe" /);
+  // UrBackup's own tray program asks the user before a restore overwrites files: it must still start with Windows.
+  // The app itself starts with Windows only when chosen, and never touches UrBackup's entry.
+  assert.match(nsi, /\$\{If\} \$TRAY == 1\s+WriteRegStr HKLM "[^"]+\\Run" "St0r Desktop UI" '"[^"]+St0r-Desktop\.exe" \/tray'/);
+  assert.match(nsi, /Function \.onInit\s+StrCpy \$TRAY 0/);
+  assert.doesNotMatch(nsi, /\\Run" "UrBackup/);
   // Its uninstaller removes its own files by name, not a folder tree, and leaves UrBackup alone.
   const uninstall = nsi.slice(nsi.indexOf('Section "Uninstall"'));
   assert.doesNotMatch(uninstall, /RMDir \/r|UrBackup/);

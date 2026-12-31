@@ -29,12 +29,12 @@
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dev-status-dark.svg">
-  <img alt="Development status: development completion 99.1%, testing and validation 96.5%, production readiness 69.3%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
+  <img alt="Development status: development completion 99.1%, testing and validation 96.7%, production readiness 68.4%; progress by area and the state of backups, replication, verified recovery and immutable backups" src="docs/dev-status.svg" width="880">
 </picture></a>
 
-**Development completion 99.1%** · **Testing & validation 96.5%** · **Production readiness 69.3%**. These measure different things and are never combined; they cover the 88 current-release items, and 21 future items are listed but not counted.
+**Development completion 99.1%** · **Testing & validation 96.7%** · **Production readiness 68.4%**. These measure different things and are never combined; they cover the 92 current-release items, and 23 future items are listed but not counted.
 
-Validated **61** · Implemented, tested **24** · Implemented, untested **2** · In development **1** · Future **21**.
+Validated **63** · Implemented, tested **26** · Implemented, untested **2** · In development **1** · Future **23**.
 
 | Capability | State |
 |---|---|
@@ -58,15 +58,15 @@ Validated **61** · Implemented, tested **24** · Implemented, untested **2** ·
 | Backup integrity and ransomware resilience | 1 | 4 | 100% | 100% | 100% |
 | Alerts and notifications | 3 | 1 | 100% | 100% | 33.3% |
 | Customer reporting | 3 | 1 | 100% | 100% | 33.3% |
-| Security and access control | 18 | 0 | 100% | 100% | 83.3% |
+| Security and access control | 21 | 2 | 100% | 100% | 76.1% |
 | Clientst0r and Rem0te integrations | 2 | 5 | 100% | 100% | 0% |
 | Installation and upgrades | 4 | 2 | 100% | 100% | 100% |
 | User interface and experience | 6 | 1 | 100% | 100% | 100% |
-| Testing and production readiness | 7 | 1 | 100% | 100% | 100% |
+| Testing and production readiness | 8 | 1 | 100% | 100% | 100% |
 
 </details>
 
-[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-28
+[Roadmap](ROADMAP.md) · [How progress is measured](ROADMAP.md#how-progress-is-measured) · [Status data (JSON)](docs/dev-status.json) · roadmap as of 2026-12-30
 <!-- dev-status:end -->
 
 ---
@@ -78,6 +78,23 @@ replicating the backup store offsite.
 **It does not replace the backup engine.** UrBackup still performs every backup, owns the storage, and
 decides what is recoverable. St0r reads UrBackup's own database and API and presents them; it changes
 UrBackup's settings only where you ask it to. Stop St0r and backups carry on exactly as before.
+
+## Security & Transparency
+
+St0r can reach every backup on your server, so this comes before the features.
+
+- **One protection:** only administrators can restore, delete or change anything, and the server enforces it.
+- **Its limit:** an administrator, or anyone who controls the server, can delete all backups. St0r does not make backups
+  immutable, and replication copies deletions.
+- **What you need to do:** turn on two-factor sign-in, and keep a second copy that the backup server cannot delete.
+
+[How it works and what an attacker could do](docs/security/architecture.md) · [What St0r connects to](docs/security/outbound.md) ·
+[Hardening checklist](docs/security/hardening.md) · [Test evidence](docs/security/evidence.md) ·
+[Verify a release](docs/security/release-verification.md) · [Supported versions](SECURITY.md#supported-versions) ·
+[Advisories](https://github.com/agit8or1/St0r/security/advisories) · [Report privately](https://github.com/agit8or1/St0r/security/advisories/new) ·
+[All pages](docs/security/README.md) · [MSP Zero security](https://mspzero.com/security)
+
+---
 
 <img src="docs/images/github/dashboard-light.png" alt="St0r dashboard: nine endpoints with eight online, fifty-six successful and three failed backup jobs over seven days, healthy replication, server resource gauges, backup storage capacity, three running backups with live progress, and one endpoint flagged as needing attention" width="100%">
 
@@ -100,6 +117,11 @@ offsite copy and check it against a checksum St0r keeps separately, and can opti
 as an isolated, disposable Proxmox clone and check an application service. Backup, replication and
 verified recovery are shown as three separate statuses, with a customer-facing report.
 See [docs/recovery-verification.md](docs/recovery-verification.md).
+
+**An optional Windows app for endpoints.** *St0r Desktop* shows backup status, starts and pauses backups and opens
+logs and settings on the PC itself, next to the unchanged UrBackup client. Contributed by
+[@Dezperados](https://github.com/Dezperados). It is a preview and not code-signed yet; see
+[desktop/README.md](desktop/README.md).
 
 > Replication copies your backup store to another machine. It does not make backups immutable:
 > deletions and corruption replicate too. Recovery drills show whether what reached the copy can
@@ -303,6 +325,8 @@ Manual, step-by-step installation is in [docs/installation.md](docs/installation
 
 ---
 
+<a id="security-assurance"></a>
+
 ## Security & Code Quality
 
 Security, reliability and code quality are ongoing priorities throughout St0r's development. We use several
@@ -318,8 +342,8 @@ Our development practices include:
 - **Automated code analysis.** Automated checks for coding errors, insecure patterns, poor code construction,
   unnecessary complexity and duplication.
 - **Dependency and supply-chain security.** Third-party libraries are reviewed for security, maintenance,
-  licensing and compatibility. Locked dependencies are integrity-checked, and a software bill of materials is
-  produced.
+  licensing and compatibility. Locked dependencies are integrity-checked. CI makes a bill of materials for each
+  commit on `main`, and releases include one since 3.2.172.
 - **Credential and secret protection.** Automated checks help prevent the accidental exposure of passwords, API
   keys, tokens and other sensitive information.
 - **Performance and efficiency.** Reviews of page load size, API request volume, startup time and resource use.
@@ -344,7 +368,8 @@ quality of St0r.
 
 The live results of the checks are in [GitHub Actions](https://github.com/agit8or1/St0r/actions). How we work is
 in the [engineering standards](docs/ENGINEERING_STANDARDS.md), the [testing guide](docs/TESTING.md) and the
-[contributing guide](CONTRIBUTING.md).
+[contributing guide](CONTRIBUTING.md). MSP Zero's common rules are in the
+[secure development standard](SECURITY-ASSURANCE.md). Badges show the last run of a job, not a security rating.
 
 Sign-ins, access to backup data and every change made through St0r are recorded in a searchable audit log
 (**Audit Log**, administrators only).
@@ -354,6 +379,11 @@ Sign-ins, access to backup data and every change made through St0r are recorded 
 Questions and bug reports: [GitHub Issues](https://github.com/agit8or1/St0r/issues).
 Pull requests are welcome — please open an issue first for anything substantial, and see
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Credits.** [@Dezperados](https://github.com/Dezperados) came up with St0r Desktop, the optional Windows app, and
+contributed its original design and source ([#112](https://github.com/agit8or1/St0r/issues/112)). They also asked for the
+phone and tablet layout and supplied a working set of changes for it
+([#107](https://github.com/agit8or1/St0r/issues/107)).
 
 ---
 
@@ -389,9 +419,3 @@ This project is part of [MSP Zero](https://mspzero.com/), an independent collect
 <div align="center">
 <sub>Project managed by <b>Mia</b> the GSD 🐾 · <a href="https://mspreboot.com">mspreboot.com</a></sub>
 </div>
-
-## Security assurance
-
-[![Security checks](https://github.com/agit8or1/St0r/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/agit8or1/St0r/actions/workflows/security.yml) [![Source security evidence](https://github.com/agit8or1/St0r/actions/workflows/msz-source-evidence.yml/badge.svg?branch=main)](https://github.com/agit8or1/St0r/actions/workflows/msz-source-evidence.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/agit8or1/St0r/badge)](https://scorecard.dev/viewer/?uri=github.com/agit8or1/St0r)
-
-See the [secure development standard](SECURITY-ASSURANCE.md), [vulnerability disclosure policy](SECURITY.md), and [CI evidence](https://github.com/agit8or1/St0r/actions). Workflow badges report actual runs, not a guarantee of security or certification. Source SBOMs and attestations apply to their identified source snapshot, not separate release binaries.

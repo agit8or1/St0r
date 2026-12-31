@@ -9,6 +9,16 @@ import type { UserScope } from './scope.js';
 export interface AuthRequest extends Request<Record<string, string>> {
   user?: JWTPayload;
   scope?: UserScope;
+  /** Why this request is refused, for the audit log. `false`: this 403 is not a refusal of the signed-in user. */
+  refusal?: Refusal | false;
+}
+
+export interface Refusal {
+  reason: string;
+  clientId?: unknown;
+  client?: unknown;
+  backupId?: unknown;
+  path?: unknown;
 }
 
 /**
@@ -127,6 +137,9 @@ export async function authenticate(
       const path = req.originalUrl.split('?')[0];
       if (!PASSWORD_CHANGE_ALLOWLIST.some((re) => re.test(path))) {
         logger.warn('Request blocked: password change required');
+        // Names the account in the audit log. The request goes no further.
+        req.user = { ...decoded, isAdmin: account.isAdmin };
+        req.refusal = { reason: 'password change required' };
         res.status(403).json({ error: 'You must change your password before continuing', code: PASSWORD_CHANGE_REQUIRED });
         return;
       }
@@ -149,6 +162,7 @@ export function requireAdmin(
   next: NextFunction
 ): void {
   if (!req.user?.isAdmin) {
+    req.refusal = { reason: 'administrators only' };
     res.status(403).json({ error: 'Admin access required' });
     return;
   }
@@ -226,5 +240,6 @@ export async function requireWriteAccess(
     return;
   }
   logger.warn('Write blocked: read-only account');
+  req.refusal = { reason: 'read-only account' };
   res.status(403).json({ error: 'Your account is read-only' });
 }

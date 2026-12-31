@@ -258,6 +258,7 @@ export async function getFilesInBackup(req: AuthRequest, res: Response): Promise
     const resolvedBase = resolveStoragePath(backupBasePath, 'Backup path not found');
     const resolvedFull = resolveStoragePath(fullPath, 'Path not found in backup');
     if (!resolvedFull.startsWith(resolvedBase + '/') && resolvedFull !== resolvedBase) {
+      req.refusal = { reason: 'path outside the backup', clientId, client: client.name, backupId, path };
       res.status(403).json({ error: 'Access denied' });
       return;
     }
@@ -312,6 +313,7 @@ export async function getFilesInBackup(req: AuthRequest, res: Response): Promise
         return;
       }
       if (error.code === 'EACCES') {
+        req.refusal = false; // St0r's own file permissions, not the user's
         res.status(403).json({ error: 'Permission denied' });
         return;
       }
@@ -370,6 +372,7 @@ export async function downloadFile(req: AuthRequest, res: Response): Promise<voi
     const resolvedDlFull = resolveStoragePath(fullPath, 'File not found');
     if (!isWithin(resolvedDlBase, resolvedDlFull)) {
       logger.warn('[browse] download rejected outside the client folder');
+      req.refusal = { reason: 'path outside the backup', clientId, client: client.name, backupId, path };
       res.status(403).json({ error: 'Invalid file path' });
       return;
     }
@@ -385,6 +388,7 @@ export async function downloadFile(req: AuthRequest, res: Response): Promise<voi
     } catch (err) {
       if (err instanceof OutsideRootError) {
         logger.warn('[browse] download refused after the file path changed');
+        req.refusal = { reason: 'path outside the backup', clientId, client: client.name, backupId, path };
         res.status(403).json({ error: 'Invalid file path' });
         return;
       }
@@ -517,6 +521,7 @@ export async function downloadFolder(req: AuthRequest, res: Response): Promise<v
     const resolvedFull = resolveStoragePath(fullPath, 'Folder not found');
     if (!isWithin(resolvedBase, resolvedFull)) {
       logger.warn('[browse] folder download rejected outside the client folder');
+      req.refusal = { reason: 'path outside the backup', clientId, client: client.name, backupId, path };
       res.status(403).json({ error: 'Invalid path' }); return;
     }
 

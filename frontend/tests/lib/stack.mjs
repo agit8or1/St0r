@@ -36,7 +36,7 @@ export const until = async (what, fn, timeoutMs = 30000) => {
   }
 };
 
-export async function startStack({ work, mustChangePassword = true }) {
+export async function startStack({ work, mustChangePassword = true, env = {} }) {
   const procs = [];
   const start = (cmd, args, opts, name) => {
     const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], ...opts });
@@ -95,8 +95,10 @@ export async function startStack({ work, mustChangePassword = true }) {
         JWT_SECRET: randomBytes(32).toString('hex'), APP_SECRET_KEY: randomBytes(32).toString('hex'),
         URBACKUP_API_URL: `http://127.0.0.1:${mockPort}/x`, URBACKUP_URL: `http://127.0.0.1:${mockPort}`,
         URBACKUP_USERNAME: 'admin', URBACKUP_PASSWORD: '', URBACKUP_DB_PATH: join(work, 'no-urbackup.db'),
+        ST0R_DB_BACKUP_DIR: join(work, 'db-backups'), // never the installed St0r's
         // One browser loads dozens of pages a minute here, far past the 200-a-minute API limit for people.
         STOR_API_RATE_LIMIT: '100000',
+        ...env,
       },
     }, 'backend');
     const base = `http://127.0.0.1:${port}`;

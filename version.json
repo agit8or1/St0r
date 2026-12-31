@@ -1,10 +1,11 @@
 {
-  "version": "3.2.167",
-  "releaseDate": "2026-12-27",
+  "version": "3.2.173",
+  "releaseDate": "2026-12-30",
   "changelog": [
-    "New on an endpoint's page: Windows + St0r Desktop (preview), UrBackup's Windows client with the endpoint's settings plus a native St0r app. The standard Windows download is unchanged. 64-bit Windows, not code-signed.",
-    "The About page no longer scrolls sideways on phones.",
-    "Agit8or Connect (off by default): waiting backup events are no longer sent under an endpoint's old customer after it moves.",
-    "One small database migration (016), applied automatically. No dependency changes."
+    "The Security Center raises fewer false alerts. \"Needs attention\" is now only for a problem St0r observed; what it cannot see or what can be a deliberate choice is shown as \"Check yourself\", without a severity.",
+    "UrBackup's own web interface is OK when it answers on this server only, with or without a password. Without a password it is still a finding when it listens on the network.",
+    "New findings: a failed or outdated recovery drill, replication that is on without an active target, and automatic UrBackup updates that failed or have not run for three days.",
+    "Fixed: on servers without a package source for UrBackup, such as Debian, St0r always said UrBackup was up to date. It now compares with UrBackup's latest release and says when a newer version has to be installed by hand.",
+    "No database migrations, no new settings and no dependency updates."
   ]
 }

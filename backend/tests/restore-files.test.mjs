@@ -8,6 +8,7 @@
 import { test, mock, after } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { startFakeUrBackup } from './fixtures/fake-urbackup.mjs';
 
 const ub = await startFakeUrBackup();
@@ -43,7 +44,7 @@ mock.module('../dist/services/urbackupDb.js', { namedExports: {
     async getFileBackups(clientId) { return clientId === 1 ? [{ id: 7, path: '201130-1200' }] : [{ id: 9, path: 'x' }]; }
   },
 } });
-const { requireAdmin } = await import('../dist/middleware/auth.js');
+const { requireAdmin, authenticate: realAuthenticate } = await import('../dist/middleware/auth.js');
 mock.module('../dist/middleware/auth.js', { namedExports: {
   requireAdmin,
   authenticate: (req, _res, next) => { req.user = JSON.parse(req.headers['x-test-user'] || 'null') ?? undefined; next(); },
@@ -55,10 +56,14 @@ const { restoreFiles } = await import('../dist/controllers/browse.js');
 const app = express();
 app.use(express.json());
 app.use('/api/browse', browseRoutes);
+// Limited like the server's /api routes; the limit is far above what the tests send.
+app.use('/real/', rateLimit({ windowMs: 60_000, limit: 1000 }));
+app.use('/real/browse', realAuthenticate, browseRoutes);
 const server = app.listen(0, '127.0.0.1');
 await new Promise((r) => server.once('listening', r));
 after(() => new Promise((r) => server.close(r)));
 const base = `http://127.0.0.1:${server.address().port}/api/browse/restore`;
+const realBase = base.replace('/api/', '/real/');
 
 const admin = { userId: 1, username: 'admin', isAdmin: true };
 const viewer = { userId: 10, username: 'tech', isAdmin: false };
@@ -172,4 +177,41 @@ test('the controller itself refuses another customer\'s endpoint', async () => {
   await restoreFiles({ user: viewer, body: { clientId: 2, backupId: 9, paths: ['/a'] }, ip: '::1' }, res);
   assert.equal(res.code, 403);
   assert.equal(ub.restores.length, 0);
+});
+
+// ── Who may restore, what "started" means, and which backup is used ──────────────────────────────────────
+
+test('a request without a session, or from a deactivated account, never reaches UrBackup', async () => {
+  // The real session check, in front of the same route table the server mounts.
+  reset();
+  const { default: jwt } = await import('jsonwebtoken');
+  const dead = jwt.sign({ userId: 99, username: 'gone', isAdmin: true, credentialVersion: 'x' }, 'some-other-secret');
+  for (const headers of [{}, { cookie: 'auth_token=not-a-token' }, { authorization: `Bearer ${dead}` }]) {
+    const r = await fetch(realBase, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ clientId: 1, backupId: 7, paths: ['/C/a.txt'] }) });
+    assert.equal(r.status, 401);
+  }
+  assert.equal(ub.restores.length, 0);
+  assert.deepEqual(auditRows, []);
+});
+
+test('an accepted request is reported as started, never as recovered', async () => {
+  reset();
+  const r = await restore({ clientId: 1, backupId: 7, paths: ['/C/a.txt'] });
+  assert.equal(r.status, 200);
+  assert.match(r.body.message, /initiated/i);
+  assert.doesNotMatch(JSON.stringify(r.body), /complete|recovered|verified|finished/i);
+  // St0r asks once and does not follow the transfer: nothing here can know how it ended.
+  assert.equal(ub.requests.filter((q) => q.form.sa === 'clientdl').length, 1);
+  assert.deepEqual(auditRows.map((a) => a.action), ['restore-files'], 'the audit entry records the request, too, not an outcome');
+});
+
+test('a restore goes to the endpoint the backup came from, and nowhere else', async () => {
+  reset();
+  // Backup 9 belongs to the other endpoint: selecting it for this one is refused.
+  assert.equal((await restore({ clientId: 1, backupId: 9, paths: ['/C/a.txt'] })).status, 404);
+  assert.equal((await restore({ clientId: 1, backupId: 7, paths: ['/C/a.txt'], restorePath: 'D:\\elsewhere' })).status, 400);
+  assert.equal(ub.restores.length, 0);
+  // A target named in the body is ignored; UrBackup gets the endpoint of the backup.
+  assert.equal((await restore({ clientId: 2, backupId: 9, paths: ['/C/a.txt'], targetClientId: 1, restore_clientid: 1 })).status, 200);
+  assert.deepEqual(ub.restores.map(({ clientid, backupid, ...rest }) => ({ clientid, backupid, extra: 'restore_clientid' in rest })), [{ clientid: '2', backupid: '9', extra: false }]);
 });

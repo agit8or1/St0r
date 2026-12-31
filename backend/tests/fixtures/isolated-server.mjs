@@ -5,6 +5,7 @@
 // Run with: node --experimental-test-module-mocks tests/fixtures/isolated-server.mjs
 // Needs PORT and JWT_SECRET; prints "Server running" once listening.
 import { mock } from 'node:test';
+import { statSync } from 'node:fs';
 import { unlink } from 'node:fs/promises';
 
 const dist = new URL('../../dist/', import.meta.url);
@@ -38,8 +39,9 @@ mock.module(at('controllers/databaseBackup.js'), { namedExports: {
   restoreBackup: unused, getBackupStats: unused, cleanupOldBackups: unused,
   uploadAndRestore: async (req, res) => {
     if (!req.file) { res.status(400).json({ error: 'No file uploaded' }); return; }
+    const mode = (statSync(req.file.path).mode & 0o777).toString(8);
     await unlink(req.file.path);
-    res.json({ field: req.file.fieldname, name: req.file.originalname, size: req.file.size });
+    res.json({ mode, field: req.file.fieldname, name: req.file.originalname, size: req.file.size });
   },
 } });
 
