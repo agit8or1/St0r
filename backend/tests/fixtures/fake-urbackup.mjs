@@ -3,6 +3,7 @@
 //   a=salt / a=login       -> a session ("ses-1")
 //   a=backups&sa=clientdl  -> starts a file restore (recorded in `restores`)
 //   a=logs                 -> the log list, or one log with logid=
+//   a=status               -> the endpoint list in `status`, once a test sets it
 //   anything else          -> HTTP 404 "Sorry. File not found." like the real server
 // Every request is recorded in `requests` with its query and form-body parameters.
 import { createServer } from 'node:http';
@@ -13,6 +14,10 @@ export async function startFakeUrBackup() {
     restores: [],
     /** Reply for the next clientdl calls; a function (params, n) or an object. */
     restoreReply: { ok: 'true', wait_key: 'wk' },
+    /** true: every request gets HTTP 503. */
+    down: false,
+    /** Endpoint rows for a=status; null answers 404 like an unknown action. */
+    status: null,
     /** Log list rows: { id, clientid, name, time, errors, warnings, image, restore? }. */
     logs: [],
     /** logid -> log text ("severity-time-message" lines). */
@@ -30,7 +35,9 @@ export async function startFakeUrBackup() {
       state.requests.push({ method: req.method, path: url.pathname, query, form });
       const json = (o) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(o)); };
 
+      if (state.down) { res.statusCode = 503; return res.end('down'); }
       if (url.pathname !== '/x') { res.statusCode = 404; return res.end('Sorry. File not found.'); }
+      if (p.a === 'status' && state.status) return json({ status: state.status });
       switch (p.a) {
         case 'salt': return json({ ses: 'ses-1', error: 0 });
         case 'login': return json({ success: true, session: 'ses-1' });

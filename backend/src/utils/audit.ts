@@ -28,6 +28,10 @@ function entityOf(details: Record<string, unknown>): { entityType: string | null
   return { entityType: null, entityId: null };
 }
 
+let storeFailures = 0;
+/** Events since start that reached the journal but not the audit_logs table (Security Center, SEC-19). */
+export const auditStoreFailures = (): number => storeFailures;
+
 function write(action: string, actor: { userId: number | null; username: string | null }, ip: string | null,
   details: Record<string, unknown>, entity = entityOf(details)): void {
   const clean = Object.fromEntries(Object.entries(details).filter(([, v]) => v !== undefined && v !== null && v !== ''));
@@ -38,6 +42,7 @@ function write(action: string, actor: { userId: number | null; username: string 
     .replace(/[\p{Cc}\u2028\u2029]/gu, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   logger.info(`[audit] ${line}`);
   recordAudit(event).catch(() => {
+    storeFailures++;
     // Only a bounded action identifier belongs in the plain-text failure notice.
     const label = action.slice(0, 64).replace(/[^a-z0-9.-]/g, '');
     logger.error(`[audit] could not store ${label && label === action ? label : 'event'} in audit_logs (the journal line above is the record)`);

@@ -85,7 +85,8 @@ export function UrBackupAutoUpdatePanel() {
       <p className="text-xs text-gray-600 dark:text-gray-400">
         Checks the UrBackup package repository once a day and installs a newer <code>urbackup-server</code> if there is
         one. UrBackup is restarted only when it was actually updated, and never while a backup is running: the update
-        waits, and is skipped for the day if backups run for the whole window.
+        waits, and is skipped for the day if backups run for the whole window. A server without a UrBackup package
+        repository (Debian by default) is compared with UrBackup's latest release instead, and you install updates by hand.
       </p>
       {status.lastRunAt && (
         <p className={`text-xs ${resultOk ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400'}`}>
