@@ -185,7 +185,7 @@ test('role and action matrix', { skip: mariadbMissing, timeout: 180_000 }, async
       '/api/recovery/options', '/api/recovery/hypervisors', '/api/alerts/rules', '/api/urbackup/proxy/progress']) await expect(path, closed);
     for (const [method, path] of [['DELETE', '/api/urbackup/clients/1'], ['DELETE', '/api/urbackup/clients/1/backups/11'], ['POST', '/api/urbackup/backups/start'],
       ['PATCH', '/api/urbackup/clients/1/name'], ['POST', '/api/urbackup/clients/1/regenerate-key'], ['POST', '/api/urbackup/clients/1/disable'],
-      ['POST', '/api/customers'], ['DELETE', '/api/customers/2'], ['POST', '/api/users'], ['DELETE', '/api/users/1'], ['POST', '/api/system-update/update'],
+      ['POST', '/api/customers'], ['DELETE', '/api/customers/2'], ['POST', '/api/users'], ['DELETE', '/api/users/1'], ['POST', '/api/system-update/update'], ['POST', '/api/system-update/urbackup-package-source'],
       ['POST', '/api/security-center/recheck'], ['POST', '/api/security-center/exceptions'], ['DELETE', '/api/security-center/exceptions/x']]) {
       // A visitor's write is stopped by the session check of the route (401).
       await expect(path, { ann: 403, bob: 403, nobody: 403, visitor: 401 }, { method, body: {} });

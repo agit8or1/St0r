@@ -2,9 +2,11 @@ import { Router } from 'express';
 import { triggerUpdate, getUpdateLog, getSystemMetrics, getUrBackupServerVersion, triggerUrBackupServerUpdate, getUrBackupUpdateLog, getUrBackupClientVersions } from '../controllers/system.js';
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth.js';
 import { logger } from '../utils/logger.js';
+import { audit } from '../utils/audit.js';
+import { runHelper } from '../utils/privileged.js';
 import {
   getConfig as getAutoUpdateConfig, getState as getAutoUpdateState, setConfig as setAutoUpdateConfig,
-  validateConfig as validateAutoUpdateConfig, installedVersion,
+  validateConfig as validateAutoUpdateConfig, installedVersion, packageSource,
 } from '../services/urbackupAutoUpdate.js';
 import { latestTransportReport, refreshTransportReport } from '../services/certificateMonitor.js';
 
@@ -32,8 +34,8 @@ router.get('/urbackup-update-log', requireAdmin, getUrBackupUpdateLog);
 // Daily automatic UrBackup server update
 router.get('/urbackup-auto-update', requireAdmin, async (_req, res) => {
   try {
-    const [config, state, version] = await Promise.all([getAutoUpdateConfig(), getAutoUpdateState(), installedVersion()]);
-    res.json({ ...config, ...state, installedVersion: version, windowHours: 3 });
+    const [config, state, version, source] = await Promise.all([getAutoUpdateConfig(), getAutoUpdateState(), installedVersion(), packageSource()]);
+    res.json({ ...config, ...state, installedVersion: version, windowHours: 3, packageSource: source });
   } catch (err) {
     logger.error('Failed to read UrBackup auto-update settings:', err);
     res.status(500).json({ error: 'Failed to read UrBackup auto-update settings' });
@@ -49,6 +51,18 @@ router.put('/urbackup-auto-update', requireAdmin, async (req: AuthRequest, res) 
   } catch (err) {
     logger.error('Failed to save UrBackup auto-update settings:', err);
     res.status(500).json({ error: 'Failed to save UrBackup auto-update settings' });
+  }
+});
+
+// Add UrBackup's signed Debian package source. The helper takes no arguments: which source and key is fixed in it.
+router.post('/urbackup-package-source', requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    await runHelper('urbackup-add-source', [], { timeout: 120_000 });
+    audit(req, 'urbackup.package-source', {});
+    res.json({ packageSource: await packageSource() });
+  } catch (err: any) {
+    logger.error("Failed to add UrBackup's package source:", err);
+    res.status(500).json({ error: err?.message || "UrBackup's package source could not be added" });
   }
 });
 

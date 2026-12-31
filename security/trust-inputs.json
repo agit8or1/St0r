@@ -780,7 +780,7 @@
     {
       "id": "os-packages",
       "component": "Operating system",
-      "destination": "The configured apt repositories, for example Ubuntu, Debian and UrBackup's",
+      "destination": "The configured apt repositories, for example Ubuntu, Debian and UrBackup's (after 3.2.173 on Debian: download.opensuse.org and its mirrors)",
       "port": "80/443",
       "purpose": "Install packages; update UrBackup",
       "trigger": "Install; daily for UrBackup from 04:00; an administrator starts other updates",
@@ -820,7 +820,7 @@
       "destination": "hndl.urbackup.org, api.github.com",
       "port": "443 HTTPS",
       "purpose": "UrBackup server package, when the repository has none",
-      "trigger": "Install on a server without UrBackup",
+      "trigger": "Install on a server without UrBackup. After 3.2.173 only on Debian versions other than 12 and 13, or when UrBackup's package source cannot be used",
       "data": "Server address",
       "enabledByDefault": true,
       "disable": "Install UrBackup first",
@@ -1515,7 +1515,8 @@
     "www.linkedin.com": "link",
     "www.urbackup.org": "link",
     "www.w3.org": "not-contacted",
-    "st0r.lan": "not-contacted"
+    "st0r.lan": "not-contacted",
+    "download.opensuse.org": "os-packages"
   },
   "callers": {
     "backend/src/routes/urbackup.ts": [
@@ -1625,7 +1626,7 @@
     },
     {
       "file": "setup/st0r-helper.sh",
-      "sha256": "285b8217618152b053b5e4c61a3d97a2d14df83532ec779d4819c354c7cc2645"
+      "sha256": "e6b4432ea8fe2f183f2dc9883a22ac29f97fc6e8d4633b407a8d9c81f4455473"
     }
   ]
 }

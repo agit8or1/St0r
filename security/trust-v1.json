@@ -531,7 +531,7 @@
     {
       "id": "os-packages",
       "component": "Operating system",
-      "destination": "The configured apt repositories, for example Ubuntu, Debian and UrBackup's (80/443)",
+      "destination": "The configured apt repositories, for example Ubuntu, Debian and UrBackup's (after 3.2.173 on Debian: download.opensuse.org and its mirrors) (80/443)",
       "purpose": "Install packages; update UrBackup",
       "trigger": "Install; daily for UrBackup from 04:00; an administrator starts other updates",
       "data": "Server address and package names",
@@ -555,7 +555,7 @@
       "component": "Installer",
       "destination": "hndl.urbackup.org, api.github.com (443 HTTPS)",
       "purpose": "UrBackup server package, when the repository has none",
-      "trigger": "Install on a server without UrBackup",
+      "trigger": "Install on a server without UrBackup. After 3.2.173 only on Debian versions other than 12 and 13, or when UrBackup's package source cannot be used",
       "data": "Server address",
       "enabledByDefault": true,
       "disable": "Install UrBackup first",

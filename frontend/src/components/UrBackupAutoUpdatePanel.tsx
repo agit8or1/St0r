@@ -8,6 +8,7 @@ interface AutoUpdateStatus {
   lastRunAt: string | null;
   lastResult: string | null;
   installedVersion: string | null;
+  packageSource?: 'configured' | 'available' | 'none' | 'unknown';
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -20,6 +21,8 @@ export function UrBackupAutoUpdatePanel() {
   const [status, setStatus] = useState<AutoUpdateStatus | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [added, setAdded] = useState(false);
 
   useEffect(() => {
     fetch('/api/system-update/urbackup-auto-update', { credentials: 'include' })
@@ -47,6 +50,23 @@ export function UrBackupAutoUpdatePanel() {
       setError(err?.message || 'Failed to save');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const addSource = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      const resp = await fetch('/api/system-update/urbackup-package-source', { method: 'POST', credentials: 'include' });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.error || 'The package source could not be added');
+      setStatus({ ...status, ...data });
+      setAdded(true);
+    } catch (err: any) {
+      setError(err?.message || 'The package source could not be added');
+    } finally {
+      setSaving(false);
+      setConfirming(false);
     }
   };
 
@@ -85,9 +105,32 @@ export function UrBackupAutoUpdatePanel() {
       <p className="text-xs text-gray-600 dark:text-gray-400">
         Checks the UrBackup package repository once a day and installs a newer <code>urbackup-server</code> if there is
         one. UrBackup is restarted only when it was actually updated, and never while a backup is running: the update
-        waits, and is skipped for the day if backups run for the whole window. A server without a UrBackup package
-        repository (Debian by default) is compared with UrBackup's latest release instead, and you install updates by hand.
+        waits, and is skipped for the day if backups run for the whole window.
+        {status.packageSource === 'none' && " This server has no package repository for UrBackup, so St0r compares it with UrBackup's latest release, and you install updates by hand."}
       </p>
+      {status.packageSource === 'available' && (
+        <div className="space-y-2 text-xs text-gray-600 dark:text-gray-400">
+          <p>
+            <strong>This server cannot install UrBackup updates yet,</strong> because UrBackup was installed from a file. You
+            can add the signed package source of UrBackup's maintainer (download.opensuse.org). Only <code>urbackup-server</code> is
+            taken from it. Nothing is installed until the next update.
+          </p>
+          {confirming ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span>Add this package source to the server?</span>
+              <button onClick={addSource} disabled={saving} className="btn btn-primary btn-sm">{saving ? 'Adding…' : 'Add it'}</button>
+              <button onClick={() => setConfirming(false)} disabled={saving} className="btn btn-secondary btn-sm">Cancel</button>
+            </div>
+          ) : (
+            <button onClick={() => setConfirming(true)} className="btn btn-secondary btn-sm">Add UrBackup's package source</button>
+          )}
+        </div>
+      )}
+      {added && (
+        <p role="status" className="text-xs text-green-700 dark:text-green-400">
+          Package source added. {status.enabled ? 'The next daily update uses it.' : 'Automatic updates are off; turn them on above to use it daily.'}
+        </p>
+      )}
       {status.lastRunAt && (
         <p className={`text-xs ${resultOk ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400'}`}>
           Last check {new Date(status.lastRunAt).toLocaleString()}: {status.lastResult}

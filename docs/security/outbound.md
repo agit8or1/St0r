@@ -33,7 +33,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 | Dependencies, checked against the signed lockfile | Installer and updater | registry.npmjs.org | 443 HTTPS | On | Required | [npm-registry](#npm-registry) |
 | SQLite driver, checked against a SHA-256 in the release | Installer and updater | github.com (TryGhost/node-sqlite3) | 443 HTTPS | On | Required | [sqlite3-prebuilt](#sqlite3-prebuilt) |
 | Node.js packages | Installer, updater and agent installer | raw.githubusercontent.com, deb.nodesource.com | 443 HTTPS | On | Required | [nodesource](#nodesource) |
-| Install packages; update UrBackup | Operating system | The configured apt repositories, for example Ubuntu, Debian and UrBackup's | 80/443 | On | Optional | [os-packages](#os-packages) |
+| Install packages; update UrBackup | Operating system | The configured apt repositories, for example Ubuntu, Debian and UrBackup's (after 3.2.173 on Debian: download.opensuse.org and its mirrors) | 80/443 | On | Optional | [os-packages](#os-packages) |
 | UrBackup server package, when the repository has none | Installer | hndl.urbackup.org, api.github.com | 443 HTTPS | On | Optional | [urbackup-packages](#urbackup-packages) |
 | The install script of the documented one-line command | Installer | raw.githubusercontent.com | 443 HTTPS | Operator runs it | Optional | [install-script](#install-script) |
 | A trusted certificate for the domain | Certbot | Let's Encrypt | 80/443 | Off | Optional | [lets-encrypt](#lets-encrypt) |
@@ -117,7 +117,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 
 ### urbackup-packages
 
-- **Starts when:** Install on a server without UrBackup
+- **Starts when:** Install on a server without UrBackup. After 3.2.173 only on Debian versions other than 12 and 13, or when UrBackup's package source cannot be used
 - **Data:** Server address
 - **Other party:** The UrBackup project sees the server's address.
 - **Turn off:** Install UrBackup first

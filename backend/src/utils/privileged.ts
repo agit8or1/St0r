@@ -13,6 +13,7 @@ export const HELPER = '/usr/local/lib/st0r/st0r-helper';
 
 export type HelperAction =
   | 'urbackup-server-update'
+  | 'urbackup-add-source'
   | 'os-update'
   | 'reboot'
   | 'urbackup-cleanup'
