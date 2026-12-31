@@ -70,7 +70,7 @@ jobs:
           (cd backend && npm run lint)
           (cd frontend && npm run lint)
           (cd agent && ../backend/node_modules/.bin/eslint --config ../backend/eslint.config.js .)
-          backend/node_modules/.bin/eslint --config backend/eslint.config.js scripts/*.mjs .github/scripts/*.mjs
+          backend/node_modules/.bin/eslint --config backend/eslint.config.js scripts/*.mjs scripts/trust/*.mjs .github/scripts/*.mjs
 
       # Complex and long functions, oversized modules, duplicated code and polling timers against the recorded
       # baseline (.github/quality-baseline.json): existing debt is recorded, new debt fails.
@@ -166,7 +166,7 @@ jobs:
           # valid and current; scripts/dev-status.test.mjs checks both.
           for f in scripts/*.test.mjs .github/scripts/*.test.mjs; do
             echo "::group::$f"
-            covnode '{scripts,.github/scripts}/*.mjs' "coverage/scripts/$(basename "$f").info" "$f" 2>&1 \
+            covnode '{scripts,scripts/trust,.github/scripts}/*.mjs' "coverage/scripts/$(basename "$f").info" "$f" 2>&1 \
               | tee "test-results/scripts--$(basename "$f").log" || status=1
             echo "::endgroup::"
           done

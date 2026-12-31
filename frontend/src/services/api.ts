@@ -1,6 +1,7 @@
 import type {
   ClientRecoveryStatus, RecoveryReport, Drill, DrillRun, Canary, GeneratedCanary, Hypervisor,
 } from '../types/recovery';
+import type { NewSecurityException, SecurityReport } from '../types/security';
 import type {
   AuthResponse,
   UrBackupServer,
@@ -746,3 +747,12 @@ class AuditApi {
   }
 }
 export const auditApi = new AuditApi();
+
+class SecurityCenterApi {
+  private api = new HttpClient();
+  async report() { return (await this.api.get<SecurityReport>('/security-center')).data; }
+  async recheck() { return (await this.api.post<SecurityReport>('/security-center/recheck')).data; }
+  async addException(e: NewSecurityException) { await this.api.post('/security-center/exceptions', e); }
+  async endException(id: string) { await this.api.delete(`/security-center/exceptions/${encodeURIComponent(id)}`); }
+}
+export const securityCenterApi = new SecurityCenterApi();

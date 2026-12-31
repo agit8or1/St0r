@@ -375,7 +375,7 @@ care and tests that exercise the failure cases.
 
 | Area | Requirement | Where it is enforced or tested |
 |---|---|---|
-| Credentials and encryption | Replication, Proxmox and SMTP secrets are encrypted at rest. `.env` is mode 640 and owned by the service user. No secret appears in logs, API responses, audit details or public files. | `log-redaction`, `privilege-separation`, `replication`, `recovery-boot-drill` tests; Gitleaks |
+| Credentials and encryption | Replication SSH and Proxmox credentials are encrypted at rest. Not yet encrypted: alert channel credentials, two-factor secrets and Pushover keys (SEC-20). `.env` is mode 640 and owned by the service user. No secret appears in logs, API responses, audit details or public files. | `log-redaction`, `privilege-separation`, `replication`, `recovery-boot-drill` tests; Gitleaks |
 | Storage integrity | St0r never writes inside UrBackup's backup storage, except for deletions the user confirms, through the helper, at least two levels down. The disk guard prevents retention settings that would fill the disk. | `privilege-separation`, `retention-settings`, `urbackup-maintenance` tests |
 | Backup and recovery | UrBackup stays the backup engine: St0r reads its state and changes settings only on request. Successful backups, replication, verified recovery and immutability are separate facts and never imply one another. | Roadmap `capabilities`; [AGENTS.md](../AGENTS.md) |
 | Data restoration | Restores and downloads stay inside the client's backup folder, checked on the open file descriptor. Recovery drills restore only into disposable, marked storage and never touch production VMs. | `restore-files`, `access-control`, `recovery-file-drill`, `recovery-boot-drill` tests |
@@ -401,6 +401,8 @@ never connect to customer systems, real backups or production infrastructure.
 | Code construction (§3) | Complexity, function length, module size, duplication and polling timers against the baseline | `quality-gate.mjs` in *Build and test* |
 | Performance (§4) | Bundle budget; browser performance test (initial JavaScript, duplicate API requests, page timings, backend startup) | `bundle-size.mjs`, `frontend/tests/performance.test.mjs` |
 | Tests (§7) | Every `node:test` file, with MariaDB, nginx and Chromium required in CI; test totals; coverage against a floor | `ci.yml`, `test-summary.mjs`, `coverage-summary.mjs` |
+| Security evidence | `security/trust-v1.json` follows its contract; public statements re-reviewed when their code changes; no unlisted outside address; links resolve | `scripts/trust.mjs --check` in `dev-status.yml` |
+| Source snapshot (not required to merge) | Source bill of materials and attestation; OpenSSF Scorecard; CodeQL for Python (vendored test peer) | `msz-source-evidence.yml`, `scorecard.yml`, `security.yml` |
 | Roadmap and status | Roadmap validity, generated files current, commits reconciled | `dev-status.yml` |
 | Release and update integrity (§5) | Signed releases; installs and updates refuse unsigned ones | `scripts/sign-release.sh`, `install.sh`, `setup/auto-update.sh` |
 | Exceptions (§9) | One finding or package version per entry, with a reason, an owner and an expiry; each gate enforces this | `code-scanning-exceptions.json`, `audit-exceptions.json`, `license-policy.json`, `.gitleaksignore` |
@@ -411,7 +413,7 @@ never connect to customer systems, real backups or production infrastructure.
 |---|---|
 | Every pull request | Everything above except the weekly-only checks. The following are required to merge into `main`: *Build and test*, *Development status*, both CodeQL jobs, Gitleaks, actionlint, Dependency review, ShellCheck and the four `npm audit` jobs. |
 | Every push to `main` | The same checks, except Dependency review. Gitleaks scans the pushed range. |
-| Daily | The dependency audit (`npm audit`, OSV-Scanner, licences, lockfiles and SBOMs). Advisories appear without any change to the code. |
+| Daily | The dependency audit (`npm audit`, OSV-Scanner, licences, lockfiles and SBOMs), and the comparison of the security evidence with GitHub's public records (`trust-evidence.yml`). Advisories appear without any change to the code. |
 | Weekly, at the weekend, and on demand | `weekly.yml` runs CI, every security job (Gitleaks over the full history) and the dependency audit over the whole tree, plus dependency health. It then writes the audit report (2.8). |
 | Every release | [docs/RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) |
 
@@ -606,6 +608,9 @@ The *Security & Code Quality* section appears in three places:
 - the README;
 - the About page (`frontend/src/components/SecurityQualityCard.tsx`);
 - SECURITY.md (in short).
+
+Statements about the product itself, with their evidence, are in [docs/security](security/README.md). They come from
+`security/trust-inputs.json`: edit that file and run `node scripts/trust.mjs`.
 
 Each practice it lists is backed by a check or practice described in this document. If one stops, remove the claim.
 

@@ -1,8 +1,8 @@
 {
   "schema": "st0r-roadmap/2",
   "product": "St0r",
-  "updated": "2026-12-28",
-  "version_reviewed": "3.2.167",
+  "updated": "2026-12-30",
+  "version_reviewed": "3.2.173",
   "reference_installation": "The maintainer's production St0r installation: one UrBackup 2.5.x server on Ubuntu, St0r installed from signed releases, managing real endpoints over the internet.",
   "capabilities": [
     {
@@ -146,7 +146,7 @@
               "ref": "backend/tests/urbackup-server-update.test.mjs"
             }
           ],
-          "notes": "On the reference installation the nightly run started in its window and waited while backups ran, but every update from 2026-11-20 to 2026-12-01 failed: systemd-run substituted ${...} in the helper's inline script, making it a syntax error, and St0r reported only a 30-minute timeout. Fixed: the unit runs a helper action, and St0r reports a unit that stops without a result at once. The fixed helper ran on that installation on 2026-12-01 (up to date, no restart), but a scheduled run of the released fix has not been observed yet.",
+          "notes": "On the reference installation the nightly run started in its window and waited while backups ran, but every update from 2026-11-20 to 2026-12-01 failed: systemd-run substituted ${...} in the helper's inline script, making it a syntax error, and St0r reported only a 30-minute timeout. Fixed: the unit runs a helper action, and St0r reports a unit that stops without a result at once. The fixed helper ran on that installation on 2026-12-01 (up to date, no restart), and scheduled runs of the released fix succeeded there on 2026-12-29 and 2026-12-30 (up to date). Without a package source (Debian by default) apt cannot update UrBackup: St0r compares with UrBackup's latest release and says when it is behind, tested with fakes only.",
           "refs": [
             "v3.2.138"
           ]
@@ -416,7 +416,6 @@
             {
               "kind": "test",
               "ref": "backend/tests/installer-privacy.test.mjs"
-
             }
           ],
           "refs": [
@@ -438,7 +437,6 @@
             {
               "kind": "test",
               "ref": "backend/tests/installer-privacy.test.mjs"
-
             }
           ],
           "notes": "Serves UrBackup's own installer; the reporter of #19 has not confirmed the fix on Debian 12/13.",
@@ -550,7 +548,7 @@
           "implementation": "complete",
           "release": "current",
           "requires": "production",
-          "notes": "Version 0.4 in desktop/, contributed under MIT in #112 (generated with ChatGPT; provenance checked against UrBackup's client source, see desktop/README.md; no third-party source, confirmed 2026-12-19). Optional second Windows download on an endpoint's page: UrBackup's client plus this app, in its own folder with its own uninstaller; the standard download is unchanged. Shows status, starts and pauses backups, lists paths and logs, opens UrBackup's own dialogs, and respects the server's capability bits. The shipped program is checked in CI to be exactly what the source builds; CI also installs, runs and removes it on Windows with UrBackup's real client, but without a server, so starting and pausing backups from it is untested. Preview: not code-signed, and not yet used on a real endpoint with a server.",
+          "notes": "Version 0.6 in desktop/, contributed under MIT in #112 (generated with ChatGPT; provenance checked against UrBackup's client source, see desktop/README.md; no third-party source, confirmed 2026-12-19). Optional second Windows download on an endpoint's page: UrBackup's client plus this app, in its own folder with its own uninstaller; the standard download is unchanged. Shows status, starts and pauses backups, lists paths and logs, opens UrBackup's own dialogs, and respects the server's capability bits. The shipped program is checked in CI to be exactly what the source builds; CI also installs, runs and removes it on Windows with UrBackup's real client, but without a server, so starting and pausing backups from it is untested. Preview: not code-signed, and starting and pausing backups from it is not confirmed on a real endpoint. The contributor tested 0.4 on a real endpoint (#112, 2026-12-28); 0.5 answers that feedback: program icon, web interface's activity names and times, one tray icon by default, no preview label. 0.6: desktop shortcut, opens when installed, optional start with Windows in the tray, UrBackup windows that need an administrator ask for one, and reasons for unavailable actions.",
           "evidence": [
             {
               "kind": "test",
@@ -563,7 +561,6 @@
             {
               "kind": "test",
               "ref": "backend/tests/installer-privacy.test.mjs"
-
             }
           ],
           "refs": [
@@ -742,9 +739,13 @@
             {
               "kind": "test",
               "ref": "backend/tests/recovery-file-drill.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/mail-recipients.test.mjs"
             }
           ],
-          "notes": "The shared alert path is exercised by drill tests; no channel is configured on the reference installation."
+          "notes": "Drill tests exercise the shared alert path. Loopback SMTP and simulated webhook tests check log privacy. No channel is configured on the reference installation."
         },
         {
           "id": "REP-5",
@@ -1080,7 +1081,7 @@
               "ref": "backend/tests/mail-recipients.test.mjs"
             }
           ],
-          "notes": "Recipient handling is tested; sending real mail since the nodemailer 10 upgrade has not been verified. The reference installation has no mail server configured in UrBackup, so it cannot show this."
+          "notes": "Loopback SMTP tests cover valid recipient lists, recipient injection and rejection of malformed addresses before delivery. Production delivery with Nodemailer 11 remains unverified. The reference installation has no mail server configured in UrBackup, so it cannot show this."
         },
         {
           "id": "ALR-3",
@@ -1382,9 +1383,13 @@
             {
               "kind": "test",
               "ref": "backend/tests/request-log-privacy.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/audit-refusals.test.mjs"
             }
           ],
-          "notes": "Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), and every other successful API change (method, path, status; never the body). The real-MariaDB part runs in CI since TST-3. The journal fallback writes one JSON record after the [audit] prefix, escaping control characters and line separators without changing database fields. Storage failure notices retain a bounded action identifier or use a generic label. They omit raw database errors."
+          "notes": "Events are stored in `audit_logs` (migration 012) and are searchable, filterable and exportable as CSV by administrators (Audit Log page, `/api/audit`). Recorded: sign-ins and failures, data downloads, restores and exports, backup start and stop, settings saves (field names only), every other successful API change (method, path, status; never the body), and requests refused with 403 for lack of access (`access.refused`; identical refusals at most once per 10 minutes). The real-MariaDB part runs in CI since TST-3. The journal fallback writes one JSON record after the [audit] prefix, escaping control characters and line separators without changing database fields. Storage failure notices retain a bounded action identifier or use a generic label. They omit raw database errors."
         },
         {
           "id": "SEC-10",
@@ -1546,6 +1551,82 @@
             }
           ],
           "notes": "Found by the weekly dependency health check (.github/scripts/dependency-health.mjs) on 2026-12-17: speakeasy 2.0.0 had no release since 2016-01-27 (no known advisory). Replaced by backend/src/utils/totp.ts, RFC 6238 on node:crypto with no third-party dependency; speakeasy and @types/speakeasy removed. Secrets enrolled with speakeasy keep working: the test checks the RFC 6238 reference codes and codes speakeasy computed for one of its secrets, and the same drift windows (one step either side at sign-in, two during 2FA setup and disable). Codes are compared in constant time and malformed input never verifies. New secrets are 160-bit random and the otpauth URI now carries the issuer. The end-to-end test enrolls 2FA in a real browser, rejects a wrong code and signs in with a right one."
+        },
+        {
+          "id": "SEC-19",
+          "title": "Security Center: read-only checks of an installation, exceptions, printable report and export",
+          "implementation": "complete",
+          "release": "current",
+          "requires": "production",
+          "evidence": [
+            {
+              "kind": "test",
+              "ref": "backend/tests/security-center.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/role-matrix.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "frontend/tests/components.test.mjs"
+            }
+          ],
+          "notes": "Administrators only. 28 checks of accounts, exposure, keys, versions, backups, recovery and audit, each with severity, scope, what was seen, reason, steps, how to verify and how to go back. What St0r cannot see, or what can be a deliberate choice, is shown as 'check yourself', not as good and not as a finding. Exceptions have a scope, reason, owner and end date and never change the finding. Exports leave out names unless asked for, and are audited. Results are cached for 5 minutes; nothing is changed or sent. The role matrix test covers administrators, two unrelated customers, unassigned and disabled accounts. On one real installation 3.2.172 reported 10 findings, of which 3 were real problems; the rules were corrected for that."
+        },
+        {
+          "id": "SEC-20",
+          "title": "Encrypt the remaining stored credentials: alert channels, two-factor secrets, Pushover keys",
+          "implementation": "not_started",
+          "release": "future",
+          "requires": "test",
+          "evidence": [],
+          "notes": "Found while reviewing the public security statements on 2026-12-29. Replication SSH and Proxmox credentials are encrypted; these are not. Needs a migration that also handles existing rows and restored database backups."
+        },
+        {
+          "id": "SEC-21",
+          "title": "Administrator reset of a lost two-factor device, and sign-out that ends the session on the server",
+          "implementation": "not_started",
+          "release": "future",
+          "requires": "test",
+          "evidence": [],
+          "notes": "Found on 2026-12-29. Today a lost authenticator needs a change in the database (docs/security/hardening.md), and signing out only removes the cookie from the browser."
+        },
+        {
+          "id": "SEC-22",
+          "title": "Bills of materials and signed checksums attached to each release",
+          "implementation": "complete",
+          "release": "current",
+          "requires": "production",
+          "evidence": [
+            {
+              "kind": "test",
+              "ref": "backend/tests/release-scripts.test.mjs"
+            }
+          ],
+          "notes": "scripts/sign-release.sh makes a CycloneDX file for the backend, frontend and agent from the signed tarball's lockfiles and signs SHA256SUMS over every attached file. Tested with throwaway keys and first used for 3.2.172, whose published files were downloaded and verified. Build provenance and Windows code signing are not available."
+        },
+        {
+          "id": "SEC-23",
+          "title": "Client version list limited to visible endpoints; database backups readable by the service account only",
+          "implementation": "complete",
+          "release": "current",
+          "requires": "test",
+          "evidence": [
+            {
+              "kind": "test",
+              "ref": "backend/tests/client-versions.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/database-backup.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "backend/tests/request-parsing.test.mjs"
+            }
+          ],
+          "notes": "The list of UrBackup client versions follows the customer assignments like the other lists. Dumps of St0r's database, uploaded dumps and their copies have mode 0600, dumps from earlier versions are restricted when the service starts, and the database credentials file lives in a private temporary directory."
         }
       ]
     },
@@ -1811,7 +1892,7 @@
               "ref": ".github/scripts/audit-report.test.mjs"
             }
           ],
-          "notes": "Found by the weekly dependency health check on 2026-12-17. install.sh now installs Node.js 24 (LTS, end of life 2028-04-30; 26 was not chosen because its binary needs libatomic, which Ubuntu 24.04 does not install by default). Node.js 22 stays supported until its end of life: CI builds and runs every test on both (the Node.js 24 job keeps the required check's name; the weekly audit report has a row for the other). Updates move existing installs through setup/node-runtime.sh: only a NodeSource Node.js at /usr/bin/node is upgraded, by pointing its apt source at the new major so apt verifies it with the key it already trusts, with the source put back if apt fails; nvm, distribution and tarball installs are left alone with a warning, and a Node.js below 22 is refused. The remote agent installers (agent/install.sh and the script servers.ts generates) installed Node.js 20, past end of life since 2026-04-30; they now install 24 when Node.js is missing or older than 22. node-version.test.mjs checks that the versions agree and runs the upgrade against stand-in node and apt-get commands; no real host has been upgraded yet, and the updater that carries this reaches installs one release after it ships, since each update runs the previous release's updater. Moving CI to Node.js 24 exposed that the scripts coverage figure had counted the test files in .github/scripts as covered code under Node.js 22; CI now excludes test files on both versions, and tests were added (sarif-gate and audit-gate command lines, the roadmap validator's rules) so the true figure clears the recorded floor without lowering it."
+          "notes": "Found by the weekly dependency health check on 2026-12-17. install.sh now installs Node.js 24 (LTS, end of life 2028-04-30; 26 was not chosen because its binary needs libatomic, which Ubuntu 24.04 does not install by default). Node.js 22 stays supported until its end of life: CI builds and runs every test on both (the Node.js 24 job keeps the required check's name; the weekly audit report has a row for the other). Updates move existing installs through setup/node-runtime.sh: only a NodeSource Node.js at /usr/bin/node is upgraded, by pointing its apt source at the new major so apt verifies it with the key it already trusts, with the source put back if apt fails; nvm, distribution and tarball installs are left alone with a warning, and a Node.js below 22 is refused. The remote agent installers (agent/install.sh and the script servers.ts generates) installed Node.js 20, past end of life since 2026-04-30; they now install 24 when Node.js is missing or older than 22. node-version.test.mjs checks that the versions agree and runs the upgrade against stand-in node and apt-get commands; no real host has been upgraded yet, and the updater that carries this reaches installs one release after it ships, since each update runs the previous release's updater. Moving CI to Node.js 24 exposed that the scripts coverage figure had counted the test files in .github/scripts as covered code under Node.js 22; CI now excludes test files on both versions, and tests were added (sarif-gate and audit-gate command lines, the roadmap validator's rules) so the true figure clears the recorded floor without lowering it. All three installer paths now verify the NodeSource setup script against a pinned SHA-256 before execution. Offline tests cover altered content, failed downloads, setup failure and cleanup. The pin covers the setup script only."
         }
       ]
     },
@@ -2141,6 +2222,24 @@
             }
           ],
           "notes": "weekly.yml runs at the weekend and on demand. It runs CI, every security job (Gitleaks over the full history), the dependency audit and a dependency health check (deprecated, outdated or unmaintained direct dependencies; the Node.js support window). audit-report.mjs then reads the conclusion of every job and step, and the run's artifacts, and writes audit-report.json and .md with the repository, version, commit, tools and versions, test totals, coverage, quality, dependency findings, performance figures, checks that did not run, and limitations. A check is PASS only if it ran and succeeded. CI also records test totals (test-summary.mjs) and the backend startup time in the performance results."
+        },
+        {
+          "id": "TST-9",
+          "title": "Public security evidence generated from reviewed inputs and checked against the code",
+          "implementation": "complete",
+          "release": "current",
+          "requires": "test",
+          "evidence": [
+            {
+              "kind": "test",
+              "ref": "scripts/trust.test.mjs"
+            },
+            {
+              "kind": "test",
+              "ref": "frontend/tests/outbound.test.mjs"
+            }
+          ],
+          "notes": "security/trust-inputs.json is the reviewed source of security/trust-v1.json and of the evidence, outbound and statement pages in docs/security. CI fails when enforcement code or a default changed without a new review, when the code names an outside address or opens a connection that is not listed, and on broken links. The outbound test records every connection of the backend and browser on a throwaway stack. A daily job compares the evidence with GitHub's public records and marks old results as stale; it never commits."
         }
       ]
     }

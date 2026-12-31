@@ -1,0 +1,56 @@
+name: Security evidence refresh
+
+# Every day: compares security/trust-v1.json with GitHub's public records (latest runs on main, latest release) and
+# uploads the dated result. Results past their cadence and statements about an older release are marked stale, and the
+# job then fails, so the maintainer updates security/trust-inputs.json. It never commits, and never runs for pull
+# requests: a proposed change is checked by dev-status.yml, offline.
+
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trust-evidence
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Security evidence refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0             # evidence links are resolved at the commits they name
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Overlay the current public results
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OUT: ${{ runner.temp }}/trust-v1.json
+        run: |
+          set -o pipefail
+          node scripts/trust.mjs --live "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the dated result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trust-v1-live
+          path: ${{ runner.temp }}/trust-v1.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -484,6 +484,15 @@ export function About() {
               <p className="text-sm text-gray-600 dark:text-gray-400">Browser Support</p>
               <p className="text-base font-medium text-gray-900 dark:text-gray-100">Modern browsers (Chrome, Firefox, Safari, Edge)</p>
             </div>
+            <div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">St0r Desktop (Windows app)</p>
+              <p className="text-base font-medium text-gray-900 dark:text-gray-100">
+                Contributed by{' '}
+                <a href="https://github.com/Dezperados" target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">
+                  Dezperados
+                </a>
+              </p>
+            </div>
           </div>
         </div>
 
@@ -707,11 +716,11 @@ export function About() {
               </p>
               <div className="bg-gray-900 dark:bg-gray-950 rounded-lg p-4">
                 <code className="text-sm text-green-400 font-mono break-all">
-                  curl -fsSL http://{typeof window !== 'undefined' ? window.location.hostname : 'YOUR_SERVER_IP'}/downloads/install.sh | sudo bash
+                  curl -fsSL https://raw.githubusercontent.com/agit8or1/St0r/main/install.sh | sudo bash
                 </code>
               </div>
               <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                Replace YOUR_SERVER_IP with your server's IP address (e.g., http://192.168.22.228/downloads/install.sh)
+                It downloads the latest release from GitHub and checks its signature before installing.
               </p>
             </div>
 
@@ -719,20 +728,22 @@ export function About() {
               <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">Download Links</h4>
               <div className="space-y-2">
                 <a
-                  href="/downloads/install.sh"
-                  download
+                  href="https://github.com/agit8or1/St0r/blob/main/install.sh"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
                 >
                   <Download className="w-4 h-4" />
                   <span>Install Script (install.sh)</span>
                 </a>
                 <a
-                  href="/downloads/urbackup-gui.tar.gz"
-                  download
+                  href="https://github.com/agit8or1/St0r/releases/latest"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Application Package (urbackup-gui.tar.gz - 28MB)</span>
+                  <span>Signed release files</span>
                 </a>
               </div>
             </div>

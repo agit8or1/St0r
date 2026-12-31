@@ -109,9 +109,20 @@ change it at first login. See [First login](../README.md#first-login).
 sudo apt-get update
 sudo apt-get install -y curl gnupg2 nginx mariadb-server rsync sqlite3
 
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash -
+(
+  setup_dir=$(mktemp -d /tmp/stor-nodesource.XXXXXXXXXX) || exit 1
+  trap 'rm -rf -- "$setup_dir"' EXIT
+  curl -q -fsS --proto '=https' --max-time 120 --output "$setup_dir/setup.sh" "https://raw.githubusercontent.com/nodesource/distributions/c6e581b0d24e5d043476ddb947d70e6fe10e83c9/scripts/deb/setup_24.x" || exit 1
+  echo "6e3d580f5bd7ccf2aa1e8df8d35c60d78e873c3ff8beb282c9bebd914904ad72  $setup_dir/setup.sh" | sha256sum --check --status - || {
+    echo "NodeSource setup checksum failed" >&2
+    exit 1
+  }
+  sudo bash "$setup_dir/setup.sh"
+) || exit 1
 sudo apt-get install -y nodejs
 ```
+
+Allow HTTPS to raw.githubusercontent.com for the pinned NodeSource script. Its checksum covers the setup script only. The script still obtains the signing key from deb.nodesource.com, and APT verifies packages with that key. To update the pin, review the upstream script and update its revision and digest in both installers, the generated agent script, this guide and the Node.js tests.
 
 ### 2. Database
 
@@ -520,7 +531,7 @@ touches `/var/urbackup`.
 5. **Replication → Settings** to enable replication and choose the trigger mode.
 6. **Run Now** on a target starts an immediate run.
 
-SSH credentials are encrypted with AES-256-GCM using a key derived from `APP_SECRET_KEY`.
+SSH credentials are encrypted with AES-256-GCM with `APP_SECRET_KEY` as the key.
 
 Replication copies the backup store to another machine. It does not make backups immutable — a deletion
 or corruption on the source replicates to the target. To check that the copy can actually be restored, set

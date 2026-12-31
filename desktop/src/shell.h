@@ -3,9 +3,10 @@ static_assert(sizeof(Notify)==976);
 static Notify ni;
 static U restart;
 static bool tray,hidden;
-static W note;
 static int queued;
+// The tray icon is there only while closing the window keeps the program running.
 void notify(){
+ if(!hiddenPref){if(tray)Shell_NotifyIconW(2,&ni);tray=false;return;}
  ni.size=sizeof ni;ni.hwnd=win;ni.id=1;ni.flags=7;ni.message=0x8001;ni.icon=logo;ni.tip[0]=0;
  append(ni.tip,L"St0r  |  ");append(ni.tip,!live->ok?L"Status unavailable":live->active?L"Active operation":L"Idle");
  if(live->ok&&live->active&&live->percent>=0&&live->percent<=100){append(ni.tip,L"  ");number(ni.tip,live->percent);append(ni.tip,L"%");}
@@ -25,6 +26,7 @@ void complete(){
  auto tmp=live;live=pending;pending=tmp;
  if(command)note=live->result?live->result:L"Could not verify status. No action sent.";
  if(offset>=live->rows)offset=0;
+ SetTimer(win,1,live->active?5000:15000,nullptr); // follow a running backup more closely
  notify();InvalidateRect(win,nullptr,0);
  if(queued||command){queued=0;refresh();}
 }
@@ -44,7 +46,7 @@ void install(){
  wchar_t directory[340]={};append(directory,folder);
  CopyOp op{win,2,myfile,directory,0,0,nullptr,nullptr};
  if(SHFileOperationW(&op)||op.aborted||GetFileAttributesW(dest)==0xffffffff){MessageBoxW(win,L"Copy cancelled or unsuccessful.",L"St0r",48);return;}
- MessageBoxW(win,L"Installed. Exit this preview from the tray, then open St0r-Desktop.exe in the folder that opens.",L"St0r",64);
+ MessageBoxW(win,L"Installed. Close this window, then open St0r-Desktop.exe in the folder that opens.",L"St0r",64);
  ShellExecuteW(win,L"open",folder,nullptr,nullptr,1);
 }
 void repaint(){InvalidateRect(win,nullptr,0);}

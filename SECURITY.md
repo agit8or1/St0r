@@ -21,13 +21,23 @@ Include:
 - Affected versions
 - Any suggested fix (optional)
 
-You will receive a response within 5 business days. If confirmed, a fix will be released as soon as practical and you will be credited in the changelog unless you prefer to remain anonymous.
+You will receive a response within 5 business days. Please keep the details private until a fix is released. If confirmed, a fix will be released as soon as practical and you will be credited in the changelog unless you prefer to remain anonymous.
 
 ## How reported issues are handled
 
 Reports are investigated and prioritized by severity, exposure, the versions affected and potential impact. A
 confirmed vulnerability is tracked in a private GitHub security advisory until it is fixed. The fix ships in a
 signed release, and the advisory is published with it. Public commits describe the change neutrally until then.
+
+## Fixes and updates
+
+Only the latest release gets fixes: there are no separate fixes for older ones, and no fixed support period. To get a
+fix, update (**About → Update**; [docs/installation.md](docs/installation.md#updating)). Each
+[advisory](https://github.com/agit8or1/St0r/security/advisories) names the first fixed version. To hear about new ones, choose
+**Watch → Custom → Releases and Security alerts** on GitHub.
+
+What St0r protects and where that stops, what it connects to and the test evidence are in
+[Security and transparency](docs/security/README.md).
 
 ## Security & Code Quality
 
@@ -66,9 +76,11 @@ No software can be guaranteed free of vulnerabilities, which is why reports like
   `ST0R_TRUSTED_PROXIES`; `X-Forwarded-*` headers are believed only from those. Behind your own TLS proxy the
   nginx site admits only the listed proxies (`install.sh --behind-proxy --trusted-proxy …`)
 - Session cookies always carry `Secure` in production (`COOKIE_SECURE=false` is ignored there)
-- Outbound TLS is always verified; `NODE_TLS_REJECT_UNAUTHORIZED=0` stops St0r from starting. Internal CAs are
-  trusted through `NODE_EXTRA_CA_CERTS`; agents and Proxmox nodes with self-signed certificates are pinned by
+- Outbound HTTPS certificates are always verified; `NODE_TLS_REJECT_UNAUTHORIZED=0` stops St0r from starting. Internal
+  CAs are trusted through `NODE_EXTRA_CA_CERTS`; agents and Proxmox nodes with self-signed certificates are pinned by
   fingerprint, and agent installers pin St0r's public key when its certificate is not publicly trusted
+- Two alert channels can be unencrypted: replication webhooks accept `http://` addresses, and mail is encrypted only if
+  the mail server offers it or you require it
 - Certificate expiry (30 / 7 days), name mismatches, untrusted chains and plain-HTTP allowances are reported in
   the log and to administrators in the UI
 - Plain HTTP is possible only in explicit development mode (`ST0R_DEV_HTTP=true`, loopback only, refused with
@@ -82,7 +94,9 @@ No software can be guaranteed free of vulnerabilities, which is why reports like
 
 ### Secrets
 - SSH private keys and passwords for replication targets stored **AES-256-GCM encrypted** in MariaDB
-- Encryption key is derived from `APP_SECRET_KEY` in the backend `.env` (never stored in the DB)
+- The key is `APP_SECRET_KEY` in the backend `.env` (never stored in the database)
+- Not encrypted: passwords and webhook addresses of replication alert channels, two-factor secrets (database), and
+  Pushover keys (`.env`). Database backups contain them and the password hashes
 - `.env` is excluded from version control via `.gitignore`
 
 ### HTTP Security Headers (helmet.js)
@@ -92,7 +106,8 @@ No software can be guaranteed free of vulnerabilities, which is why reports like
 - `Content-Security-Policy` (configured per environment)
 
 ### Access Control
-- Role-based: `admin` (full access) and standard users (read-only by default)
+- Two roles: administrators (full access) and read-only accounts. Read-only accounts can browse and download files,
+  folders, images and installers of the endpoints they can see; only administrators can restore
 - Admin-only endpoints checked server-side on every request
 - Non-admin users are limited to the endpoints of the customers they are assigned to; with no assignment they see nothing
 - Server configuration is administrator-only, including reads: St0r settings, alert rules and server metrics
@@ -106,11 +121,13 @@ No software can be guaranteed free of vulnerabilities, which is why reports like
   - backups started and stopped;
   - endpoint and customer removal, disabling and enabling;
   - settings saves, with field names only;
-  - every other successful change made through the API: method, path and status, never the request body
+  - every other successful change made through the API: method, path and status, never the request body;
+  - requests refused because the signed-in user lacks access (`access.refused`): the user, the request, the reason and the endpoint concerned. An identical refusal is recorded at most once every 10 minutes
+- The request audit omits query strings and redacts installer, agent package and recovery artifact tokens from paths before writing to the journal or database.
 - Secrets in event details are masked before they are stored, and the username is kept when an account is deleted later
 - Each event is also written to the service journal, prefixed `[audit]`, so it survives a database outage: `journalctl -u urbackup-gui | grep '\[audit\]'`
 - UrBackup-level operations proxied through the authenticated backend — never exposed directly
-- The service log never contains UrBackup session ids, login salts, password hashes or client auth keys: every log line is masked before it is written, and raw UrBackup requests and responses are logged only at debug level
+- The service log never contains UrBackup session ids, login salts, password hashes or client auth keys: every log line is masked before it is written, and UrBackup requests and replies are not logged, even at debug level
 
 ### Installs and updates
 - Releases are signed with the St0r release key (an SSH signature on `st0r-<tag>.tar.gz`); the private key is not stored on GitHub
@@ -141,7 +158,7 @@ Note: code execution as `st0r` still means control of St0r and read access to ev
 
 ## Hardening Checklist
 
-After installation:
+How to do, check and undo each step: [docs/security/hardening.md](docs/security/hardening.md). After installation:
 
 - [ ] Change the generated first-run `admin` password, and delete `initial-admin-password.txt`
 - [ ] Set a strong, random `JWT_SECRET` in `.env` (the installer generates one automatically)

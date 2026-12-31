@@ -16,6 +16,7 @@ const { TooltipsProvider } = await h.load('/src/contexts/TooltipContext.tsx');
 const { TwoFactorSection } = await h.load('/src/components/TwoFactorSection.tsx');
 const { Users } = await h.load('/src/pages/Users.tsx');
 const { AuditLog } = await h.load('/src/pages/AuditLog.tsx');
+const { SecurityCenter } = await h.load('/src/pages/SecurityCenter.tsx');
 const { Layout } = await h.load('/src/components/Layout.tsx');
 const { Reports } = await h.load('/src/pages/Reports.tsx');
 const { SecurityQualityCard } = await h.load('/src/components/SecurityQualityCard.tsx');
@@ -143,7 +144,7 @@ test('Audit log: lists entries, applies filters, pages back with the cursor and 
   assert.equal(h.button('Load older entries'), null, 'no more pages');
 
   await h.type(document.querySelector('input[placeholder="username"]'), 'admin');
-  await h.type(document.querySelector('input[placeholder="auth., backup., api."]'), 'backup.');
+  await h.type(document.querySelector('input[placeholder="auth., access., api."]'), 'backup.');
   await h.submit(document.querySelector('form'));
   const q = api.find('GET', '/api/audit').at(-1).query;
   assert.equal(q.user, 'admin');
@@ -151,6 +152,83 @@ test('Audit log: lists entries, applies filters, pages back with the cursor and 
   assert.equal(q.before, undefined, 'a new filter starts from the newest entry');
   const exportHref = h.byText('Export CSV').closest('a').getAttribute('href');
   assert.equal(exportHref, '/api/audit/export.csv?user=admin&action=backup.');
+});
+
+// ── Security Center (SEC-19) ──
+const CHECK = { area: 'access', severity: 'high', scope: 'Administrator accounts', reason: 'One password is not enough.', steps: ['Open Profile.', 'Enable 2FA.'],
+  verify: 'Recheck afterwards.', rollback: 'Disable 2FA.', affected: [], checked_at: '2026-12-01T10:00:00.000Z', exception: null };
+const REPORT = { schema: 'st0r-security-report/1', generated_at: '2026-12-01T10:00:00.000Z', checked_at: '2026-12-01T10:00:00.000Z', st0r_version: '3.2.170', scope: 'x', redacted: false,
+  summary: { ok: 1, attention: 1, unknown: 0, manual: 1, not_applicable: 0, accepted: 0 },
+  checks: [{ ...CHECK, id: 'admin-mfa', title: 'Two-factor for administrators', state: 'attention', observed: '1 of 2 administrators', affected: ['boss'] },
+    { ...CHECK, id: 'storage-protection', area: 'backups', title: 'Protection against deletion', state: 'manual', observed: 'St0r cannot see it' },
+    { ...CHECK, id: 'cors', area: 'exposure', title: 'Other websites', state: 'ok', observed: 'Locked' }],
+  customers: [{ name: 'Alpha', endpoints: 3, overdue: 1, failing: 0, recovered: 2 }], exceptions: [], limitations: ['It is not an audit.'] };
+const cards = () => [...document.querySelectorAll('details')].map((d) => d.querySelector('summary').textContent);
+
+test('Security Center: results in words, with the reason and steps, filtered by result', async () => {
+  h.fakeApi({ ...SESSION, 'GET /api/security-center': REPORT });
+  await h.render(page(SecurityCenter, { path: '/security' }));
+  await h.waitFor(() => cards().length === 3, 'the checks');
+  assert.match(cards()[0], /Two-factor for administrators.*Severity: high.*Needs attention/, 'the result is text, not only a colour');
+  assert.match(h.text(), /Affected.*boss/);
+  assert.match(h.text(), /Open Profile\..*Enable 2FA\./);
+  assert.match(h.text(), /Alpha3102 of 3/);
+  assert.match(h.text(), /It is not an audit/);
+  await h.click(h.button('Check yourself: 1'));
+  assert.doesNotMatch(cards()[0], /Severity/, 'something to look at is not shown as a finding');
+  assert.ok(h.button('Record that you checked this'));
+  assert.equal(h.button('Check yourself: 1').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(cards().length, 1);
+  assert.match(h.text(), /1 of 3 checks/);
+  const hrefs = [...document.querySelectorAll('a[href^="/api/security-center"]')].map((a) => a.getAttribute('href'));
+  assert.deepEqual(hrefs, ['/api/security-center/export.json', '/api/security-center/export.json?details=1']);
+});
+
+test('Security Center: every control has a name, headings are in order, and printing unfolds everything', async () => {
+  h.fakeApi({ ...SESSION, 'GET /api/security-center': REPORT });
+  await h.render(page(SecurityCenter, { path: '/security' }));
+  await h.waitFor(() => cards().length === 3, 'the checks');
+  const main = document.querySelector('main');
+  for (const b of main.querySelectorAll('button, a, summary')) assert.ok(b.textContent.trim() || b.getAttribute('aria-label'), b.outerHTML);
+  assert.deepEqual([...main.querySelectorAll('h1, h2, h3')].map((x) => x.tagName).slice(0, 2), ['H1', 'H2']);
+  assert.equal(main.querySelectorAll('h1').length, 1);
+  for (const s of main.querySelectorAll('section')) assert.ok(document.getElementById(s.getAttribute('aria-labelledby')), 'each section is named by its heading');
+  await h.click(h.button('OK: 1'));
+  assert.equal(cards().length, 1);
+  await h.act(async () => { window.dispatchEvent(new window.Event('beforeprint')); });
+  assert.equal(document.querySelectorAll('details[open]').length, 3, 'the printed report has every check, whatever the filter');
+  await h.act(async () => { window.dispatchEvent(new window.Event('afterprint')); });
+  assert.equal(cards().length, 1);
+});
+
+test('Security Center: an exception needs all fields and keeps the finding on the page', async () => {
+  let saved = null;
+  const api = h.fakeApi({ ...SESSION,
+    'GET /api/security-center': () => (saved ? { ...REPORT, summary: { ...REPORT.summary, attention: 0, accepted: 1 },
+      checks: REPORT.checks.map((c) => (c.id === 'admin-mfa' ? { ...c, exception: saved } : c)), exceptions: [{ ...saved, in_force: true }] } : REPORT),
+    'POST /api/security-center/exceptions': (req) => { saved = { ...req.body, id: 'e1', created_by: 'admin', created_at: '2026-12-01T10:00:00.000Z', revoked_at: null, revoked_by: null }; return { id: 'e1' }; },
+    'DELETE /api/security-center/exceptions/e1': { success: true } });
+  await h.render(page(SecurityCenter, { path: '/security' }));
+  await h.waitFor(() => cards().length === 3, 'the checks');
+  await h.click(h.button('Accept this finding for a limited time'));
+  const form = document.querySelector('form');
+  const inputs = [...form.querySelectorAll('input')];
+  assert.ok(inputs.every((i) => i.required && i.closest('label').textContent.trim()), 'every field is required and labelled');
+  for (const [i, v] of ['office', 'hardware tokens arrive in March', 'ops'].entries()) await h.type(inputs[i], v);
+  await h.submit(form);
+  await h.waitFor(() => /Accepted: 1/.test(h.text()), 'the accepted finding');
+  assert.equal(api.find('POST', '/api/security-center/exceptions')[0].body.check_id, 'admin-mfa');
+  assert.match(cards()[0], /1 of 2 administrators.*Accepted/, 'the finding itself is still shown');
+  await h.click(h.button('End now'));
+  assert.equal(api.find('DELETE', '/api/security-center/exceptions/e1').length, 1);
+});
+
+test('Security Center: an API error is shown, and the page is not in the menu of read-only accounts', async () => {
+  h.fakeApi({ ...SESSION, 'GET /api/security-center': { status: 403, body: { error: 'Admin access required' } } });
+  await h.render(page(SecurityCenter, { path: '/security', user: { id: 2, username: 'ann', isAdmin: false } }));
+  await h.waitFor(() => document.querySelector('[role="alert"]'), 'the error');
+  assert.match(document.querySelector('[role="alert"]').textContent, /Admin access required/);
+  assert.equal(document.querySelector('nav a[href="/security"]'), null);
 });
 
 test('Audit log: an API error is shown on the page', async () => {

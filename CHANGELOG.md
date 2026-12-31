@@ -7,10 +7,138 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.173] - 2026-12-30
+
+Fewer false alerts in the Security Center, and honest UrBackup update messages. No database migrations, no new settings
+and no dependency updates.
+
+### Changed
+- The Security Center raises fewer false alerts (SEC-19). "Needs attention" is now only for a problem St0r observed. What it
+  cannot see, or what can be a deliberate choice, is shown as "Check yourself", without a severity and never as OK:
+  replication that is off, storage protection, forwarding of the audit log, endpoints without a recovery drill or a
+  customer, read-only accounts with several customers, automatic UrBackup updates that are off, and alert channels.
+- UrBackup's own web interface is OK when it answers on this server only, with or without a password. Without a password
+  it is still a finding when it listens on the network. A local address in the IPv6 table is now recognised as local.
+- A failed or outdated recovery drill is a finding, also when that endpoint never passed one. Replication that is on
+  without an active target is a finding.
+- Automatic UrBackup updates are a finding when the last one failed or none ran for three days. Until now "on" was enough.
+
+### Fixed
+- St0r said "UrBackup server is up to date" on servers without a package source for UrBackup, whatever had been released.
+  This affects Debian, where the installer uses UrBackup's own package file. St0r now compares with UrBackup's latest
+  release there, and says when a newer version has to be installed by hand (URB-5).
+
+## [3.2.172] - 2026-12-30
+
+One database migration (017, a table for accepted findings). No new settings and no dependency updates.
+
+### Added
+- **Security Center** for administrators: 28 read-only checks of accounts, exposure, keys, backups, recovery, audit and
+  versions, each with the reason, steps, how to verify and how to go back. What St0r cannot see is shown as unknown.
+  Findings can be accepted for a limited time with a reason and an owner. The report can be printed or exported, without
+  names unless you ask for them. It changes nothing and sends nothing (SEC-19).
+- Security and transparency pages in `docs/security`: what an attacker could do, hardening, every outside connection,
+  a safe recovery exercise, how to verify a release, and each security statement with its evidence (TST-9).
+- Releases get bills of materials and a signed checksum file (SEC-22).
+
+### Fixed
+- The About and Documentation pages offered an install script and a package from St0r's own server, which it does not
+  have. They now point to GitHub, where the script checks the release's signature.
+- Several security statements said more than St0r does, for example that all stored credentials are encrypted (SEC-17).
+
+## [3.2.171] - 2026-12-30
+
+A security release; updating is recommended, above all if people other than administrators sign in to St0r. No database
+migrations and no new settings. Dependency updates: tar 8.2.3 and, for the build tools
+only, minimatch 11.0.31.
+
 ### Security
-- The OSS Scanner image pins its Node.js base by digest. Dependabot checks for updates weekly.
-- The OSS Scanner image now builds the agent with `npm ci`. A missing or inconsistent agent lockfile stops the
-  build before the scanner can test a different dependency set.
+- The server and both agent installation paths now verify a pinned NodeSource setup script before running it as root. A failed download or checksum stops installation. Fresh installs that need Node.js require HTTPS access to raw.githubusercontent.com.
+- The list of UrBackup client versions in St0r's API (`/api/system-update/client-versions`) returned every endpoint's
+  name, client version and online state to any signed-in user. Like every other list, it now holds only the endpoints of
+  the user's customers; administrators still see all of them (SEC-23).
+- Backups of St0r's own database can now be read only by St0r's service account. They hold password hashes and
+  two-factor secrets, and were readable by every account on the server. The update also restricts the ones already
+  there; copies you moved elsewhere are not changed. The same applies to a backup file while it is uploaded for a
+  restore, and the temporary file with the database password now has its own private folder (SEC-23).
+- Updated tar to 8.2.3, which fixes three problems with paths and links that lead outside an archive's folder
+  (GHSA-4fq2-59rh-c7cw, and on Windows GHSA-q375-c72j-q2hj and GHSA-h4px-73qx-fmc4). St0r does not unpack archives with
+  it; only the installation of the sqlite3 module uses it. The build tools use minimatch 11.0.31 (GHSA-p9q2-3w37-w9wr)
+  (SEC-10).
+
+### Changed
+- St0r Desktop, the optional Windows app, is credited to its contributor, Dezperados, on the About page and in the README
+  (EP-10, #112).
+
+## [3.2.170] - 2026-12-29
+
+St0r Desktop 0.6, built on the app Dezperados contributed (#112): the optional Windows app is easier to find, can start with Windows in the tray, and says what is
+missing instead of only "Unavailable". No database migrations, no new settings and no dependency updates.
+
+### Changed
+- The "Windows + St0r Desktop" installer puts a St0r Desktop UI shortcut on the desktop, next to the Start menu entry,
+  and opens the app when it is done (EP-10, #178). A silent install (`/S`) does not open it.
+
+### Added
+- The same installer can start St0r Desktop with Windows and keep it in the tray: a checkbox, off by default
+  (`/TRAY=1` for silent installs). A reinstall keeps the choice. UrBackup's own tray icon stays (EP-10, #178).
+
+### Fixed
+- St0r Desktop 0.6 (EP-10, #178). To get it, download "Windows + St0r Desktop" again and run it.
+  - Logs could not be read without administrator rights. The Logs page now opens UrBackup's log window as
+    administrator, and so do the buttons for paths, components and settings.
+  - It says why a backup cannot be started ("No server connected" or "Turned off by the server") instead of only
+    "Unavailable", and which step failed when it cannot reach the UrBackup service.
+
+## [3.2.169] - 2026-12-28
+
+Requests refused for lack of access are now in the Audit Log, and St0r's optional Windows desktop app gets its first
+round of fixes. No database migrations and no new settings. One dependency update: Nodemailer 11.
+
+### Added
+- The Audit Log records requests refused because the signed-in user lacks access, as `access.refused`: who, from
+  which address, what they requested, why it was refused and, where known, the endpoint and file. This covers writes by
+  read-only accounts, administrator-only pages, endpoints and customers not assigned to the user, paths outside a
+  backup, and accounts that must change their password first. An identical refusal is recorded at most once every
+  10 minutes (SEC-9, #174).
+
+### Changed
+- **Check your alert email addresses.** An alert is no longer sent if its sender address is malformed, or if none of its
+  recipients is valid. `st0r@example.com` and `St0r <st0r@example.com>` work as before; an address wholly in quotes, or
+  followed by other text, does not. After updating, use a rule's test button on the Alerts page (ALR-2, #173).
+
+### Fixed
+- St0r Desktop 0.5, from Dezperados' feedback (EP-10, #112, #175). To get it, download "Windows + St0r Desktop" again
+  and run it; like every St0r Windows installer, it replaces the client that is there.
+  - The current activity and the time of the last file backup use the same words as the web interface, instead of
+    UrBackup's codes such as `INCRI`. The last backup is labelled as a file backup, which is what it is, and an idle
+    connection is shown as connected or not. A running backup is followed every 5 seconds instead of 15.
+  - It has its icon in the Start menu and in Installed apps.
+  - Closing its window now ends it, so there is one tray icon, UrBackup's. "Close to tray" on its Settings page keeps it
+    running with an icon of its own, as before.
+  - The "Preview 0.4" label is gone; the version is on its Settings page.
+
+### Security
+- Updated Nodemailer to 11.2.0, which stops a hostile mail server from blocking St0r during sign-in
+  (GHSA-6jq5-7362-344c) and refuses malformed addresses instead of guessing what they mean (ALR-2, #173).
+- Replication alerts keep recipient addresses, webhook URLs and raw transport errors out of the service log (REP-4, #173).
+
+## [3.2.168] - 2026-12-28
+
+A privacy release: St0r's service log keeps far less about endpoints, users and requests, and no longer quotes
+UrBackup's replies. No database migrations, no dependency changes and no new settings.
+
+### Changed
+- **Check this if a script or log collector reads St0r's log.** `[audit]` lines in the service journal are now
+  `[audit]` followed by one JSON object, instead of `action by user from address key=value`. The Audit Log page, its
+  CSV export and the `audit_logs` table are unchanged (SEC-9, #162).
+- Many other log lines are now fixed messages. Request lines show only the method (`HTTP GET request`), not the path,
+  and requests refused for lack of access no longer name the user, endpoint or file. Some messages, such as those about
+  removing or disabling endpoints and about storage use, still name the endpoint. Successful changes, sign-ins, failed sign-ins and
+  downloads still record who did what in the Audit Log. Refused requests are not recorded there, so the log
+  now shows that one was refused but not whose it was (SEC-6, #162).
+
+### Security
 - Installer downloads no longer copy UrBackup's error text into St0r's log or the Linux download's error message. That
   text could include the request address, which carries the endpoint's authentication key. Failures now show a fixed
   message, and the log names the endpoint only by its numeric ID, so look in UrBackup's own log for the cause. The
@@ -21,6 +149,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   UrBackup service about starting backups, adding or renaming endpoints and authentication keys no longer include
   endpoint names, IDs or error details. The `[audit]` lines still name the endpoint, and errors shown in St0r still
   give the reason, or the HTTP status if the reply could not be read (SEC-6, #158, #160).
+- When UrBackup has no stored authentication key for an endpoint, the key St0r generates now comes from a
+  cryptographically secure random source. Existing keys are unchanged. Messages about adding endpoints, reading keys
+  and deleting backups directly in UrBackup's database no longer include names, IDs, paths or error details
+  (SEC-6, #161).
+- The log no longer includes the first two digits of a two-factor code entered while turning 2FA on. That step now
+  accepts only a six-digit code (SEC-6, #162).
+
+### Development
+- CI and the OSS Scanner image build the agent only from its committed lockfile. The scanner image pins its Node.js
+  base by digest, and Dependabot checks it weekly (TST-6, #163, #164, #165).
 
 ## [3.2.167] - 2026-12-27
 
