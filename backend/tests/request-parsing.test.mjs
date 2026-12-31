@@ -133,7 +133,7 @@ test('upload: authenticated admin upload is accepted and its temp file handled',
   const server = await startServer(t);
   const res = await upload(server, multipart('backup', 'dump.sql.gz', Buffer.from('-- small dump\n')));
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { field: 'backup', name: 'dump.sql.gz', size: 14 });
+  assert.deepEqual(await res.json(), { mode: '600', field: 'backup', name: 'dump.sql.gz', size: 14 });
   assert.deepEqual(await tempFiles(server), []);
 });
 

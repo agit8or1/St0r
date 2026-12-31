@@ -19,6 +19,7 @@ import {
   GitBranch,
   FolderTree,
   ScrollText,
+  ShieldAlert,
   Menu,
   X,
 } from 'lucide-react';
@@ -84,6 +85,7 @@ export function Layout({ children }: LayoutProps) {
     { path: '/activities', label: 'Activities', icon: Activity, tip: 'View running and recent backup jobs' },
     { path: '/logs', label: 'Logs', icon: FileText, tip: 'Browse backup and system log entries', adminOnly: true },
     { path: '/audit', label: 'Audit Log', icon: ScrollText, tip: 'Who signed in, accessed backup data or changed settings, and when', adminOnly: true },
+    { path: '/security', label: 'Security Center', icon: ShieldAlert, tip: 'Security and recovery checks of this installation', adminOnly: true },
     { path: '/groups', label: 'Groups', icon: FolderTree, tip: 'UrBackup client groups and the settings their endpoints use', adminOnly: true },
     { path: '/customers', label: 'Customers', icon: Users, tip: 'Manage customer accounts and endpoint assignments' },
     { path: '/alerts', label: 'Alerts', icon: Bell, tip: 'View and manage backup alerts' },
@@ -102,7 +104,7 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Top bar with the menu button, on screens narrower than lg (phones, tablets) */}
-      <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-white px-2 py-1 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:hidden">
+      <header className="print:hidden sticky top-0 z-30 flex items-center gap-2 border-b bg-white px-2 py-1 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:hidden">
         <button
           type="button"
           onClick={() => setMenuOpenOn(menuOpen ? null : here)}

@@ -76,3 +76,33 @@ test('the scanner uses a digest-pinned Node image', () => {
   assert.equal(bases.length, 1);
   assert.match(bases[0], /^FROM node:\d+-bookworm@sha256:[a-f0-9]{64}$/);
 });
+
+for (const project of ['backend', 'frontend']) {
+  test(project + ' does not restore vulnerable tar or minimatch versions', () => {
+    const path = join(import.meta.dirname, '..', '..', project, 'package-lock.json');
+    const { packages } = JSON.parse(readFileSync(path, 'utf8'));
+    for (const [key, entry] of Object.entries(packages)) {
+      const name = key.split('/').at(-1);
+      if (name !== 'tar' && name !== 'minimatch') continue;
+      assert.match(entry.version, /^\d+\.\d+\.\d+$/, key);
+      const [major, minor, patch] = entry.version.split('.').map(Number);
+      if (name === 'tar') {
+        // GHSA-4fq2-59rh-c7cw and GHSA-q375-c72j-q2hj
+        assert.ok(major > 8 || (major === 8 && (minor > 2 || (minor === 2 && patch >= 1))), key);
+      } else if (major === 11) {
+        assert.ok(minor > 0 || patch >= 25, key + ' GHSA-p9q2-3w37-w9wr');
+      }
+    }
+  });
+}
+
+// Guard against reintroducing the vulnerable WebSocket dependency through happy-dom.
+test('frontend lockfile excludes unpatched ws 8.x versions (GHSA-25qv-j4h4-x525 and GHSA-8862-65x6-997w)', () => {
+  const { packages } = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'frontend', 'package-lock.json'), 'utf8'));
+  for (const [key, entry] of Object.entries(packages)) {
+    if (key !== 'node_modules/ws' && !key.endsWith('/node_modules/ws')) continue;
+    assert.match(entry.version, /^\d+\.\d+\.\d+$/, key);
+    const [major, minor, patch] = entry.version.split('.').map(Number);
+    assert.ok(major > 8 || (major === 8 && (minor > 23 || (minor === 23 && patch >= 4))), key);
+  }
+});

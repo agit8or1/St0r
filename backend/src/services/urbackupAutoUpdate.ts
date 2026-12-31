@@ -5,6 +5,7 @@ import { query } from '../config/database.js';
 import { logger } from '../utils/logger.js';
 import { runHelper } from '../utils/privileged.js';
 import { UrBackupService } from './urbackup.js';
+import { isNewer, latestUrBackupRelease } from './urbackupRelease.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -17,6 +18,10 @@ const execFileAsync = promisify(execFile);
  * package actually changed. A running backup postpones the update to a later
  * check in the window, so an upgrade never interrupts one; if backups run for
  * the whole window, the update is skipped until the next day.
+ *
+ * A server without a package source for urbackup-server (Debian, where install.sh
+ * installs UrBackup's own .deb file) cannot be updated by apt. The helper says so,
+ * and St0r then compares the installed version with UrBackup's latest release.
  */
 
 export const UPDATE_LOG = '/var/log/urbackup-server-update.log';
@@ -152,6 +157,20 @@ async function updateUnitRunning(): Promise<boolean> {
   }
 }
 
+/** The helper's words for a server whose apt has nowhere to get a newer urbackup-server from. */
+const NO_SOURCE = /^FAILED: no package source/;
+
+/** "Up to date" is only said when it is known: from apt, or by comparing with UrBackup's latest release. */
+export async function withoutPackageSource(
+  result: string, installed: () => Promise<string | null> = installedVersion, latest: () => Promise<string | null> = latestUrBackupRelease,
+): Promise<string> {
+  if (!NO_SOURCE.test(result)) return result;
+  const [have, newest] = await Promise.all([installed(), latest()]);
+  if (!have || !newest) return `${result}. UrBackup's latest release could not be compared either`;
+  if (isNewer(newest, have)) return `FAILED: UrBackup ${newest} is available, ${have} is installed. This server has no package source for it, so install it by hand`;
+  return `SUCCESS: UrBackup server is up to date (${have}, compared with UrBackup's latest release; this server has no package source for updates)`;
+}
+
 const resultLine = (log: string) => log.split('\n').reverse().find(l => /^(SUCCESS|FAILED):/.test(l));
 
 export interface WaitOptions {
@@ -242,7 +261,7 @@ class UrBackupAutoUpdater {
     try {
       const { stdout } = await runHelper('urbackup-server-update');
       if (/already running/.test(stdout)) logger.info('[UrBackupAutoUpdate] An update is already running');
-      const result = await waitForResult();
+      const result = await withoutPackageSource(await waitForResult());
       await this.record(result, key);
       return result;
     } catch (err: any) {

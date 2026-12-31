@@ -7,8 +7,9 @@ static wchar_t base[340];
 static H job;
 static int command,requestedPage,selectedLog,offset,requestedLog;
 static bool network;
+static W why; // the step the last failed request stopped at
 struct Data{
- bool ok;int caps,active,percent,kind,rows,logid;
+ bool ok,admin,online;int caps,active,percent,kind,rows,logid;
  wchar_t server[160],last[64],when[48];char action[32];wchar_t lines[250][256];
  int ids[250]; W error,result;
 };
@@ -40,21 +41,24 @@ bool peer(I sock,Addr remote){
 }
 bool receive(I s,char*d,int n){U start=GetTickCount();while(n>0){int k=recv(s,d,n,0);if(k<=0||GetTickCount()-start>4500)return false;d+=k;n-=k;}return true;}
 bool request(const char*cmd,bool logs=false,const char*args=""){
- response[0]=0;
+ response[0]=0;why=L"The UrBackup service on this computer does not accept connections.";
  Addr addr{2,10123,0x0100007f,0};I s=socket(2,1,6);if(s==-1)return false;
  int ms=2200;bool success=false;char msg[896]={};wchar_t path[380]={};
  do{
- if(setsockopt(s,65535,0x1006,&ms,4)||setsockopt(s,65535,0x1005,&ms,4)||connect(s,&addr,16)||!peer(s,addr))break;
+ if(setsockopt(s,65535,0x1006,&ms,4)||setsockopt(s,65535,0x1005,&ms,4)||connect(s,&addr,16))break;
+ why=L"Cannot confirm that the UrBackup service answers on its port.";if(!peer(s,addr))break;
+ why=L"This Windows account cannot read UrBackup's access file.";
  append(path,base);append(path,logs?L"\\pw_change.txt":L"\\pw.txt");
  H f=CreateFileW(path,0x80000000,1,nullptr,3,128,nullptr);if(f==(H)-1)break;
  add(msg+4,cmd);add(msg+4,"#pw=");int n=4;while(msg[n])n++;
  U got=0;bool read=ReadFile(f,msg+n,512,&got,nullptr);CloseHandle(f);if(!read||!got||got>=512)break;
  n+=got;while(n>4&&(msg[n-1]=='\r'||msg[n-1]=='\n'))msg[--n]=0;
+ why=L"The UrBackup service did not answer.";
  add(msg+n,args);while(msg[n])n++;
  for(int i=0;i<4;i++)msg[i]=char((n-4)>>(8*i));
  if(send(s,msg,n,0)!=n)break;
  U amount=0;if(!receive(s,(char*)&amount,4)||amount>=1048576||!receive(s,response,amount))break;
- response[amount]=0;success=true;
+ response[amount]=0;success=true;why=nullptr;
  }while(false);
  clear(msg,sizeof msg);closesocket(s);return success;
 }
@@ -106,7 +110,8 @@ W title(int id){return id==20?L"Full file backup":id==21?L"Incremental file back
 U worker(H){
  Data&d=*pending;clear(&d,sizeof d);d.caps=-1;d.percent=-1;d.kind=requestedPage;d.logid=requestedLog;
  d.error=L"Cannot verify the local UrBackup connection.";
- if(!request("STATUS DETAIL")||!skip(response))return 0;
+ if(!request("STATUS DETAIL")){d.error=why;return 0;}
+ d.error=L"The UrBackup service sent an answer this app does not understand.";if(!skip(response))return 0;
  I bits=numeric(field(response,"capability_bits"));if(bits<0||bits>2147483647)return 0;
  d.caps=bits;d.ok=true;d.error=nullptr;
  // Set when the server reports a finished file backup. It starts empty after (re)installing the client, while the web
@@ -114,7 +119,8 @@ U worker(H){
  I last=numeric(field(response,"last_backup_time"));
  if(last>0&&last<32503680000LL){I now;GetSystemTimeAsFileTime(&now);ago(d.last,now/10000000LL-11644473600LL-last);date(d.when,last);}
  else append(d.last,L"None since installation");
- const char*server=first(field(response,"servers"));decode(d.server,160,field(server,"name"));
+ // Without this channel UrBackup starts nothing from here and reports every backup as not permitted.
+ const char*server=first(field(response,"servers"));d.online=server;decode(d.server,160,field(server,"name"));
  if(!d.server[0]){auto net=field(response,"internet_connected");append(d.server,net&&*net=='t'?L"Connected":L"Not connected");}
  for(auto p=first(field(response,"running_processes"));p;p=next(p)){
  if(!d.active){auto a=field(p,"action");if(a&&*a=='"')for(int i=0;i<31&&a[i+1]&&a[i+1]!='"';i++)d.action[i]=a[i+1];d.percent=numeric(field(p,"percent_done"));}
@@ -134,7 +140,7 @@ U worker(H){
  if(!permitted(d.caps,11)){d.error=L"Logs disabled by policy.";return 0;}
  char args[64]={};if(d.logid){add(args,"&logid=");int k=7;int divisor=1;while(d.logid/divisor>=10)divisor*=10;
  while(divisor){args[k++]=48+d.logid/divisor%10;divisor/=10;}add(args,"&loglevel=0");}
- if(!request(d.logid?"GET LOGDATA":"GET LOGPOINTS",true,args)){d.error=L"Log access unavailable for this Windows account.";return 0;}
+ if(!request(d.logid?"GET LOGDATA":"GET LOGPOINTS",true,args)){d.error=L"UrBackup shows logs to administrators only.";d.admin=true;return 0;}
  for(const char*p=response;*p&&d.rows<250;){const char*q=p;while(*q&&*q!='\n')q++;const char*r=p;while(r<q&&*r!='-')r++;
  I id=numeric(p);if(r<q&&id>=0&&id<=2147483647){d.ids[d.rows]=id;utf(d.lines[d.rows++],256,d.logid?p:r+1,d.logid?q-p:q-r-1);}
  p=*q?q+1:q;}

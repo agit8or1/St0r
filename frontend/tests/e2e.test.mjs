@@ -147,7 +147,7 @@ test('St0r end to end in a real browser', { skip, timeout: 240_000 }, async (t) 
     await page.getByRole('link', { name: 'Dashboard' }).waitFor();
     assert.equal(await page.getByRole('link', { name: 'Audit Log' }).count(), 0);
     assert.equal(await page.getByRole('link', { name: 'Users' }).count(), 0);
-    for (const path of ['/api/audit', '/api/settings', '/api/alerts/rules', '/api/system-update/metrics', '/api/users']) {
+    for (const path of ['/api/audit', '/api/settings', '/api/alerts/rules', '/api/system-update/metrics', '/api/users', '/api/security-center', '/api/security-center/export.json']) {
       assert.equal(await apiStatus(path), 403, `${path} is administrator-only`);
     }
     await signOut();

@@ -118,7 +118,12 @@ jobs:
             docs/badges/
 
       - name: Test the calculation and the rules
-        run: node --test scripts/dev-status.test.mjs
+        run: node --test scripts/dev-status.test.mjs scripts/trust.test.mjs
+
+      # Public security statements (docs/security): stale or malformed files, enforcement code or defaults changed
+      # without a new review, new outside addresses, broken links. Offline.
+      - name: Check the security evidence against the code
+        run: node scripts/trust.mjs --check
 
       - name: Fail on stale status or unreconciled commits
         if: steps.check.outputs.stale == 'true' || steps.reconcile.outputs.ok != 'true'

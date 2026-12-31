@@ -1,6 +1,6 @@
 import { execFile, spawn, type ChildProcess } from 'child_process';
 import { promisify } from 'util';
-import { readdir, stat, unlink, mkdir, writeFile, copyFile } from 'fs/promises';
+import { readdir, stat, unlink, mkdir, mkdtemp, rm, writeFile, copyFile, chmod } from 'fs/promises';
 import { existsSync, createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
 import { join, resolve, sep } from 'path';
@@ -31,8 +31,21 @@ export class DatabaseBackupService {
         await mkdir(this.backupDir, { recursive: true });
         logger.info(`Created backup directory: ${this.backupDir}`);
       }
+      // Dumps written before 3.2.171 were readable by every account on the server.
+      for (const file of await readdir(this.backupDir)) {
+        if (file.startsWith('urbackup_gui_db_backup_')) await this.makePrivate(join(this.backupDir, file));
+      }
     } catch (error) {
-      logger.error('Failed to create backup directory:', error);
+      logger.error('Failed to prepare backup directory:', error);
+    }
+  }
+
+  private async makePrivate(path: string) {
+    try {
+      const { mode } = await stat(path);
+      if (mode & 0o077) await chmod(path, 0o600);
+    } catch (error) {
+      logger.warn(`Could not restrict the permissions of ${path}:`, error);
     }
   }
 
@@ -67,7 +80,8 @@ export class DatabaseBackupService {
 
       // Write credentials to a temp config file (mode 0600) so the password
       // never appears in process arguments or the shell command string.
-      const tmpConfig = join(tmpdir(), `mysqldump-${Date.now()}.cnf`);
+      const tmpDir = await mkdtemp(join(tmpdir(), 'st0r-dump-'));
+      const tmpConfig = join(tmpDir, 'client.cnf');
       await writeFile(
         tmpConfig,
         `[mysqldump]\npassword=${config.password}\n`,
@@ -92,7 +106,7 @@ export class DatabaseBackupService {
           // Wait for BOTH mysqldump to exit and the file to be fully flushed:
           // resolving on the child's exit alone let stat/gzip run while the
           // last chunks were still being written, producing a truncated dump.
-          const written = pipeline(child.stdout, createWriteStream(backupPath));
+          const written = pipeline(child.stdout, createWriteStream(backupPath, { mode: 0o600 }));
 
           const stderrChunks: Buffer[] = [];
           child.stderr.on('data', (chunk: Buffer) => stderrChunks.push(chunk));
@@ -142,7 +156,7 @@ export class DatabaseBackupService {
         };
       } finally {
         // Always remove the temp credentials file
-        await unlink(tmpConfig).catch(() => {});
+        await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
       }
     } catch (error: any) {
       logger.error('Failed to create database backup:', error);
@@ -259,7 +273,8 @@ export class DatabaseBackupService {
   async restoreBackup(sourcePath: string): Promise<{ success: boolean; error?: string }> {
     try {
       const config = this.getMySQLConfig();
-      const tmpConfig = join(tmpdir(), `mysqlrestore-${Date.now()}.cnf`);
+      const tmpDir = await mkdtemp(join(tmpdir(), 'st0r-restore-'));
+      const tmpConfig = join(tmpDir, 'client.cnf');
       await writeFile(tmpConfig, `[client]\npassword=${config.password}\n`, { mode: 0o600 });
 
       try {
@@ -296,7 +311,7 @@ export class DatabaseBackupService {
         logger.info('Database restore completed');
         return { success: true };
       } finally {
-        await unlink(tmpConfig).catch(() => {});
+        await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
       }
     } catch (error: any) {
       logger.error('Database restore failed');
@@ -338,7 +353,7 @@ export class DatabaseBackupService {
         await new Promise<void>((resolve, reject) => {
           const gz = spawn('gzip', ['-c', uploadPath], { stdio: ['ignore', 'pipe', 'pipe'] });
           // Restore reads gzPath next, so it must be completely flushed first.
-          const written = pipeline(gz.stdout, createWriteStream(gzPath));
+          const written = pipeline(gz.stdout, createWriteStream(gzPath, { mode: 0o600 }));
           const exited = new Promise<void>((res, rej) => {
             gz.on('error', rej);
             gz.on('close', (code) => code === 0 ? res() : rej(new Error(`gzip failed: ${code}`)));
@@ -361,6 +376,7 @@ export class DatabaseBackupService {
       const savedFilename = `urbackup_gui_db_backup_${timestamp}_restored.sql.gz`;
       const savedPath = join(this.backupDir, savedFilename);
       await copyFile(restorePath, savedPath);
+      await chmod(savedPath, 0o600);
       await unlink(restorePath).catch(() => {});
 
       logger.info('Uploaded backup restored and saved');

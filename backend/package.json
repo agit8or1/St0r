@@ -1,6 +1,6 @@
 {
   "name": "urbackup-gui-backend",
-  "version": "3.2.169",
+  "version": "3.2.173",
   "description": "Backend API for UrBackup GUI",
   "main": "dist/server.js",
   "type": "module",
@@ -42,7 +42,7 @@
     "winston": "^3.19.0"
   },
   "overrides": {
-    "tar": "^8.1.5",
+    "tar": "^8.2.3",
     "@tootallnate/once": "^3.0.1"
   },
   "devDependencies": {

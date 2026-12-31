@@ -3,7 +3,6 @@ static_assert(sizeof(Notify)==976);
 static Notify ni;
 static U restart;
 static bool tray,hidden;
-static W note;
 static int queued;
 // The tray icon is there only while closing the window keeps the program running.
 void notify(){
