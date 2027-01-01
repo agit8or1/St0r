@@ -11,7 +11,7 @@ New-Item -ItemType Directory -Force $Shots | Out-Null
 $Setup = (Resolve-Path $Setup).Path
 $Server = (Resolve-Path $Server).Path
 . "$PSScriptRoot/windows-common.ps1"
-trap { Report-Failure $_; exit 1 }
+trap { Report-Failure $_; Report-Connection; exit 1 }
 $name = 'CI PC'; $key = 'ciKey12345'
 $settings = "$urbackup\urbackup\data\settings.cfg"
 
@@ -35,6 +35,18 @@ function Status { Ask 'STATUS DETAIL' | ConvertFrom-Json }
 function Api([string]$action, [hashtable]$body = @{}) {
   if ($script:session) { $body.ses = $script:session }
   Invoke-RestMethod "http://127.0.0.1:55414/x?a=$action" -Method Post -Body $body -TimeoutSec 20
+}
+# For a failure: what the client and the server say about their connection.
+function Report-Connection {
+  try { Write-Host "client: $(Ask 'STATUS DETAIL')" } catch { Write-Host "client: $_" }
+  try {
+    $c = (Api 'status').status | Select-Object name, online, status, ip, client_version_string, lastseen
+    Write-Host "server: $($c | ConvertTo-Json -Compress)"
+    (Api 'livelog' @{ clientid = 0; lastid = 0 }).logdata | Select-Object -Last 60 | ForEach-Object { Write-Host "server log: $($_.msg)" }
+  } catch { Write-Host "server: $_" }
+  Get-ChildItem "$urbackup\*.log", "$urbackup\*.txt" -ErrorAction SilentlyContinue | Where-Object Name -notmatch '^pw' | ForEach-Object {
+    Write-Host "--- $($_.Name)"; Get-Content $_ -Tail 40 | Write-Host }
+  Write-Host "ports: $((Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -in 35621, 35622, 35623, 55413, 55414, 55415).LocalPort -join ' ')"
 }
 # Blue (2563eb) marks a button that can be used, see pages.h.
 function Can-Start { Click 100 214; $b = Shot 'now'; $c = Pixel $b 290 237; $b.Dispose(); $c -eq '2563eb' }
@@ -67,6 +79,9 @@ Set-Content C:\ci-data\hello.txt 'hello'
 $p = Start-Process $Server -ArgumentList '/S' -PassThru
 if (-not $p.WaitForExit(300000)) { throw 'FAILED: the server installer did not finish in 5 minutes' }
 Wait-For { try { $script:session = (Api 'login').session; [bool]$script:session } catch { $false } } 'the UrBackup server answers' 120
+# As on a St0r server: endpoints connect over the internet.
+$general = Api 'settings' @{ sa = 'general_save'; internet_mode_enabled = 'true'; internet_server = '127.0.0.1'; internet_server_port = 55415 }
+Check ($general.saved_ok) 'internet mode is on'
 $added = Api 'add_client' @{ clientname = $name }
 Write-Host "add_client: id $($added.new_clientid)"
 $id = $added.new_clientid
@@ -74,7 +89,10 @@ $saved = Api 'settings' @{ sa = 'clientsettings_save'; t_clientid = $id; interne
   default_dirs = 'C:\ci-data'; 'default_dirs.use' = 2; no_images = 'true'; 'no_images.use' = 2 }
 Check ($saved.saved_ok) 'the endpoint is set up on the server'
 
-Wait-For { (Status).servers.Count -gt 0 } 'the client has a command channel' 420
+$script:said = ''
+Wait-For { $s = Status; $now = "$($s.internet_connected) $($s.internet_status) channels: $($s.servers.Count)"
+  if ($now -ne $script:said) { Write-Host "$(Get-Date -Format T) client: $now"; $script:said = $now }
+  $s.servers.Count -gt 0 } 'the client has a command channel' 420
 Wait-For { Can-Start } 'backups can be started in the app' 60
 (Shot '3-ready').Dispose()
 
