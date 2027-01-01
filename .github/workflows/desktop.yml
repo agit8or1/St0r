@@ -123,7 +123,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends nsis
           curl -fsSL --retry 3 -o client.exe 'https://hndl.urbackup.org/Client/2.5.32/UrBackup%20Client%202.5.32.exe'
           echo '4f531d823db8ccaa384d383d26baab050c3739ae7f9b2e34566f4ca0466bf90a  client.exe' | sha256sum -c
-          JWT_SECRET=ci-only-not-a-secret node --input-type=module -e '
+          JWT_SECRET=ci-only-not-a-secret-but-long-enough node --input-type=module -e '
             import { copyFileSync, readFileSync } from "node:fs";
             import { buildWindowsWrapper, DESKTOP_UI_EXE } from "./backend/dist/services/installerWrapper.js";
             import { historyToken } from "./backend/dist/services/endpointHistory.js";
@@ -189,7 +189,7 @@ jobs:
       - name: Connect, back up, list backups and update the app
         shell: pwsh
         env:
-          JWT_SECRET: ci-only-not-a-secret
+          JWT_SECRET: ci-only-not-a-secret-but-long-enough
         run: |
           Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 -OutFile server.exe 'https://hndl.urbackup.org/Server/2.5.40/UrBackup%20Server%202.5.40.exe'
           if ((Get-FileHash server.exe).Hash -ne '3e357e89c8bb3e864c84d003170947a2661426621452b3df68317b9d59e53f33') { throw 'unexpected server.exe' }

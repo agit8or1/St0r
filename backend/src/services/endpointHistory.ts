@@ -15,11 +15,12 @@ export const HISTORY_LIMIT = 250;
 
 /**
  * Nothing is stored: the token follows from the endpoint's id, name and key, so it stops working when the endpoint is
- * removed, is renamed or gets a new key, and when JWT_SECRET changes.
+ * removed, is renamed or gets a new key, and when JWT_SECRET changes. Everyone on the endpoint can read the token, so a
+ * JWT_SECRET short enough to be guessed from it gives no tokens (install.sh makes one of 128 characters).
  */
 export function historyToken(id: number, name: string, authkey: string): string {
   const secret = process.env.JWT_SECRET;
-  if (!secret) throw new Error('JWT_SECRET is not set');
+  if (!secret || secret.length < 32) throw new Error('JWT_SECRET is missing or shorter than 32 characters');
   return `${id}.${createHmac('sha256', secret).update(JSON.stringify(['endpoint-history', 1, id, name, authkey])).digest('hex')}`;
 }
 

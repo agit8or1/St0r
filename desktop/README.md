@@ -123,7 +123,8 @@ The installer writes St0r's address and a token to `server.ini` next to the prog
 times, kinds, sizes and results from `GET /api/endpoint-history`, and nothing else: no files, file names, logs or other
 endpoints. Everyone who can sign in to the computer can read it. It stops working when the endpoint is removed, renamed or
 gets a new key, and when St0r's `JWT_SECRET` changes. The address is the one the installer was downloaded from, so download it from the address that the computer can
-reach too. An installer downloaded over plain HTTP contains no token.
+reach too. An installer downloaded over plain HTTP contains no token, nor does one from a St0r whose
+`JWT_SECRET` is shorter than 32 characters.
 
 ## Still open
 

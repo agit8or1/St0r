@@ -93,7 +93,8 @@ test('a token ends with a new key, a new name, a removed endpoint or a new JWT_S
   await settings.run("UPDATE settings SET value = 'one' WHERE clientid = 1"); assert.equal(await status(), 200);
   await db.run("UPDATE clients SET name = 'other' WHERE id = 1"); assert.equal(await status(), 401);
   await db.run("UPDATE clients SET name = 'pc one' WHERE id = 1");
-  process.env.JWT_SECRET = 'changed'; assert.equal(await status(), 401);
+  process.env.JWT_SECRET = 'another-secret-for-endpoint-history'; assert.equal(await status(), 401);
+  process.env.JWT_SECRET = 'short-enough-to-guess'; await assert.rejects(endpointHistoryToken(1), /shorter than 32/); assert.equal(await status(), 500);
   process.env.JWT_SECRET = 'test-secret-for-endpoint-history'; assert.equal(await status(), 200);
   await db.run('DELETE FROM clients WHERE id = 1'); assert.equal(await status(), 401);
 });
