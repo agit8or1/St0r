@@ -2,7 +2,7 @@
 
 # What St0r connects to
 
-Every connection found in St0r 3.2.175, from a review of its source on 2027-01-01. Required means St0r cannot do its job, install or update without it. In daily use St0r needs no internet access: only UrBackup and MariaDB on the same server.
+Every connection found in St0r 3.2.176, from a review of its source on 2027-01-01. Required means St0r cannot do its job, install or update without it. In daily use St0r needs no internet access: only UrBackup and MariaDB on the same server.
 
 Not found in the source: telemetry, crash reporting, licence checks, advertising, AI services, and scripts or fonts loaded from other sites. This covers St0r itself, not UrBackup, the operating system, npm or your browser.
 
@@ -59,7 +59,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** GitHub sees the server's address and the request, under its own privacy statement.
 - **Turn off:** Block api.github.com for the server
 - **Without it:** St0r works; no update notice
-- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [version.ts line 84](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/routes/version.ts#L84)
+- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [version.ts line 84](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/routes/version.ts#L84)
 
 ### urbackup-update-check
 
@@ -68,7 +68,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** GitHub sees the server's address and the request, under its own privacy statement.
 - **Turn off:** Block api.github.com for the server
 - **Without it:** The latest version shows as unknown
-- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [urbackupRelease.ts line 5](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/urbackupRelease.ts#L5)
+- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [urbackupRelease.ts line 5](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/urbackupRelease.ts#L5)
 
 ### st0r-update
 
@@ -77,7 +77,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** GitHub sees the server's address and the request, under its own privacy statement.
 - **Turn off:** Do not start updates
 - **Without it:** No updates; the installed version keeps working
-- **Evidence:** Partly verified. Signature checks are tested in CI with test keys; the download itself is not captured. [auto-update.sh line 40](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/auto-update.sh#L40), [release-scripts.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/release-scripts.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53095954190)
+- **Evidence:** Partly verified. Signature checks are tested in CI with test keys; the download itself is not captured. [auto-update.sh line 40](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/setup/auto-update.sh#L40), [release-scripts.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/release-scripts.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53202475382)
 
 ### npm-registry
 
@@ -86,7 +86,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** npm (GitHub) sees the server's address and the packages.
 - **Turn off:** Not possible while installing or updating
 - **Without it:** Install and update fail; the running version is unaffected
-- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [auto-update.sh line 14](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/auto-update.sh#L14)
+- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [auto-update.sh line 14](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/setup/auto-update.sh#L14)
 
 ### sqlite3-prebuilt
 
@@ -95,7 +95,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** GitHub sees the server's address and the request, under its own privacy statement.
 - **Turn off:** Set ST0R_SQLITE3_BASE_URL to a mirror
 - **Without it:** It is compiled from source instead
-- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [install-sqlite3.sh line 18](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/install-sqlite3.sh#L18)
+- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [install-sqlite3.sh line 18](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/setup/install-sqlite3.sh#L18)
 
 ### nodesource
 
@@ -104,7 +104,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** GitHub and NodeSource see the server's address.
 - **Turn off:** Install Node.js yourself before St0r
 - **Without it:** Install fails without Node.js
-- **Evidence:** Partly verified. NodeSource's setup script comes from GitHub at a fixed commit and runs only if its SHA-256 matches; the packages then come from NodeSource. From source review; the traffic itself was not captured. [install.sh line 1000](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L1000)
+- **Evidence:** Partly verified. NodeSource's setup script comes from GitHub at a fixed commit and runs only if its SHA-256 matches; the packages then come from NodeSource. From source review; the traffic itself was not captured. [install.sh line 1000](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/install.sh#L1000)
 
 ### os-packages
 
@@ -113,7 +113,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** Depends on the repositories the server uses.
 - **Turn off:** About page: turn off automatic UrBackup updates
 - **Without it:** No updates; backups continue
-- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [urbackupAutoUpdate.ts line 45](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/urbackupAutoUpdate.ts#L45), [st0r-helper.sh line 166](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/st0r-helper.sh#L166), [st0r-helper.sh line 152](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/st0r-helper.sh#L152), [install.sh line 157](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L157), [urbackup-server-update.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/urbackup-server-update.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53095954190)
+- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [urbackupAutoUpdate.ts line 45](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/urbackupAutoUpdate.ts#L45), [st0r-helper.sh line 166](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/setup/st0r-helper.sh#L166), [st0r-helper.sh line 152](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/setup/st0r-helper.sh#L152), [install.sh line 157](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/install.sh#L157), [urbackup-server-update.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/urbackup-server-update.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53202475382)
 
 ### urbackup-packages
 
@@ -122,7 +122,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** The UrBackup project sees the server's address.
 - **Turn off:** Install UrBackup first
 - **Without it:** Install UrBackup yourself
-- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [install.sh line 931](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L931)
+- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [install.sh line 931](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/install.sh#L931)
 
 ### install-script
 
@@ -131,7 +131,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** GitHub sees the server's address and the request, under its own privacy statement.
 - **Turn off:** Download and read the script first
 - **Without it:** Install from a downloaded release
-- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [install.sh line 9](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L9)
+- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [install.sh line 9](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/install.sh#L9)
 
 ### lets-encrypt
 
@@ -140,7 +140,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** Let's Encrypt publishes issued domain names in certificate transparency logs.
 - **Turn off:** Use --cert, or the self-signed certificate
 - **Without it:** The certificate expires if renewal keeps failing
-- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [install.sh line 573](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L573)
+- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [install.sh line 573](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/install.sh#L573)
 
 ### urbackup-local
 
@@ -149,7 +149,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Not possible: St0r manages UrBackup
 - **Without it:** St0r shows errors; UrBackup keeps making backups
-- **Evidence:** Verified. Plain HTTP on the loopback address. Tested in CI against a local stand-in, not the real service. [urbackup.ts line 10](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/urbackup.ts#L10), [restore-files.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/restore-files.test.mjs), [urbackup-settings.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/urbackup-settings.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53095954190)
+- **Evidence:** Verified. Plain HTTP on the loopback address. Tested in CI against a local stand-in, not the real service. [urbackup.ts line 10](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/urbackup.ts#L10), [restore-files.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/restore-files.test.mjs), [urbackup-settings.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/urbackup-settings.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53202475382)
 
 ### database-local
 
@@ -158,7 +158,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Not possible
 - **Without it:** St0r cannot sign anyone in
-- **Evidence:** Partly verified. St0r does not set up TLS for a database on another host. From source review. [database.ts line 10](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/config/database.ts#L10)
+- **Evidence:** Partly verified. St0r does not set up TLS for a database on another host. From source review. [database.ts line 10](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/config/database.ts#L10)
 
 ### alert-email
 
@@ -167,7 +167,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Settings → Email & Alerts: turn off the rules or their e-mail
 - **Without it:** Alerts still show in St0r; the mail is not sent
-- **Evidence:** Verified. Nothing is sent until a mail server is set in UrBackup's settings. Encryption is used when the server offers it, and required only when that setting is on. Tested in CI against a local stand-in, not the real service. [alertRules.ts line 271](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/alertRules.ts#L271), [alert-rules.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/alert-rules.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53095954190)
+- **Evidence:** Verified. Nothing is sent until a mail server is set in UrBackup's settings. Encryption is used when the server offers it, and required only when that setting is on. Tested in CI against a local stand-in, not the real service. [alertRules.ts line 271](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/alertRules.ts#L271), [alert-rules.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/alert-rules.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53202475382)
 
 ### replication-email
 
@@ -176,7 +176,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Replication → Alerts: remove the channel
 - **Without it:** The mail is not sent
-- **Evidence:** Partly verified. Encryption is not enforced unless the channel asks for it. From source review. [replicationAlerts.ts line 63](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/replicationAlerts.ts#L63)
+- **Evidence:** Partly verified. Encryption is not enforced unless the channel asks for it. From source review. [replicationAlerts.ts line 63](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/replicationAlerts.ts#L63)
 
 ### replication-webhook
 
@@ -185,7 +185,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Replication → Alerts: remove the channel
 - **Without it:** The message is lost after 10 seconds
-- **Evidence:** Partly verified. Plain http addresses are accepted. From source review. [replicationAlerts.ts line 85](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/replicationAlerts.ts#L85)
+- **Evidence:** Partly verified. Plain http addresses are accepted. From source review. [replicationAlerts.ts line 85](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/replicationAlerts.ts#L85)
 
 ### pushover
 
@@ -194,7 +194,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** Pushover handles the message under its own terms.
 - **Turn off:** Settings → Email & Alerts: turn off Pushover
 - **Without it:** The message is not sent
-- **Evidence:** Verified. Tested in CI against a local stand-in, not the real service. [alertRules.ts line 282](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/alertRules.ts#L282), [pushover-alerts.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/pushover-alerts.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53095954190)
+- **Evidence:** Verified. Tested in CI against a local stand-in, not the real service. [alertRules.ts line 282](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/alertRules.ts#L282), [pushover-alerts.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/pushover-alerts.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53202475382)
 
 ### replication-standby
 
@@ -203,7 +203,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Replication → Settings: turn off replication
 - **Without it:** The copy gets older; an alert is raised
-- **Evidence:** Verified. Tested in CI against a local SSH server; not confirmed on a real installation. [replicationEngine.ts line 708](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/replicationEngine.ts#L708), [replication.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/replication.test.mjs), [replication-engine.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/replication-engine.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53095954190)
+- **Evidence:** Verified. Tested in CI against a local SSH server; not confirmed on a real installation. [replicationEngine.ts line 708](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/replicationEngine.ts#L708), [replication.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/replication.test.mjs), [replication-engine.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/replication-engine.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53202475382)
 
 ### remote-agents
 
@@ -212,7 +212,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Servers: remove the server
 - **Without it:** That server shows as unreachable
-- **Evidence:** Verified. Tested in CI against a local agent. [agentClient.ts line 122](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/agentClient.ts#L122), [agent-transport.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/agent-transport.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53095954190)
+- **Evidence:** Verified. Tested in CI against a local agent. [agentClient.ts line 122](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/agentClient.ts#L122), [agent-transport.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/agent-transport.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53202475382)
 
 ### agent-ssh
 
@@ -221,7 +221,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Run the install command on the server instead
 - **Without it:** The agent is not installed
-- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [serverSsh.ts line 31](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/serverSsh.ts#L31)
+- **Evidence:** Partly verified. From source review; the traffic itself was not captured. [serverSsh.ts line 31](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/serverSsh.ts#L31)
 
 ### proxmox
 
@@ -230,7 +230,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Recovery Drills: remove the hypervisor
 - **Without it:** Boot drills fail
-- **Evidence:** Verified. Tested in CI against a simulated node; not confirmed on a real one. [proxmox.ts line 95](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/drills/proxmox.ts#L95), [recovery-boot-drill.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/recovery-boot-drill.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53095954190)
+- **Evidence:** Verified. Tested in CI against a simulated node; not confirmed on a real one. [proxmox.ts line 95](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/drills/proxmox.ts#L95), [recovery-boot-drill.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/recovery-boot-drill.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53202475382)
 
 ### agit8or-connect
 
@@ -239,7 +239,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Settings → Integrations: revoke; or remove ST0R_CONNECT_ENABLED
 - **Without it:** The other server shows older data
-- **Evidence:** Verified. Tested in CI against the reference implementation, not a real pairing. [config.ts line 55](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/connect/config.ts#L55), [connect-interop.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/connect-interop.test.mjs), [connect-admin.test.mjs](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/connect-admin.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53095954190)
+- **Evidence:** Verified. Tested in CI against the reference implementation, not a real pairing. [config.ts line 55](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/connect/config.ts#L55), [connect-interop.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/connect-interop.test.mjs), [connect-admin.test.mjs](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/tests/connect-admin.test.mjs), [CI run](https://github.com/agit8or1/St0r/actions/runs/53202475382)
 
 ### certificate-check
 
@@ -248,7 +248,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Not configurable
 - **Without it:** The certificate check shows unknown
-- **Evidence:** Partly verified. It reads a certificate and sends no data, so an invalid certificate is reported, not trusted. From source review. [certificateMonitor.ts line 62](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/certificateMonitor.ts#L62)
+- **Evidence:** Partly verified. It reads a certificate and sends no data, so an invalid certificate is reported, not trusted. From source review. [certificateMonitor.ts line 62](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/services/certificateMonitor.ts#L62)
 
 ### agent-registration
 
@@ -257,7 +257,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** GitHub and NodeSource see the address of a server that needs Node.js. The operator chooses the St0r server.
 - **Turn off:** Do not install the agent
 - **Without it:** The agent cannot be installed
-- **Evidence:** Partly verified. The running agent only answers St0r; no outgoing calls were found in its source. From source review. [install.sh line 28](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/agent/install.sh#L28)
+- **Evidence:** Partly verified. The running agent only answers St0r; no outgoing calls were found in its source. From source review. [install.sh line 28](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/agent/install.sh#L28)
 
 ### browser
 
@@ -266,7 +266,7 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Not possible
 - **Without it:** The page does not load
-- **Evidence:** Partly verified. All assets come from St0r itself, and its content policy blocks others. Links to other sites open only when clicked. [server.ts line 90](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/server.ts#L90)
+- **Evidence:** Partly verified. All assets come from St0r itself, and its content policy blocks others. Links to other sites open only when clicked. [server.ts line 90](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/backend/src/server.ts#L90)
 
 ### desktop-app
 
@@ -275,4 +275,4 @@ Not found in the source: telemetry, crash reporting, licence checks, advertising
 - **Other party:** None: the operator chooses the destination.
 - **Turn off:** Do not install it; UrBackup's own tray works without it
 - **Without it:** None: it is local
-- **Evidence:** Partly verified. No other connection was found in its source. From source review. [local.h](https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/desktop/src/local.h)
+- **Evidence:** Partly verified. No other connection was found in its source. From source review. [local.h](https://github.com/agit8or1/St0r/blob/1e28439cecbc57b51b24325a9700f9ad0d247567/desktop/src/local.h)
