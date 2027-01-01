@@ -1304,44 +1304,13 @@
       "offlineImpact": "None: it is local",
       "need": "optional",
       "status": "partial",
-      "limitations": "Its other connection is to St0r, listed separately. From source review.",
+      "limitations": "No other connection was found in its source. From source review.",
       "sources": [
         {
           "file": "desktop/src/local.h"
         }
       ],
       "tests": [],
-      "run": null,
-      "defaults": [],
-      "thirdParty": "None: the operator chooses the destination.",
-      "group": "Other components"
-    },
-    {
-      "id": "desktop-history",
-      "component": "St0r Desktop (optional Windows app)",
-      "destination": "The St0r server",
-      "port": "443 HTTPS, or the port in St0r's address",
-      "purpose": "Show this PC's full backup history",
-      "trigger": "The app is open or in the tray: every 5 minutes and after a backup",
-      "data": "A token that reads this endpoint's list of backup times, kinds, sizes and results",
-      "enabledByDefault": false,
-      "disable": "Delete server.ini next to the program; the app then lists what the UrBackup client knows",
-      "offlineImpact": "The app lists only the file backups made since the client was installed",
-      "need": "optional",
-      "status": "partial",
-      "limitations": "Newer than the latest published release. From source review; the traffic itself was not captured.",
-      "sources": [
-        {
-          "file": "desktop/src/local.h",
-          "text": "/api/endpoint-history"
-        },
-        {
-          "file": "backend/src/routes/endpointHistory.ts"
-        }
-      ],
-      "tests": [
-        "endpoint-history"
-      ],
       "run": null,
       "defaults": [],
       "thirdParty": "None: the operator chooses the destination.",
