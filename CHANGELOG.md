@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.176] - 2027-01-01
+
+St0r Desktop lists the computer's backups, and updating it no longer interrupts them. No database migrations and no new settings.
+
 ### Fixed
 - Installing "Windows + St0r Desktop" over the same endpoint's UrBackup client no longer removes that client (EP-10). Removing
   it cut the connection for some minutes, stopped a running backup, cleared the last backup time, and left the

@@ -1,9 +1,10 @@
 {
-  "version": "3.2.175",
+  "version": "3.2.176",
   "releaseDate": "2027-01-01",
   "changelog": [
-    "St0r Desktop 0.7 (the optional Windows app): right after installing or restarting, it no longer says \"No server connected\" while the computer is connected. It says \"Getting ready\" until the server accepts commands.",
-    "A computer the server refuses is no longer shown as connected.",
+    "Installing Windows + St0r Desktop over the same endpoint's UrBackup client keeps that client, with its connection, settings and access to earlier backups. Before, it was removed first. The installer has an option to reinstall it anyway.",
+    "St0r Desktop 0.8 (the optional Windows app) lists the computer's file backups on the server and shows when the last one ran.",
+    "St0r Desktop says that it is connecting to the server, or why it cannot, instead of only \"Not connected\".",
     "Computers that already have the app need a new download of Windows + St0r Desktop to get this version.",
     "No database migrations and no new settings."
   ]
