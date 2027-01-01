@@ -1,11 +1,10 @@
 {
-  "version": "3.2.174",
-  "releaseDate": "2026-12-31",
+  "version": "3.2.175",
+  "releaseDate": "2027-01-01",
   "changelog": [
-    "UrBackup updates on Debian 12 and 13: new installations get UrBackup from its maintainer's signed package source, so automatic updates work there as on Ubuntu.",
-    "Existing Debian servers are not changed by themselves. The About page offers administrators to add the package source and asks for confirmation first.",
-    "The server accepts only the UrBackup server package from that source, and only with the maintainer's key.",
-    "Dependency updates: nodemailer 11.2.1, lucide-react 1.96.0, and newer build and test tools, including a security fix in ws, which only the tests use.",
+    "St0r Desktop 0.7 (the optional Windows app): right after installing or restarting, it no longer says \"No server connected\" while the computer is connected. It says \"Getting ready\" until the server accepts commands.",
+    "A computer the server refuses is no longer shown as connected.",
+    "Computers that already have the app need a new download of Windows + St0r Desktop to get this version.",
     "No database migrations and no new settings."
   ]
 }
