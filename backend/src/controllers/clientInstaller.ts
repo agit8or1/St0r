@@ -111,7 +111,7 @@ async function resolveClient(clientId: string): Promise<{ name: string; authkey:
 async function fetchPreconfiguredInstaller(
   clientId: string,
   targetOs: 'windows' | 'linux'
-): Promise<{ response: Response; clientName: string }> {
+): Promise<{ response: Response; clientName: string; authkey: string }> {
   const { name, authkey } = await resolveClient(clientId);
   const urbackupApiUrl = process.env.URBACKUP_API_URL || 'http://localhost:55414/x';
   const downloadUrl = `${urbackupApiUrl}?a=download_client&clientid=${encodeURIComponent(clientId)}&os=${targetOs}&authkey=${encodeURIComponent(authkey)}`;
@@ -128,7 +128,7 @@ async function fetchPreconfiguredInstaller(
     throw new Error('UrBackup did not return an installer');
   }
 
-  return { response, clientName: name };
+  return { response, clientName: name, authkey };
 }
 
 // The whole installer, checked for length, with one retry: UrBackup sometimes
@@ -136,11 +136,11 @@ async function fetchPreconfiguredInstaller(
 async function fetchWholeInstaller(
   clientId: string,
   targetOs: 'windows' | 'linux'
-): Promise<{ inner: Buffer; clientName: string }> {
+): Promise<{ inner: Buffer; clientName: string; authkey: string }> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const { response, clientName } = await fetchPreconfiguredInstaller(clientId, targetOs);
-      return { inner: await readInstaller(response), clientName };
+      const { response, clientName, authkey } = await fetchPreconfiguredInstaller(clientId, targetOs);
+      return { inner: await readInstaller(response), clientName, authkey };
     } catch (err) {
       if (attempt >= 2) throw err;
       logger.warn('Installer download from UrBackup failed, retrying');
@@ -149,10 +149,16 @@ async function fetchWholeInstaller(
 }
 
 // Builds St0r's Windows installer around UrBackup's and sends it. With `desktop`, it
-// also installs the St0r Desktop UI.
+// also installs the St0r Desktop UI, and keeps a client that is already this endpoint's.
 async function sendWindowsWrapper(clientId: string, desktop: boolean, res: ExpressResponse): Promise<void> {
-  const { inner, clientName } = await fetchWholeInstaller(clientId, 'windows');
-  const built = await buildWindowsWrapper(inner, clientName, desktop ? DESKTOP_UI_EXE : undefined);
+  const { inner, clientName, authkey } = await fetchWholeInstaller(clientId, 'windows');
+  const built = desktop
+    ? await buildWindowsWrapper(inner, clientName, DESKTOP_UI_EXE, {
+        name: clientName,
+        authkey,
+        server: (await getClientFacingServer()).address,
+      })
+    : await buildWindowsWrapper(inner, clientName);
   try {
     const { size } = await stat(built.path);
     res.setHeader('Content-Type', 'application/octet-stream');

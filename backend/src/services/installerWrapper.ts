@@ -18,7 +18,28 @@ const execFileAsync = promisify(execFile);
  * unknown client.
  *
  * St0r wraps both installers so the existing client is removed first.
+ *
+ * Removing it has a price: the client starts without its history and with new
+ * access rights, so it cannot open earlier backups, and it is offline for some
+ * minutes. The installer with the St0r Desktop UI therefore keeps a client that
+ * is already this endpoint's (`ClientIdentity`), and only adds or updates the app.
  */
+
+/** What makes an installed client this endpoint's: settings of UrBackup's installer, as UrBackup writes them. */
+export interface ClientIdentity {
+  name: string;
+  authkey: string;
+  server: string;
+}
+
+/** The lines settings.cfg must hold for the client to be kept, or none when they cannot be compared safely. */
+export function identityLines(id?: ClientIdentity): string[] {
+  if (!id) return [];
+  const lines = [`computername=${id.name}`, `internet_authkey=${id.authkey}`, `internet_server=${id.server}`];
+  // NSIS reads the file in Windows' own code page and cuts long lines; anything unusual gets a full installation.
+  const plain = id.name && id.authkey && id.server && lines.every((l) => /^[\x20-\x7e]{1,500}$/.test(l) && !/["`$]/.test(l));
+  return plain ? lines : [];
+}
 
 /** Text that is safe inside an NSIS double-quoted string. */
 export function nsisString(s: string): string {
@@ -30,7 +51,7 @@ export function nsisString(s: string): string {
  * exactly what the source builds. It lives under backend/ because that is what existing updaters copy.
  */
 export const DESKTOP_UI_EXE = fileURLToPath(new URL('../../assets/St0r-Desktop.exe', import.meta.url));
-const DESKTOP_UI_VERSION = '0.7';
+const DESKTOP_UI_VERSION = '0.8';
 const DESKTOP_UI_DIR = '$PROGRAMFILES64\\St0r Desktop UI';
 const RUN_KEY = 'Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const DESKTOP_UI_REG = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\St0r Desktop UI';
@@ -95,9 +116,12 @@ const DESKTOP_UI_OPTIONS = `
 Page custom OptionsPage OptionsLeave
 Var TRAY
 Var TRAYBOX
+Var REINSTALL
+Var REINSTALLBOX
 
 Function .onInit
   StrCpy $TRAY 0
+  StrCpy $REINSTALL 0
   \${If} \${RunningX64}
     SetRegView 64
   \${EndIf}
@@ -114,25 +138,88 @@ Function .onInit
       StrCpy $TRAY 1
     \${EndIf}
   \${EndIf}
+  ClearErrors
+  \${GetOptions} $1 "/REINSTALL=" $0
+  \${IfNot} \${Errors}
+  \${AndIf} $0 == "1"
+    StrCpy $REINSTALL 1
+  \${EndIf}
 FunctionEnd
 
 Function OptionsPage
   nsDialogs::Create 1018
   Pop $0
-  \${NSD_CreateLabel} 0 0 100% 36u "This replaces any UrBackup client on this computer, with its settings, and adds the St0r Desktop UI. UrBackup's own tray icon stays: it asks before a restore overwrites files."
+  \${NSD_CreateLabel} 0 0 100% 44u "This adds the St0r Desktop UI. An UrBackup client that is already set up for this endpoint stays as it is; any other one is replaced, with its settings. UrBackup's own tray icon stays: it asks before a restore overwrites files."
   Pop $0
-  \${NSD_CreateCheckbox} 0 44u 100% 12u "&Start St0r Desktop with Windows and keep it in the tray"
+  \${NSD_CreateCheckbox} 0 52u 100% 12u "&Start St0r Desktop with Windows and keep it in the tray"
   Pop $TRAYBOX
   \${If} $TRAY == 1
     \${NSD_Check} $TRAYBOX
   \${EndIf}
+  \${NSD_CreateCheckbox} 0 70u 100% 12u "&Reinstall the UrBackup client even if it is set up already"
+  Pop $REINSTALLBOX
+  \${If} $REINSTALL == 1
+    \${NSD_Check} $REINSTALLBOX
+  \${EndIf}
+  \${NSD_CreateLabel} 12u 84u 95% 24u "For a client that does not work. It is offline for a few minutes, and afterwards earlier backups can only be opened in St0r, not on this computer."
+  Pop $0
   nsDialogs::Show
 FunctionEnd
 
 Function OptionsLeave
   \${NSD_GetState} $TRAYBOX $TRAY
+  \${NSD_GetState} $REINSTALLBOX $REINSTALL
 FunctionEnd
 `;
+
+/**
+ * Jumps to ClientReady when the installed client already has all of `lines` in its settings. The server rewrites that
+ * file on the client, but keeps these. Case matters in keys, hence S==.
+ */
+function keepClient(lines: string[]): string {
+  return `
+  ; Is the UrBackup client on this computer already this endpoint's?
+  \${If} $REINSTALL != 1
+  \${AndIf} $OLD != ""
+  \${AndIf} \${FileExists} "$OLD\\UrBackupClientBackend.exe"
+  \${AndIf} \${FileExists} "$OLD\\UrBackupClient.exe"
+    StrCpy $R2 0
+    ClearErrors
+    FileOpen $R3 "$OLD\\urbackup\\data\\settings.cfg" r
+    \${IfNot} \${Errors}
+      \${Do}
+        FileRead $R3 $R4
+        \${If} \${Errors}
+          \${ExitDo}
+        \${EndIf}
+        \${Do}
+          StrCpy $R5 $R4 1 -1
+          \${If} $R5 != "$\\r"
+          \${AndIf} $R5 != "$\\n"
+            \${ExitDo}
+          \${EndIf}
+          StrCpy $R4 $R4 -1
+        \${Loop}
+${lines.map((line, i) => `        \${If} $R4 S== "${nsisString(line)}"
+          IntOp $R2 $R2 | ${1 << i}
+        \${EndIf}`).join('\n')}
+      \${Loop}
+      FileClose $R3
+    \${EndIf}
+    \${If} $R2 == ${(1 << lines.length) - 1}
+      DetailPrint "The UrBackup client is already set up for this endpoint. It stays as it is."
+      ; Does nothing when it runs already.
+      nsExec::Exec 'sc.exe start UrBackupClientBackend'
+      Pop $0
+      \${If} $0 == 0
+      \${OrIf} $0 == 1056
+        Goto ClientReady
+      \${EndIf}
+      DetailPrint "Its service does not start (code $0), so it is installed again."
+    \${EndIf}
+  \${EndIf}
+`;
+}
 
 const DESKTOP_UI_UNINSTALL = `
 UninstPage uninstConfirm
@@ -156,8 +243,9 @@ SectionEnd
 `;
 
 /** `desktopExe`: also install this St0r Desktop UI program. */
-export function windowsWrapperScript(clientName: string, innerPath: string, outPath: string, desktopExe?: string): string {
+export function windowsWrapperScript(clientName: string, innerPath: string, outPath: string, desktopExe?: string, identity?: ClientIdentity): string {
   const name = nsisString(clientName);
+  const keep = desktopExe ? identityLines(identity) : [];
   return `Unicode true
 ManifestDPIAware true
 RequestExecutionLevel admin
@@ -196,6 +284,8 @@ Section
     SetRegView 64
   \${EndIf}
 
+  ReadRegStr $OLD HKLM "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\UrBackup" "Path"
+${keep.length ? keepClient(keep) : ''}
   DetailPrint "Stopping the UrBackup client..."
   nsExec::Exec 'sc.exe stop UrBackupClientBackend'
   Pop $0
@@ -205,7 +295,6 @@ Section
   nsExec::Exec 'taskkill.exe /F /IM UrBackupClientBackend.exe'
   Pop $0
 
-  ReadRegStr $OLD HKLM "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\UrBackup" "Path"
   \${If} $OLD != ""
   \${AndIf} \${FileExists} "$OLD\\Uninstall.exe"
     DetailPrint "Uninstalling the existing UrBackup client..."
@@ -232,7 +321,8 @@ Section
     MessageBox MB_ICONSTOP "The UrBackup client could not be installed (exit code $0)."
     Abort
   \${EndIf}
-  DetailPrint "The UrBackup client is installed. It connects to the server within a minute or two."${desktopExe ? desktopUiInstall(desktopExe) : ''}
+  DetailPrint "The UrBackup client is installed. It connects to the server about 3 minutes from now."
+${keep.length ? 'ClientReady:' : ''}${desktopExe ? desktopUiInstall(desktopExe) : ''}
 SectionEnd
 ${desktopExe ? DESKTOP_UI_UNINSTALL : ''}`;
 }
@@ -293,7 +383,7 @@ export async function readInstaller(response: Response, maxBytes = MAX_INSTALLER
  * Builds the Windows wrapper around UrBackup's preconfigured installer.
  * The caller streams `path` and then calls `cleanup`.
  */
-export async function buildWindowsWrapper(inner: Buffer, clientName: string, desktopExe?: string): Promise<{ path: string; cleanup: () => Promise<void> }> {
+export async function buildWindowsWrapper(inner: Buffer, clientName: string, desktopExe?: string, identity?: ClientIdentity): Promise<{ path: string; cleanup: () => Promise<void> }> {
   const dir = await mkdtemp(join(tmpdir(), 'st0r-installer-'));
   const cleanup = () => rm(dir, { recursive: true, force: true });
   try {
@@ -301,7 +391,7 @@ export async function buildWindowsWrapper(inner: Buffer, clientName: string, des
     const outPath = join(dir, 'setup.exe');
     const scriptPath = join(dir, 'setup.nsi');
     await writeFile(innerPath, inner);
-    await writeFile(scriptPath, windowsWrapperScript(clientName, innerPath, outPath, desktopExe), 'utf8');
+    await writeFile(scriptPath, windowsWrapperScript(clientName, innerPath, outPath, desktopExe, identity), 'utf8');
     await execFileAsync('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', scriptPath], { timeout: 120_000, maxBuffer: 4 * 1024 * 1024 });
     return { path: outPath, cleanup };
   } catch (err) {

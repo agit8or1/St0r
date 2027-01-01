@@ -9,7 +9,7 @@ for paths, settings, restore and Windows components. It talks only to the local 
 the client, its service and its backup engine untouched. Actions the server has locked (UrBackup's capability bits,
 St0r's managed mode) are shown as unavailable.
 
-**Status: preview, optional.** This is version 0.7, developed from a prototype contributed in
+**Status: preview, optional.** This is version 0.8, developed from a prototype contributed in
 [issue #112](https://github.com/agit8or1/St0r/issues/112). An endpoint's page in St0r offers it as an alternative
 Windows download, *Windows + St0r Desktop*. The standard Windows client is unchanged. Roadmap item EP-10
 tracks what is still missing.
@@ -18,7 +18,9 @@ tracks what is still missing.
 
 That download is UrBackup's own client, configured for the endpoint, plus this program. It needs 64-bit Windows. The
 backup client, its service and its tray icon are the same as with the standard download; this adds a window to them.
-An existing UrBackup client is stopped and removed first, with its settings, as with the standard download.
+An UrBackup client that is already set up for this endpoint (same name, key and server) stays as it is, so updating the app does
+not interrupt it. Any other UrBackup client is stopped and removed first, with its settings, as with the standard download. To
+replace a client that does not work, tick *Reinstall the UrBackup client*, or add `/REINSTALL=1` to a silent install.
 The program goes into `Program Files\St0r Desktop UI` with a desktop shortcut and a Start menu entry, and opens when the installer
 is done (not after a silent install). It does not start with Windows, and closing its window ends it, so UrBackup's stays the only tray
 icon; *Close to tray* on its Settings page keeps it running with an icon of its own. UrBackup's tray program has to stay:
@@ -70,6 +72,8 @@ redistributed; a build for users must come from reviewed source.
 | `src/St0r.ico` | The program's icon, drawn from the SVG (16 to 256 pixels); `make.sh` embeds it |
 | `src/make.sh` | Build script |
 | `tests/windows-smoke.ps1` | Installs, runs and removes it on Windows (CI only) |
+| `tests/windows-server.ps1` | Connects it to a real UrBackup server, backs up, lists the backup and updates the app (CI only) |
+| `tests/windows-common.ps1` | What both share |
 
 ## Building
 
@@ -100,11 +104,16 @@ user, so it opens UrBackup's own windows for those, and Windows asks for permiss
 
 ## What the status shows
 
-It comes from the UrBackup client on the same computer, not from St0r. The client records when the server last reported a
-finished *file* backup, and starts without that after being installed, so right after an installation the app says
-"None since installation" while the web interface lists earlier backups. Backups can be started once the client is connected to its server, which can take
-a few minutes after an installation; until then the app says "No server connected". The client keeps no such record of image backups
-or of failed ones, so look for those in the web interface.
+It comes from the UrBackup client on the same computer, not from St0r.
+
+- **Connection.** After every start, UrBackup waits 3 minutes for a server on the local network before it connects over the
+  internet. The app says "Connecting..." then, and "Getting ready" until the server accepts commands.
+- **File backups.** The Restore page lists this computer's file backups on the server, and "Last file backup" uses the same
+  list. UrBackup shows an account only the backups it has access to, and gives each installation new access rights: after
+  a new installation, earlier backups are listed only in St0r, and the next file backup is the first one shown here.
+- **Not shown:** image backups and failed backups. Look for those in St0r's web interface.
+
+"Browse backups" opens UrBackup's own web interface. It is offered only when "Server URL" is set in UrBackup's settings.
 
 ## Still open
 
@@ -115,8 +124,8 @@ or of failed ones, so look for those in the web interface.
   and the Restore page says "View backups" when the server has turned file restore off.
 - "Install here", which copies the program into the UrBackup folder in Program Files, is hidden until the program is
   signed (the Settings page says "Install: needs a signed build"). The copy code is kept in `shell.h` for then.
-- Use on real endpoints: connected to a server, with backups running and with the server's restrictions on. The
-  automated test's client has no server, so it cannot start, pause or resume a backup.
+- Use on real endpoints, with the server's restrictions on and with long backups. CI starts a small backup from the app
+  with a real UrBackup server on the same machine (`tests/windows-server.ps1`); pausing and resuming are not tested.
 - Stack protection is on (`-fstack-protector-strong -mstack-protector-guard=global`). With no C runtime,
   `desktop.cpp` supplies the guard, which `start()` fills from `RtlGenRandom` before anything else runs, and the
   failure handler, which ends the process with `__fastfail` as MSVC's `/GS` does. CI checks it is compiled in and

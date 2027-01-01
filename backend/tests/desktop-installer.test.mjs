@@ -15,7 +15,9 @@ const exe = join(dir, 'St0r-Desktop.exe');
 writeFileSync(exe, 'MZ');
 
 mock.module('../dist/utils/logger.js', { namedExports: { logger: { info() {}, warn() {}, error() {}, debug() {} } } });
-mock.module('../dist/config/urbackupDb.js', { namedExports: { openUrBackupSettingsDbReadOnly: async () => { throw new Error('unused'); } } });
+mock.module('../dist/config/urbackupDb.js', { namedExports: { openUrBackupSettingsDbReadOnly: async () => ({
+  all: async () => [{ key: 'internet_server', value: 'backup.example.com' }], close: async () => {},
+}) } });
 mock.module('../dist/services/urbackup.js', { namedExports: { UrBackupService: class {
   async getClientSettings() { return { settings: { clientname: 'pc1', internet_authkey: { value: 'key' } } }; }
 } } });
@@ -28,11 +30,11 @@ mock.module('../dist/services/installerWrapper.js', { namedExports: {
   hasMakensis: async () => makensis,
   linuxWrapperHeader: () => '',
   readInstaller: async (r) => Buffer.from(await r.arrayBuffer()),
-  buildWindowsWrapper: async (inner, name, desktop) => {
+  buildWindowsWrapper: async (inner, name, desktop, identity) => {
     if (buildFails) throw new Error('makensis failed');
     const path = join(dir, `out-${builds.length}`);
     writeFileSync(path, `built:${inner}:${desktop ? 'desktop' : 'plain'}`);
-    builds.push({ name, desktop, path });
+    builds.push({ name, desktop, path, identity });
     return { path, cleanup: async () => rmSync(path) };
   },
 } });
@@ -52,12 +54,15 @@ test('the Desktop UI installer', async () => {
     assert.match(res.headers.get('content-disposition'), /UrBackupClient-1-St0r-Desktop\.exe/);
     assert.equal(await res.text(), 'built:urbackup:desktop');
     assert.equal(builds[0].desktop, exe);
+    // What tells the installer that a computer already has this endpoint's client.
+    assert.deepEqual(builds[0].identity, { name: 'pc1', authkey: 'key', server: 'backup.example.com' });
     for (let i = 0; i < 100 && existsSync(builds[0].path); i++) await new Promise((r) => setTimeout(r, 20)); // removed just after the response ends
     assert.ok(!existsSync(builds[0].path), 'temporary build removed');
 
     res = await get('clientid=1');
     assert.match(res.headers.get('content-disposition'), /UrBackupClient-1\.exe/);
     assert.equal(await res.text(), 'built:urbackup:plain');
+    assert.equal(builds[1].identity, undefined);
 
     allowed = false;
     assert.equal((await get('clientid=1&desktop=1')).status, 403);

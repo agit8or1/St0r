@@ -8,22 +8,48 @@ W activity(const char*code){
  for(auto&n:names)if(equal(code,n.code))return n.text;
  return L"Operation in progress";
 }
-// How far the connection to the backup server is. UrBackup opens a command channel some time after connecting, and starts
-// backups from here only through it. Its "internet_connected" stays true when the server refuses the login, so the
-// status text (a JSON string, or null) decides.
-enum Link{Offline,Refused,Waiting,Ready};
+// How far the connection to the backup server is. After every start UrBackup waits 3 minutes for a server on the local
+// network before it connects over the internet, and it opens the command channel some time after that. Backups are
+// started and listed only through that channel. "internet_connected" stays true when the server refuses the login, so the
+// status text (a JSON string, or null) decides. Without internet settings a server on the local network connects by
+// itself and UrBackup reports "no_server" until then.
+enum Link{Offline,Starting,Unreachable,NoServer,Refused,Waiting,Ready};
 bool starts(const char*s,const char*t){while(*t&&*s==*t){s++;t++;}return !*t;}
 Link linkState(bool channel,bool connected,const char*status){
  if(channel)return Ready;
- if(status&&starts(status,"\"error:Authentication failure"))return Refused;
- return connected&&status&&starts(status,"\"connected\"")?Waiting:Offline;
+ if(!status)return Offline;
+ if(starts(status,"\"error:Authentication failure"))return Refused;
+ if(starts(status,"\"wait_local\"")||starts(status,"\"initializing\""))return Starting;
+ if(starts(status,"\"connecting_failed\""))return Unreachable;
+ if(starts(status,"\"no_server\""))return NoServer;
+ return connected&&starts(status,"\"connected\"")?Waiting:Offline;
 }
-W serverText(Link l){return l==Ready?L"Connected":l==Waiting?L"Connected, getting ready":l==Refused?L"Connection refused":L"Not connected";}
-W blockedText(Link l){return l==Ready?L"Turned off by the server":l==Waiting?L"Getting ready":l==Refused?L"Refused by the server":L"No server connected";}
+W serverText(Link l){return l==Ready?L"Connected":l==Waiting?L"Connected, getting ready":l==Starting?L"Connecting...":l==Unreachable?L"Cannot be reached":l==NoServer?L"No server found":l==Refused?L"Connection refused":L"Not connected";}
+W blockedText(Link l){return l==Ready?L"Turned off by the server":l==Waiting?L"Getting ready":l==Starting?L"Connecting...":l==Refused?L"Refused by the server":l==Unreachable?L"Server cannot be reached":L"No server connected";}
 W linkHint(Link l){
  return l==Waiting?L"Connected to the server. Backups can be started here once it is ready, usually within a few minutes."
+  :l==Starting?L"UrBackup has just started. It connects to its server about 3 minutes after every start."
+  :l==Unreachable?L"The backup server does not answer. Check the internet connection; UrBackup tries again every 5 minutes."
+  :l==NoServer?L"No backup server has contacted this computer, and none is set for connecting over the internet."
   :l==Refused?L"The server does not accept this computer. Install the client again with a new download from St0r."
-  :L"UrBackup connects to its server a few minutes after it starts. Backups can be started then.";
+  :L"Not connected to the server at the moment. UrBackup keeps trying.";
+}
+// What became of asking the server for this computer's file backups (the first character of UrBackup's answer).
+enum Listing{NotAsked,Listed,NoAccess,Failed};
+// UrBackup gives each installation new access rights, so a reinstalled client cannot open the backups made before.
+W listingText(Listing s,Link l,bool tokens){
+ if(l!=Ready)return l==Starting||l==Waiting?L"Backups are listed here once the server is connected.":linkHint(l);
+ if(!tokens)return L"This Windows account has no access to backups yet. It gets access with the next file backup.";
+ return s==Listed?L"No file backups yet."
+  :s==NoAccess?L"No backups this account can open. After a new installation, only backups made since then are listed."
+  :s==Failed?L"The server did not send the list. Refresh to try again.":L"Loading...";
+}
+void size(wchar_t*d,I bytes){
+ static const W units[]={L" MB",L" GB",L" TB"};
+ if(bytes<1048576){append(d,L"less than 1 MB");return;}
+ int u=0;I tenths=bytes*10/1048576;while(tenths>=10240&&u<2){tenths/=1024;u++;}
+ number(d,tenths/10);if(tenths<100&&tenths%10){append(d,L".");number(d,tenths%10);}
+ append(d,units[u]);
 }
 // How long ago, in the web interface's words and with its rounding.
 void ago(wchar_t*d,I seconds){

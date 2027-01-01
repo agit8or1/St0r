@@ -124,11 +124,18 @@ jobs:
             import { buildWindowsWrapper, DESKTOP_UI_EXE } from "./backend/dist/services/installerWrapper.js";
             const built = await buildWindowsWrapper(readFileSync("client.exe"), "CI smoke test", DESKTOP_UI_EXE);
             copyFileSync(built.path, "setup.exe");
-            await built.cleanup();'
+            await built.cleanup();
+            // The endpoint that windows-server.ps1 sets up, so that its client is recognised.
+            const known = await buildWindowsWrapper(readFileSync("client.exe"), "CI PC", DESKTOP_UI_EXE,
+              { name: "CI PC", authkey: "ciKey12345", server: "127.0.0.1" });
+            copyFileSync(known.path, "setup-known.exe");
+            await known.cleanup();'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer
-          path: setup.exe
+          path: |
+            setup.exe
+            setup-known.exe
           retention-days: 1
           if-no-files-found: error
 
@@ -151,4 +158,29 @@ jobs:
         if: always()
         with:
           name: desktop-screenshots
+          path: shots
+
+  # Separate from the job above, which covers a computer without a server.
+  server:
+    name: Desktop UI with a backup server
+    needs: installer
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+      - name: Connect, back up, list backups and update the app
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 -OutFile server.exe 'https://hndl.urbackup.org/Server/2.5.40/UrBackup%20Server%202.5.40.exe'
+          if ((Get-FileHash server.exe).Hash -ne '3e357e89c8bb3e864c84d003170947a2661426621452b3df68317b9d59e53f33') { throw 'unexpected server.exe' }
+          ./desktop/tests/windows-server.ps1 -Setup setup-known.exe -Server server.exe -Shots shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: desktop-server-screenshots
           path: shots

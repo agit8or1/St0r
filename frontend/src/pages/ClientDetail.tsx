@@ -201,7 +201,7 @@ export function ClientDetail() {
         await api.downloadWindowsDesktopInstaller(client.id.toString(), onProgress);
         setInstallerMessage({
           type: 'success',
-          text: `Installer downloaded. Run UrBackupClient-${client.id}-St0r-Desktop.exe on the Windows computer as an administrator. It replaces any UrBackup client already there and adds the St0r Desktop UI, which opens when it is done and is on the desktop and in the Start menu.`,
+          text: `Installer downloaded. Run UrBackupClient-${client.id}-St0r-Desktop.exe on the Windows computer as an administrator. It adds the St0r Desktop UI, which opens when it is done and is on the desktop and in the Start menu. If this endpoint's UrBackup client is already there, it stays as it is; any other one is replaced. After a new installation, the client connects in about 3 minutes.`,
         });
       } else {
         await api.downloadLinuxInstaller(undefined, client.id.toString(), clientName, onProgress);
