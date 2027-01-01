@@ -49,11 +49,12 @@ function Report-Connection {
 }
 # Blue (2563eb) marks a button that can be used, see pages.h.
 function Can-Start { Click 100 214; $b = Shot 'now'; $c = Pixel $b 290 237; $b.Dispose(); $c -eq '2563eb' }
-# The first row of the list on the Restore page ends in a blue arrow; a message in its place has none.
+# The first row of the list on the Restore page ends in a blue arrow; a message in its place has none. Font smoothing
+# changes the exact colour, so any clearly blue pixel counts.
 function Lists-Backup([string]$shot) {
   Click 100 262; Start-Sleep -Seconds 2
   $b = Shot $shot; $found = $false
-  for ($x = 900; $x -lt 924 -and -not $found; $x++) { for ($y = 151; $y -lt 175; $y++) { if ((Pixel $b $x $y) -eq '225ad6') { $found = $true; break } } }
+  for ($x = 900; $x -lt 924 -and -not $found; $x++) { for ($y = 151; $y -lt 175; $y++) { $px, $py = Point $x $y; $c = $b.GetPixel($px, $py); if ($c.B - $c.R -gt 60) { $found = $true; break } } }
   $b.Dispose(); return $found
 }
 
@@ -79,13 +80,15 @@ $p = Start-Process $Server -ArgumentList '/S' -PassThru
 if (-not $p.WaitForExit(300000)) { throw 'FAILED: the server installer did not finish in 5 minutes' }
 Wait-For { try { $script:session = (Api 'login').session; [bool]$script:session } catch { $false } } 'the UrBackup server answers' 120
 # As on a St0r server: endpoints connect over the internet.
-$general = Api 'settings' @{ sa = 'general_save'; backupfolder = 'C:\ci-backups'; internet_mode_enabled = 'true'; internet_server = '127.0.0.1'; internet_server_port = 55415 }
+$general = Api 'settings' @{ sa = 'general_save'; backupfolder = 'C:\ci-backups'; internet_mode_enabled = 'true'; internet_server = '127.0.0.1'; internet_server_port = 55415
+  # Negative intervals turn automatic backups off: the only one is the one started in the app.
+  update_freq_incr = -18000; update_freq_full = -2592000; update_freq_image_incr = -604800; update_freq_image_full = -5184000 }
 Check ($general.saved_ok) 'the server has a backup folder and internet mode is on'
 $added = Api 'add_client' @{ clientname = $name }
 Write-Host "add_client: id $($added.new_clientid)"
 $id = $added.new_clientid
 $saved = Api 'settings' @{ sa = 'clientsettings_save'; t_clientid = $id; internet_authkey = $key; 'internet_authkey.use' = 2
-  default_dirs = 'C:\ci-data'; 'default_dirs.use' = 2; no_images = 'true'; 'no_images.use' = 2 }
+  default_dirs = 'C:\ci-data'; 'default_dirs.use' = 2 }
 Check ($saved.saved_ok) 'the endpoint is set up on the server'
 
 $script:said = ''
@@ -96,11 +99,13 @@ Wait-For { Can-Start } 'backups can be started in the app' 60
 (Shot '3-ready').Dispose()
 
 # Start one in the app: the button, then Yes in its question.
+function Backups { @((Api 'backups' @{ sa = 'backups'; clientid = $id }).backups | Where-Object { $_ }) }
+Start-Sleep -Seconds 15
+Check ((Backups).Count -eq 0 -and (Status).running_processes.Count -eq 0) 'the server starts no backup by itself'
 Click 420 237
 Wait-For { [Win]::FindWindowW('#32770', 'Full file backup') -ne [IntPtr]::Zero } 'the app asks before it starts a backup' 10
 [void][Win]::PostMessageW([Win]::FindWindowW('#32770', 'Full file backup'), 0x111, [IntPtr]6, [IntPtr]0)
 Start-Sleep -Seconds 3; (Shot '4-started').Dispose()
-function Backups { @((Api 'backups' @{ sa = 'backups'; clientid = $id }).backups) }
 Wait-For { (Backups).Count -gt 0 -and (Status).running_processes.Count -eq 0 } 'the backup started in the app finished on the server' 300
 Wait-For { Lists-Backup '5-restore-listed' } 'the app lists the backup' 90
 Click 100 166; Start-Sleep -Seconds 2; (Shot '6-overview').Dispose()

@@ -173,8 +173,8 @@ U worker(H){
  // The client notes when the server last reported a finished file backup, and starts without that after an installation.
  // The server's list covers that. Ask at most once a minute, and again when a backup has finished.
  static I seen;static bool was;
- if((d.kind==0||d.kind==2)&&d.link==Ready&&!d.active&&(listing==NotAsked||was||last!=seen||GetTickCount()-askedAt>60000)){loadBackups();seen=last;was=false;}
- if(d.active)was=true;
+ if((d.kind==0||d.kind==2)&&d.link==Ready&&(listing==NotAsked||(was&&!d.active)||last!=seen||GetTickCount()-askedAt>60000)){loadBackups();seen=last;was=false;}
+ if(d.active)was=true; // ask again once it has finished
  if(backupCount&&backups[0].time>last)last=backups[0].time;
  if(last>0&&last<32503680000LL){I now;GetSystemTimeAsFileTime(&now);ago(d.last,now/10000000LL-11644473600LL-last);date(d.when,last);}
  else if(d.link!=Ready){append(d.last,L"Not known yet");append(d.when,L"Shown once the server is connected");}
