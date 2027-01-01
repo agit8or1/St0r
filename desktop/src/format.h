@@ -22,6 +22,7 @@ Link linkState(bool channel,bool connected,const char*status){
  if(starts(status,"\"wait_local\"")||starts(status,"\"initializing\""))return Starting;
  if(starts(status,"\"connecting_failed\""))return Unreachable;
  if(starts(status,"\"no_server\""))return NoServer;
+ if(starts(status,"\"connected_local\""))return Waiting; // a server on the local network has been in contact
  return connected&&starts(status,"\"connected\"")?Waiting:Offline;
 }
 W serverText(Link l){return l==Ready?L"Connected":l==Waiting?L"Connected, getting ready":l==Starting?L"Connecting...":l==Unreachable?L"Cannot be reached":l==NoServer?L"No server found":l==Refused?L"Connection refused":L"Not connected";}

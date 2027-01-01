@@ -25,7 +25,7 @@ int main(){
  struct{bool channel,connected;const char*status;Link want;}links[]={
   {true,false,nullptr,Ready},{true,true,refused,Ready},{true,false,"\"wait_local\"",Ready},{false,true,ok,Waiting},{false,true,refused,Refused},
   {false,false,"\"wait_local\",\"x\":1",Starting},{false,false,"\"initializing\"",Starting},{false,false,"\"connecting_failed\"",Unreachable},
-  {false,false,"\"no_server\"",NoServer},{false,false,"\"connected_local\"",Offline},{false,false,ok,Offline},{false,true,nullptr,Offline},
+  {false,false,"\"no_server\"",NoServer},{false,false,"\"connected_local\"",Waiting},{false,false,ok,Offline},{false,true,nullptr,Offline},
   {false,true,"\"error:Temporary authentication failure: x\"",Offline}};
  for(auto&l:links)if(linkState(l.channel,l.connected,l.status)!=l.want){printf("FAILED: connection state for %s\n",l.status?l.status:"none");failed=1;}
  check(serverText(Waiting),"Connected, getting ready");check(blockedText(Waiting),"Getting ready");

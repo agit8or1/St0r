@@ -38,14 +38,13 @@ function Api([string]$action, [hashtable]$body = @{}) {
 }
 # For a failure: what the client and the server say about their connection.
 function Report-Connection {
-  try { Write-Host "client: $(Ask 'STATUS DETAIL')" } catch { Write-Host "client: $_" }
+  try { Write-Host "client: $(Status | ConvertTo-Json -Compress -Depth 4)" } catch { Write-Host "client: $_" }
   try {
     $c = (Api 'status').status | Select-Object name, online, status, ip, client_version_string, lastseen
     Write-Host "server: $($c | ConvertTo-Json -Compress)"
     (Api 'livelog' @{ clientid = 0; lastid = 0 }).logdata | Select-Object -Last 60 | ForEach-Object { Write-Host "server log: $($_.msg)" }
   } catch { Write-Host "server: $_" }
-  Get-ChildItem "$urbackup\*.log", "$urbackup\*.txt" -ErrorAction SilentlyContinue | Where-Object Name -notmatch '^pw' | ForEach-Object {
-    Write-Host "--- $($_.Name)"; Get-Content $_ -Tail 40 | Write-Host }
+  Get-Content "$urbackup\debug.log" -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "client log: $_" }
   Write-Host "ports: $((Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -in 35621, 35622, 35623, 55413, 55414, 55415).LocalPort -join ' ')"
 }
 # Blue (2563eb) marks a button that can be used, see pages.h.
@@ -74,14 +73,14 @@ Check (-not (Can-Start)) 'backups cannot be started while connecting'
 Check (-not (Lists-Backup '2-connecting-restore')) 'no backups are listed while connecting'
 
 # The server, with this endpoint and a small folder to back up.
-New-Item -ItemType Directory -Force C:\ci-data | Out-Null
+New-Item -ItemType Directory -Force C:\ci-data, C:\ci-backups | Out-Null
 Set-Content C:\ci-data\hello.txt 'hello'
 $p = Start-Process $Server -ArgumentList '/S' -PassThru
 if (-not $p.WaitForExit(300000)) { throw 'FAILED: the server installer did not finish in 5 minutes' }
 Wait-For { try { $script:session = (Api 'login').session; [bool]$script:session } catch { $false } } 'the UrBackup server answers' 120
 # As on a St0r server: endpoints connect over the internet.
-$general = Api 'settings' @{ sa = 'general_save'; internet_mode_enabled = 'true'; internet_server = '127.0.0.1'; internet_server_port = 55415 }
-Check ($general.saved_ok) 'internet mode is on'
+$general = Api 'settings' @{ sa = 'general_save'; backupfolder = 'C:\ci-backups'; internet_mode_enabled = 'true'; internet_server = '127.0.0.1'; internet_server_port = 55415 }
+Check ($general.saved_ok) 'the server has a backup folder and internet mode is on'
 $added = Api 'add_client' @{ clientname = $name }
 Write-Host "add_client: id $($added.new_clientid)"
 $id = $added.new_clientid
