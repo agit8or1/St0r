@@ -35,6 +35,14 @@
     },
     {
       "ruleId": "js/insufficient-password-hash",
+      "file": "backend/src/services/endpointHistory.ts",
+      "fingerprint": "40936edbe91bcde2:1",
+      "line": 24,
+      "reason": "Reviewed 2027-01-01, accepted by the owner: no password is stored or hashed. The endpoint's UrBackup key is one input of an HMAC-SHA256 whose key is JWT_SECRET, so the token cannot be used to find it without that secret, and no token is made when the secret is shorter than 32 characters. A slow hash would only let unauthenticated requests load the server.",
+      "owner": "agit8or1", "expires": "2027-12-13"
+    },
+    {
+      "ruleId": "js/insufficient-password-hash",
       "file": "backend/src/services/urbackup.ts",
       "fingerprint": "9890fcab0e2dc97d:1",
       "line": 198,
