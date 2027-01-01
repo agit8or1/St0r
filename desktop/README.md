@@ -9,7 +9,7 @@ for paths, settings, restore and Windows components. It talks only to the local 
 the client, its service and its backup engine untouched. Actions the server has locked (UrBackup's capability bits,
 St0r's managed mode) are shown as unavailable.
 
-**Status: preview, optional.** This is version 0.6, developed from a prototype contributed in
+**Status: preview, optional.** This is version 0.7, developed from a prototype contributed in
 [issue #112](https://github.com/agit8or1/St0r/issues/112). An endpoint's page in St0r offers it as an alternative
 Windows download, *Windows + St0r Desktop*. The standard Windows client is unchanged. Roadmap item EP-10
 tracks what is still missing.
@@ -62,7 +62,7 @@ redistributed; a build for users must come from reviewed source.
 | File | What it is |
 |---|---|
 | `src/desktop.cpp` | Window, drawing, input and the program's entry point; declares the Windows API functions it uses |
-| `src/format.h` | Activity names and times in the web interface's words, tested by `tests/format_test.cpp` |
+| `src/format.h` | Connection state, and activity names and times in the web interface's words, tested by `tests/format_test.cpp` |
 | `src/local.h` | The local UrBackup protocol: checks the TCP peer is the UrBackup service, sends commands, parses the replies |
 | `src/shell.h` | Tray icon, status refresh worker, copying itself into the UrBackup folder |
 | `src/pages.h` | The five pages: Overview, Backups, Restore, Logs, Settings |

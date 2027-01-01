@@ -8,6 +8,23 @@ W activity(const char*code){
  for(auto&n:names)if(equal(code,n.code))return n.text;
  return L"Operation in progress";
 }
+// How far the connection to the backup server is. UrBackup opens a command channel some time after connecting, and starts
+// backups from here only through it. Its "internet_connected" stays true when the server refuses the login, so the
+// status text (a JSON string, or null) decides.
+enum Link{Offline,Refused,Waiting,Ready};
+bool starts(const char*s,const char*t){while(*t&&*s==*t){s++;t++;}return !*t;}
+Link linkState(bool channel,bool connected,const char*status){
+ if(channel)return Ready;
+ if(status&&starts(status,"\"error:Authentication failure"))return Refused;
+ return connected&&status&&starts(status,"\"connected\"")?Waiting:Offline;
+}
+W serverText(Link l){return l==Ready?L"Connected":l==Waiting?L"Connected, getting ready":l==Refused?L"Connection refused":L"Not connected";}
+W blockedText(Link l){return l==Ready?L"Turned off by the server":l==Waiting?L"Getting ready":l==Refused?L"Refused by the server":L"No server connected";}
+W linkHint(Link l){
+ return l==Waiting?L"Connected to the server. Backups can be started here once it is ready, usually within a few minutes."
+  :l==Refused?L"The server does not accept this computer. Install the client again with a new download from St0r."
+  :L"UrBackup connects to its server a few minutes after it starts. Backups can be started then.";
+}
 // How long ago, in the web interface's words and with its rounding.
 void ago(wchar_t*d,I seconds){
  I m=seconds<0?0:(seconds+30)/60;

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- St0r Desktop 0.7 (EP-10): right after installing or restarting, the Backups page said "No server connected" while the
+  computer was connected. It now says "Getting ready" until the server accepts commands, and checks every 5 seconds. A
+  computer the server refuses is no longer shown as connected. To get it, download "Windows + St0r Desktop" again.
+
 ## [3.2.174] - 2026-12-31
 
 UrBackup can update itself on Debian 12 and 13. No database migrations and no new settings.
