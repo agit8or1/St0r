@@ -35,6 +35,10 @@ int main(){
  check(listingText(Listed,Starting,true),"Backups are listed here once the server is connected.");
  check(listingText(Listed,Unreachable,true),"The backup server does not answer. Check the internet connection; UrBackup tries again every 5 minutes.");
  bytes(0,"less than 1 MB");bytes(1048576,"1 MB");bytes(1276790276,"1.1 GB");bytes(24LL<<20,"24 MB");bytes(1023LL<<20,"1023 MB");bytes(3LL<<40,"3 TB");bytes(9000LL<<40,"9000 TB");
+ if(jobState(false,"\"ok\"")!=Stored||jobState(false,"\"errors\"")!=WithErrors||jobState(false,"\"failed\"")!=Broken||jobState(false,"\"removed\"")!=CleanedUp||
+  jobState(true,"\"ok\"")!=Restored||jobState(true,"\"failed\"")!=Broken){puts("FAILED: job state");failed=1;}
+ check(kindText(false,false,true),"Full file backup");check(kindText(true,false,false),"Incremental image backup");check(kindText(true,true,true),"Image restore");
+ check(jobText(WithErrors),"Stored, with errors");check(sourceText(FromSt0r),"All backups of this computer, from St0r");
  const I minute=60,hour=3600,day=86400;
  time(-500,"less than a minute ago");time(29,"less than a minute ago");time(30,"1 minute ago");time(89,"1 minute ago");time(90,"2 minutes ago");
  time(44*minute,"44 minutes ago");time(45*minute,"about 1 hour ago");time(89*minute,"about 1 hour ago");time(90*minute,"about 2 hours ago");

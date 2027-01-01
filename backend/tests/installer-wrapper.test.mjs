@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { identityLines, linuxWrapperHeader, windowsWrapperScript, nsisString, buildWindowsWrapper, readInstaller, MAX_INSTALLER_BYTES, DESKTOP_UI_EXE } from '../dist/services/installerWrapper.js';
+import { historyAddress, identityLines, linuxWrapperHeader, windowsWrapperScript, nsisString, buildWindowsWrapper, readInstaller, MAX_INSTALLER_BYTES, DESKTOP_UI_EXE } from '../dist/services/installerWrapper.js';
 
 test('the Linux header removes the old client settings and runs the installer that follows it', () => {
   const dir = mkdtempSync(join(tmpdir(), 'st0r-wrap-'));
@@ -129,11 +129,28 @@ test('an installed client is kept only when it is certainly the same endpoint', 
   assert.ok(section.indexOf('UrBackupClientSetup.exe" /S') < ready);
 });
 
+test('the app gets an HTTPS address and a token for its history, or neither', () => {
+  assert.deepEqual(historyAddress(true, 'backup.example.com'), { host: 'backup.example.com', port: 443 });
+  assert.deepEqual(historyAddress(true, '192.0.2.1:8443'), { host: '192.0.2.1', port: 8443 });
+  for (const host of [undefined, '', 'a b', 'a"b', 'x$R0', 'a/b', 'a@b', 'a:0', 'a:99999', '[::1]', '-a', 'a\n']) assert.equal(historyAddress(true, host), null, String(host));
+  assert.equal(historyAddress(false, 'backup.example.com'), null);
+
+  const ini = /WriteINIStr "\$PROGRAMFILES64\\St0r Desktop UI\\server\.ini"/;
+  const script = (...a) => windowsWrapperScript('PC', '/tmp/in.exe', '/tmp/out.exe', ...a);
+  const nsi = script('/srv/d.exe', endpoint, { host: 'backup.example.com', port: 443, token: '1.abc' });
+  assert.match(nsi, ini);
+  assert.match(nsi, /"Server" "Token" "1\.abc"/);
+  assert.match(nsi, /Delete "\$INSTDIR\\server\.ini"/);
+  // Without one, an earlier endpoint's token must not stay behind.
+  assert.doesNotMatch(script('/srv/d.exe', endpoint), ini);
+  assert.match(script('/srv/d.exe', endpoint), /Delete "\$PROGRAMFILES64\\St0r Desktop UI\\server\.ini"/);
+});
+
 test('the installer with the St0r Desktop UI builds and carries both programs', { skip: !hasMakensis && 'makensis not installed' }, async () => {
   const inner = Buffer.from('MZ fake UrBackup installer');
   const desktop = readFileSync(DESKTOP_UI_EXE);
   assert.equal(desktop.subarray(0, 2).toString(), 'MZ');
-  const built = await buildWindowsWrapper(inner, 'jens house', DESKTOP_UI_EXE, endpoint);
+  const built = await buildWindowsWrapper(inner, 'jens house', DESKTOP_UI_EXE, endpoint, { host: 'backup.example.com', port: 443, token: '1.abc' });
   try {
     const exe = readFileSync(built.path);
     assert.ok(exe.includes(inner), 'UrBackup installer included');

@@ -64,3 +64,29 @@ void ago(wchar_t*d,I seconds){
  if(about)append(d,L"about ");
  number(d,n);append(d,unit);append(d,n==1?L" ago":L"s ago");
 }
+// A job in the history from St0r (backend/src/services/endpointHistory.ts), in the web interface's words.
+enum Job{Stored,WithErrors,Broken,CleanedUp,Restored};
+Job jobState(bool restore,const char*state){ // `state` starts at the JSON string
+ if(starts(state,"\"failed\""))return Broken;
+ return restore?Restored:starts(state,"\"errors\"")?WithErrors:starts(state,"\"removed\"")?CleanedUp:Stored;
+}
+W jobText(Job j){return j==Stored?L"Stored":j==WithErrors?L"Stored, with errors":j==Broken?L"Failed":j==CleanedUp?L"Cleaned up":L"Done";}
+W jobHelp(Job j){
+ return j==Broken?L"This did not finish. Its log is in St0r's web interface, under this computer."
+  :j==CleanedUp?L"This backup was made, and has been deleted from the server since: only as many backups are kept as the server is set to keep."
+  :j==Restored?L"Files or a disk were restored to this computer."
+  :j==WithErrors?L"This backup is on the server, but something in it could not be read. Its log is in St0r's web interface, where you can also get files back from it."
+  :L"This backup is on the server. To get files back from it, open this computer in St0r's web interface and choose the backup there.";
+}
+W kindText(bool image,bool restore,bool full){return restore?image?L"Image restore":L"File restore":image?full?L"Full image backup":L"Incremental image backup":full?L"Full file backup":L"Incremental file backup";}
+// Whether the history could be read from St0r, and what to say if not.
+enum Source{Asking,NotSetUp,FromSt0r,Untrusted,NotReached,NotAccepted,BadAnswer};
+W sourceText(Source s){
+ return s==Asking?L"Asking St0r for the full history..."
+  :s==FromSt0r?L"All backups of this computer, from St0r"
+  :s==NotSetUp?L"File backups since installation. For the full history, download this app from St0r again."
+  :s==Untrusted?L"File backups since installation. Windows does not trust St0r's certificate."
+  :s==NotReached?L"File backups since installation. St0r cannot be reached at the moment."
+  :s==NotAccepted?L"File backups since installation. For the full history, download this app from St0r again."
+  :L"File backups since installation. St0r did not send the full history.";
+}

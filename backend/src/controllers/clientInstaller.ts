@@ -10,7 +10,8 @@ import os from 'os';
 import { existsSync, createReadStream } from 'fs';
 import { stat } from 'fs/promises';
 import { streamFetchBody, streamToResponse } from '../utils/streamResponse.js';
-import { buildWindowsWrapper, DESKTOP_UI_EXE, hasMakensis, linuxWrapperHeader, readInstaller } from '../services/installerWrapper.js';
+import { buildWindowsWrapper, DESKTOP_UI_EXE, hasMakensis, historyAddress, type HistoryAccess, linuxWrapperHeader, readInstaller } from '../services/installerWrapper.js';
+import { endpointHistoryToken } from '../services/endpointHistory.js';
 
 const router = Router();
 
@@ -148,16 +149,30 @@ async function fetchWholeInstaller(
   }
 }
 
+// Lets the app read this endpoint's history from St0r, at the address this download came from. Without HTTPS or an
+// endpoint key it does without, and lists what the UrBackup client knows.
+async function historyAccess(clientId: string, req: Request): Promise<HistoryAccess | undefined> {
+  const address = historyAddress(req.secure, req.get('host'));
+  if (!address) return undefined;
+  try {
+    const token = await endpointHistoryToken(Number(clientId));
+    return token ? { ...address, token } : undefined;
+  } catch {
+    logger.warn('The St0r Desktop UI is installed without access to the endpoint history: UrBackup\'s database could not be read');
+    return undefined;
+  }
+}
+
 // Builds St0r's Windows installer around UrBackup's and sends it. With `desktop`, it
 // also installs the St0r Desktop UI, and keeps a client that is already this endpoint's.
-async function sendWindowsWrapper(clientId: string, desktop: boolean, res: ExpressResponse): Promise<void> {
+async function sendWindowsWrapper(clientId: string, desktop: boolean, req: Request, res: ExpressResponse): Promise<void> {
   const { inner, clientName, authkey } = await fetchWholeInstaller(clientId, 'windows');
   const built = desktop
     ? await buildWindowsWrapper(inner, clientName, DESKTOP_UI_EXE, {
         name: clientName,
         authkey,
         server: (await getClientFacingServer()).address,
-      })
+      }, await historyAccess(clientId, req))
     : await buildWindowsWrapper(inner, clientName);
   try {
     const { size } = await stat(built.path);
@@ -172,7 +187,7 @@ async function sendWindowsWrapper(clientId: string, desktop: boolean, res: Expre
 
 // The Windows client with the St0r Desktop UI. Unlike the plain installer there is no
 // fallback: anything else would silently leave the Desktop UI out.
-async function sendDesktopInstaller(clientId: string, res: ExpressResponse): Promise<void> {
+async function sendDesktopInstaller(clientId: string, req: Request, res: ExpressResponse): Promise<void> {
   if (!existsSync(DESKTOP_UI_EXE) || !(await hasMakensis())) {
     res.status(503).json({
       error: 'The installer with the St0r Desktop UI is not available on this server',
@@ -181,7 +196,7 @@ async function sendDesktopInstaller(clientId: string, res: ExpressResponse): Pro
     return;
   }
   try {
-    await sendWindowsWrapper(clientId, true, res);
+    await sendWindowsWrapper(clientId, true, req, res);
   } catch {
     logger.error('Failed to build the Windows installer with the St0r Desktop UI');
     if (res.headersSent) {
@@ -242,7 +257,7 @@ router.get('/windows', authenticate, async (req: AuthRequest, res: ExpressRespon
     logger.info(`Windows client installer download for client ID: ${Number(clientId)}`);
 
     if (req.query.desktop === '1') {
-      await sendDesktopInstaller(clientId, res);
+      await sendDesktopInstaller(clientId, req, res);
       return;
     }
 
@@ -250,7 +265,7 @@ router.get('/windows', authenticate, async (req: AuthRequest, res: ExpressRespon
       // Wrapped so an existing client is removed first; otherwise it keeps its
       // old name and key (see services/installerWrapper.ts).
       if (await hasMakensis()) {
-        await sendWindowsWrapper(clientId, false, res);
+        await sendWindowsWrapper(clientId, false, req, res);
         return;
       }
 

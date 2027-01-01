@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- St0r Desktop 0.9 shows the computer's full history from St0r (EP-10): file and image backups, restores, failed jobs and backups
+  cleaned up since, also right after an installation and while UrBackup is not connected. The installer gives the app a
+  token that reads this list for its own endpoint and nothing else (`GET /api/endpoint-history`). St0r needs HTTPS with
+  a certificate Windows trusts; otherwise the app lists the file backups the UrBackup client knows, and says why.
+
 ## [3.2.176] - 2027-01-01
 
 St0r Desktop lists the computer's backups, and updating it no longer interrupts them. No database migrations and no new settings.

@@ -47,6 +47,7 @@ function Report-Connection {
     (Api 'livelog' @{ clientid = 0; lastid = 0 }).logdata | Select-Object -Last 60 | ForEach-Object { Write-Host "server log: $($_.msg)" }
   } catch { Write-Host "server: $_" }
   Get-Content "$urbackup\debug.log" -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "client log: $_" }
+  Get-Content "$env:RUNNER_TEMP\history\*.log" -Tail 20 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "history: $_" }
   Write-Host "ports: $((Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -in 35621, 35622, 35623, 55413, 55414, 55415).LocalPort -join ' ')"
 }
 # Blue (2563eb) marks a button that can be used, see pages.h.
@@ -123,9 +124,48 @@ Start-App
 Wait-For { (Window) -ne [IntPtr]::Zero } 'the app opens again' 20
 Wait-For { Lists-Backup '8-after-update' } 'the app still lists the earlier backup' 60
 
+# The full history comes from St0r: the real route, over HTTPS, with the token the installer left.
+$work = Join-Path $env:RUNNER_TEMP 'history'; New-Item -ItemType Directory -Force $work | Out-Null
+$log = "$work\requests.log"; Set-Content $log ''
+$cert = New-SelfSignedCertificate -DnsName localhost -CertStoreLocation Cert:\LocalMachine\My
+Export-PfxCertificate -Cert $cert -FilePath "$work\ci.pfx" -Password (ConvertTo-SecureString ci -AsPlainText -Force) | Out-Null
+$env:URBACKUP_DB_PATH = "$env:ProgramFiles\UrBackupServer\urbackup\backup_server.db"
+Check (Test-Path $env:URBACKUP_DB_PATH) "the UrBackup server's database is there"
+Start-Process node -ArgumentList "`"$PSScriptRoot\history-server.mjs`"", "`"$work\ci.pfx`"", 8443, "`"$log`"" -RedirectStandardError "$work\node.log" -RedirectStandardOutput "$work\node.out"
+Wait-For { Select-String -Quiet listening $log } 'the history server runs' 30
+function Requests([int]$status) { @(Select-String "GET / $status|GET /api/endpoint-history $status" $log).Count }
+Start-Sleep -Seconds 70; Click 100 262; Start-Sleep -Seconds 3; (Shot '9-untrusted-certificate').Dispose()
+Check ((Requests 200) -eq 0) 'the app sends nothing to a server whose certificate Windows does not trust'
+Export-Certificate -Cert $cert -FilePath "$work\ci.cer" | Out-Null
+Import-Certificate -FilePath "$work\ci.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+Wait-For { Click 100 262; (Requests 200) -gt 0 } 'the app reads the history from St0r' 120
+Check ((Requests 401) -eq 0) 'its token is accepted'
+Check (Lists-Backup '10-history') 'the history lists the backup'
+$answer = Invoke-RestMethod 'https://localhost:8443/api/endpoint-history' -Headers @{ Authorization = "Bearer $((Get-Content "$dir\server.ini" | Where-Object { $_ -match '^Token=' }) -replace '^Token=')" }
+Check ($answer.total -eq 1 -and $answer.jobs[0].kind -eq 'file' -and $answer.jobs[0].full -and $answer.jobs[0].state -eq 'ok') 'the history is the one backup that was made'
+
 # Another endpoint's settings are never kept, and neither is a client the user wants reinstalled.
 Run-Setup @('/REINSTALL=1')
 Check ((Service-Id) -ne $before) 'the client is replaced when asked to'
+Start-App
+Wait-For { (Window) -ne [IntPtr]::Zero } 'the app opens with the new client' 20
+Wait-For { Lists-Backup '11-new-client-history' } 'the history is complete although the client is new' 60
+Check ((Status).servers.Count -eq 0) 'and not connected yet'
+Click 100 166; Start-Sleep -Seconds 2; (Shot '12-new-client-overview').Dispose()
+$t = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+@{ version = 1; total = 7; jobs = @(
+    @{ time = $t - 600; kind = 'file'; full = $false; state = 'failed'; size = -1; volume = '' },
+    @{ time = $t - 9000; kind = 'image'; full = $false; state = 'ok'; size = 12144283648; volume = 'C:' },
+    @{ time = $t - 20000; kind = 'file'; full = $true; state = 'errors'; size = 1276790276; volume = '' },
+    @{ time = $t - 90000; kind = 'restore'; full = $true; state = 'ok'; size = -1; volume = '' },
+    @{ time = $t - 99000; kind = 'file'; full = $false; state = 'removed'; size = -1; volume = '' },
+    @{ time = $t - 200000; kind = 'image'; full = $true; state = 'removed'; size = -1; volume = '' },
+    @{ time = $t - 300000; kind = 'file'; full = $true; state = 'ok'; size = 1; volume = '' }) } | ConvertTo-Json -Depth 4 | Set-Content "$work\sample.json"
+Get-Process St0r-Desktop | Stop-Process; Start-Sleep -Seconds 2; Start-App # asks St0r again
+Wait-For { (Window) -ne [IntPtr]::Zero } 'the app opens again' 20
+Start-Sleep -Seconds 4; Click 100 262; Start-Sleep -Seconds 3; (Shot '13-all-states').Dispose()
+Click 100 166; Start-Sleep -Seconds 2; (Shot '14-overview-image').Dispose()
+Remove-Item "$work\sample.json"
 Check (-not (Test-Path $settings) -or -not (Select-String -Quiet -SimpleMatch $key $settings)) 'its old settings are gone'
 Wait-For { Test-Path "$urbackup\pw.txt" } 'the new client wrote its access file'
 Stop-Client

@@ -14,7 +14,7 @@ void number(wchar_t*d,I n){if(n>=10)number(d,n/10);int i=len(d);d[i]=48+n%10;d[i
 struct Data{
  bool ok,admin;Link link;int caps,active,percent,kind,rows,logid;
  wchar_t server[160],last[64],when[96];char action[32];wchar_t lines[250][256];
- int ids[250]; W error,result;
+ int ids[250]; W error,result;Source source;
 };
 static Data buffers[2];static Data *live=buffers,*pending=buffers+1;
 void clear(H ptr,U n){volatile unsigned char* p=(volatile unsigned char*)ptr;while(n--)*p++=0;}
@@ -150,6 +150,65 @@ void loadBackups(){
  Backup b{numeric(field(p,"backuptime")),numeric(field(p,"size_bytes")),numeric(field(p,"incremental"))==0};
  if(b.time>0&&b.time<32503680000LL)backups[backupCount++]=b;}
 }
+// This computer's whole history, from St0r over HTTPS. The installer leaves St0r's address and a token for exactly this
+// list in server.ini, next to the program. Windows checks the certificate; redirects are not followed, so the token goes
+// to that address only.
+static Source source,fetched; // `fetched` and `answer` belong to the fetching thread until it has ended
+static U historyAt;
+static bool historyAsked,historyNow; // historyNow: the Refresh button
+static H fetching;
+static Backup lastFile,lastImage;
+static struct{I time,size;Job state;bool image,restore,full;wchar_t volume[8];}jobs[250];
+static int jobCount;
+static char answer[131073];
+Source fetchHistory(){
+ static wchar_t ini[1100],host[260],token[120],header[200];
+ U n=GetModuleFileNameW(nullptr,ini,1024);if(!n||n>=1024)return NotSetUp;
+ while(n&&ini[n-1]!='\\')n--;
+ ini[n]=0;append(ini,L"server.ini");
+ GetPrivateProfileStringW(L"Server",L"Host",L"",host,260,ini);GetPrivateProfileStringW(L"Server",L"Token",L"",token,120,ini);
+ U port=GetPrivateProfileIntW(L"Server",L"Port",443,ini);
+ if(!*host||!*token||!port||port>65535)return NotSetUp;
+ header[0]=0;append(header,L"Authorization: Bearer ");append(header,token);
+ Source result=NotReached;U got=0,total=0,status=0,size=4,never=0;
+ // 4: the proxy settings of Windows, from 8.1; 0: of WinHTTP, before.
+ H session=WinHttpOpen(L"St0r-Desktop",4,nullptr,nullptr,0);if(!session)session=WinHttpOpen(L"St0r-Desktop",0,nullptr,nullptr,0);
+ H link=session?WinHttpConnect(session,host,(unsigned short)port,0):nullptr;
+ H call=link?WinHttpOpenRequest(link,L"GET",L"/api/endpoint-history",nullptr,nullptr,nullptr,0x800000):nullptr; // HTTPS
+ if(call&&WinHttpSetTimeouts(call,5000,5000,5000,10000)&&WinHttpSetOption(call,88,&never,4)){
+ if(!WinHttpSendRequest(call,header,0xffffffff,nullptr,0,0,0)||!WinHttpReceiveResponse(call,nullptr)){if(GetLastError()==12175)result=Untrusted;}
+ else if(!WinHttpQueryHeaders(call,19|0x20000000,nullptr,&status,&size,nullptr)||status!=200)result=status==401?NotAccepted:BadAnswer;
+ else{
+ while(total<sizeof answer-1&&WinHttpReadData(call,answer+total,sizeof answer-1-total,&got)&&got)total+=got;
+ answer[total]=0;
+ result=total<sizeof answer-1&&skip(answer)&&numeric(field(answer,"version"))==1?FromSt0r:BadAnswer;
+ }
+ }
+ if(call)WinHttpCloseHandle(call);
+ if(link)WinHttpCloseHandle(link);
+ if(session)WinHttpCloseHandle(session);
+ clear(header,sizeof header);clear(token,sizeof token);
+ return result;
+}
+U fetchThread(H){fetched=fetchHistory();return 0;}
+// Asks in the background, because a server that does not answer takes seconds and the rest of the app must not wait.
+void loadHistory(bool due){
+ if(!fetching){
+ if(!due)return;
+ historyAsked=true;historyNow=false;fetching=CreateThread(nullptr,0,fetchThread,nullptr,0,nullptr);if(!fetching)return;
+ }
+ if(WaitForSingleObject(fetching,1000))return; // the next refresh looks again
+ CloseHandle(fetching);fetching=nullptr;source=fetched;historyAt=GetTickCount();
+ if(source!=FromSt0r)return; // what was read before stays
+ jobCount=0;lastFile=lastImage=Backup{};
+ for(auto p=first(field(answer,"jobs"));p&&jobCount<250;p=next(p)){
+ auto&j=jobs[jobCount];auto kind=field(p,"kind"),state=field(p,"state"),full=field(p,"full");
+ j.time=numeric(field(p,"time"));j.size=numeric(field(p,"size"));if(j.time<=0||j.time>=32503680000LL||!kind||!state)continue;
+ j.image=starts(kind,"\"image\"");j.restore=starts(kind,"\"restore\"");j.full=full&&*full=='t';j.state=jobState(j.restore,state);
+ decode(j.volume,8,field(p,"volume"));
+ if(!j.restore&&j.state!=Broken){Backup&b=j.image?lastImage:lastFile;if(!b.time)b.time=j.time;}
+ jobCount++;}
+}
 U worker(H){
  Data&d=*pending;clear(&d,sizeof d);d.caps=-1;d.percent=-1;d.kind=requestedPage;d.logid=requestedLog;
  d.error=L"Cannot verify the local UrBackup connection.";
@@ -173,13 +232,28 @@ U worker(H){
  // The client notes when the server last reported a finished file backup, and starts without that after an installation.
  // The server's list covers that. Ask at most once a minute, and again when a backup has finished.
  static I seen;static bool was;
+ // St0r is asked every 5 minutes, every minute while that fails, and when a backup has finished.
+ static I known;static bool ran;
+ bool due=!historyAsked||historyNow||(ran&&!d.active)||last!=known||GetTickCount()-historyAt>(source==FromSt0r?300000u:60000u);
+ if(!fetching&&due)known=last;
+ ran=d.active||(ran&&fetching);
+ loadHistory(due);
+ d.source=source;
  if((d.kind==0||d.kind==2)&&d.link==Ready&&(listing==NotAsked||(was&&!d.active)||last!=seen||GetTickCount()-askedAt>60000)){loadBackups();seen=last;was=false;}
  if(d.active)was=true; // ask again once it has finished
+ if(lastFile.time>last)last=lastFile.time;
  if(backupCount&&backups[0].time>last)last=backups[0].time;
  if(last>0&&last<32503680000LL){I now;GetSystemTimeAsFileTime(&now);ago(d.last,now/10000000LL-11644473600LL-last);date(d.when,last);}
+ else if(source==FromSt0r)append(d.last,L"None yet");
  else if(d.link!=Ready){append(d.last,L"Not known yet");append(d.when,L"Shown once the server is connected");}
  else{append(d.last,L"None since installation");append(d.when,L"Earlier backups are listed in St0r");}
- if(d.kind==2){
+ if(lastImage.time&&d.kind==0){I now;GetSystemTimeAsFileTime(&now);append(d.when,*d.when?L"    Image: ":L"Image: ");ago(d.when,now/10000000LL-11644473600LL-lastImage.time);}
+ if(d.kind==2&&jobCount){
+ for(;d.rows<jobCount;d.rows++){auto&j=jobs[d.rows];wchar_t*t=d.lines[d.rows];d.ids[d.rows]=j.state;
+ date(t,j.time);append(t,L"      ");append(t,kindText(j.image,j.restore,j.full));
+ if(*j.volume){append(t,L" ");append(t,j.volume);}
+ if(j.size>=0){append(t,L"      ");size(t,j.size);}}
+ }else if(d.kind==2){
  for(;d.rows<backupCount;d.rows++){Backup&b=backups[d.rows];wchar_t*t=d.lines[d.rows];date(t,b.time);append(t,b.full?L"      Full      ":L"      Incremental      ");if(b.size>=0)size(t,b.size);}
  if(!d.rows)d.error=listingText(listing,d.link,hasTokens||d.link!=Ready);
  }

@@ -23,10 +23,12 @@ mock.module('../dist/services/urbackup.js', { namedExports: { UrBackupService: c
 mock.module('../dist/services/installerWrapper.js', { namedExports: {
   DESKTOP_UI_EXE: process.execPath,
   hasMakensis: async () => true,
+  historyAddress: () => ({ host: 'fixture', port: 443 }),
   linuxWrapperHeader: () => '',
   readInstaller: async (response) => Buffer.from(await response.arrayBuffer()),
   buildWindowsWrapper: async () => { throw failure; },
 } });
+mock.module('../dist/services/endpointHistory.js', { namedExports: { endpointHistoryToken: async () => { throw failure; } } });
 await import('../dist/controllers/clientInstaller.js');
 
 async function request(path, query) {
@@ -35,7 +37,7 @@ async function request(path, query) {
     status(code) { this.code = code; return this; },
     json(body) { this.body = body; },
   };
-  await routes.get(path)({ query }, res);
+  await routes.get(path)({ query, secure: true, get: () => 'fixture' }, res);
   return res;
 }
 

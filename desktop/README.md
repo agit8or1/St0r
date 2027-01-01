@@ -5,11 +5,11 @@ Idea, original design and source by **[@Dezperados](https://github.com/Dezperado
 
 A native Windows companion for the installed UrBackup client, in St0r's look, with light and dark mode. It shows
 the local client's status, starts and pauses backups, lists backup paths and logs, and opens UrBackup's own dialogs
-for paths, settings, restore and Windows components. It talks only to the local UrBackup client service and leaves
-the client, its service and its backup engine untouched. Actions the server has locked (UrBackup's capability bits,
+for paths, settings, restore and Windows components. It shows the computer's full backup history from St0r. Apart from
+reading that, it talks only to the local UrBackup client service, and it leaves the client, its service and its backup engine untouched. Actions the server has locked (UrBackup's capability bits,
 St0r's managed mode) are shown as unavailable.
 
-**Status: preview, optional.** This is version 0.8, developed from a prototype contributed in
+**Status: preview, optional.** This is version 0.9, developed from a prototype contributed in
 [issue #112](https://github.com/agit8or1/St0r/issues/112). An endpoint's page in St0r offers it as an alternative
 Windows download, *Windows + St0r Desktop*. The standard Windows client is unchanged. Roadmap item EP-10
 tracks what is still missing.
@@ -67,12 +67,13 @@ redistributed; a build for users must come from reviewed source.
 | `src/format.h` | Connection state, and activity names and times in the web interface's words, tested by `tests/format_test.cpp` |
 | `src/local.h` | The local UrBackup protocol: checks the TCP peer is the UrBackup service, sends commands, parses the replies |
 | `src/shell.h` | Tray icon, status refresh worker, copying itself into the UrBackup folder |
-| `src/pages.h` | The five pages: Overview, Backups, Restore, Logs, Settings |
+| `src/pages.h` | The five pages: Overview, Backups, History, Logs, Settings |
 | `src/St0rLogo.h`, `src/St0rLogo.svg` | St0r's logo, as an embedded PNG and as SVG |
 | `src/St0r.ico` | The program's icon, drawn from the SVG (16 to 256 pixels); `make.sh` embeds it |
 | `src/make.sh` | Build script |
 | `tests/windows-smoke.ps1` | Installs, runs and removes it on Windows (CI only) |
 | `tests/windows-server.ps1` | Connects it to a real UrBackup server, backs up, lists the backup and updates the app (CI only) |
+| `tests/history-server.mjs` | St0r's history route for that test |
 | `tests/windows-common.ps1` | What both share |
 
 ## Building
@@ -104,16 +105,26 @@ user, so it opens UrBackup's own windows for those, and Windows asks for permiss
 
 ## What the status shows
 
-It comes from the UrBackup client on the same computer, not from St0r.
+The status comes from the UrBackup client on the same computer, the history and the time of the last backup also from St0r.
 
 - **Connection.** After every start, UrBackup waits 3 minutes for a server on the local network before it connects over the
   internet. The app says "Connecting..." then, and "Getting ready" until the server accepts commands.
-- **File backups.** The Restore page lists this computer's file backups on the server, and "Last file backup" uses the same
-  list. UrBackup shows an account only the backups it has access to, and gives each installation new access rights: after
-  a new installation, earlier backups are listed only in St0r, and the next file backup is the first one shown here.
-- **Not shown:** image backups and failed backups. Look for those in St0r's web interface.
+- **History.** The History page lists every job St0r knows for this computer, newest first: file and image backups, restores,
+  failed ones, and backups that were cleaned up since. It comes from St0r over HTTPS, so it is complete right after an
+  installation and while UrBackup is not connected. The newest 250 entries are shown.
+- **Without St0r,** because it cannot be reached or Windows does not trust its certificate, the page lists the file backups the
+  UrBackup client can see: those made since it was installed. A line above the list says so.
 
 "Browse backups" opens UrBackup's own web interface. It is offered only when "Server URL" is set in UrBackup's settings.
+
+### Access to the history
+
+The installer writes St0r's address and a token to `server.ini` next to the program. The token reads this one endpoint's list of
+times, kinds, sizes and results from `GET /api/endpoint-history`, and nothing else: no files, file names, logs or other
+endpoints. Everyone who can sign in to the computer can read it. It stops working when the endpoint is removed, renamed or
+gets a new key, and when St0r's `JWT_SECRET` changes. The address is the one the installer was downloaded from, so download it from the address that the computer can
+reach too. An installer downloaded over plain HTTP contains no token, nor does one from a St0r whose
+`JWT_SECRET` is shorter than 32 characters.
 
 ## Still open
 
@@ -121,7 +132,7 @@ It comes from the UrBackup client on the same computer, not from St0r.
   service, checks that the connection's other end is the `UrBackupClientBackend` service before sending the
   client's `pw.txt` parameter, bounds every reply, confirms each action, and its permission masks match UrBackup's
   capability bits. Fixed since: text too long for its buffer is cut at a character boundary instead of vanishing,
-  and the Restore page says "View backups" when the server has turned file restore off.
+  and the History page says "View backups" when the server has turned file restore off.
 - "Install here", which copies the program into the UrBackup folder in Program Files, is hidden until the program is
   signed (the Settings page says "Install: needs a signed build"). The copy code is kept in `shell.h` for then.
 - Use on real endpoints, with the server's restrictions on and with long backups. CI starts a small backup from the app

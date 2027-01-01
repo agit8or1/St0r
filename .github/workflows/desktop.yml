@@ -15,12 +15,16 @@ on:
       - 'desktop/**'
       - 'backend/assets/**'
       - 'backend/src/services/installerWrapper.ts'
+      - 'backend/src/services/endpointHistory.ts'
+      - 'backend/src/routes/endpointHistory.ts'
       - '.github/workflows/desktop.yml'
   pull_request:
     paths:
       - 'desktop/**'
       - 'backend/assets/**'
       - 'backend/src/services/installerWrapper.ts'
+      - 'backend/src/services/endpointHistory.ts'
+      - 'backend/src/routes/endpointHistory.ts'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
@@ -67,7 +71,7 @@ jobs:
             echo "::error::not a 64-bit Windows GUI program"; exit 1
           fi
           objdump -p "$exe" | grep -E 'DLL Name|DllCharacteristics' | tee imports.txt
-          for dll in KERNEL32 USER32 GDI32 ADVAPI32 SHELL32 WS2_32 IPHLPAPI; do
+          for dll in KERNEL32 USER32 GDI32 ADVAPI32 SHELL32 WS2_32 IPHLPAPI WINHTTP; do
             grep -q "DLL Name: $dll.dll" imports.txt || { echo "::error::missing import of $dll.dll"; exit 1; }
           done
           # Stack protection is compiled in: the handler raises __fastfail (int 0x29), and functions actually call it.
@@ -119,15 +123,17 @@ jobs:
           sudo apt-get install -y --no-install-recommends nsis
           curl -fsSL --retry 3 -o client.exe 'https://hndl.urbackup.org/Client/2.5.32/UrBackup%20Client%202.5.32.exe'
           echo '4f531d823db8ccaa384d383d26baab050c3739ae7f9b2e34566f4ca0466bf90a  client.exe' | sha256sum -c
-          node --input-type=module -e '
+          JWT_SECRET=ci-only-not-a-secret-but-long-enough node --input-type=module -e '
             import { copyFileSync, readFileSync } from "node:fs";
             import { buildWindowsWrapper, DESKTOP_UI_EXE } from "./backend/dist/services/installerWrapper.js";
+            import { historyToken } from "./backend/dist/services/endpointHistory.js";
             const built = await buildWindowsWrapper(readFileSync("client.exe"), "CI smoke test", DESKTOP_UI_EXE);
             copyFileSync(built.path, "setup.exe");
             await built.cleanup();
             // The endpoint that windows-server.ps1 sets up, so that its client is recognised.
             const known = await buildWindowsWrapper(readFileSync("client.exe"), "CI PC", DESKTOP_UI_EXE,
-              { name: "CI PC", authkey: "ciKey12345", server: "127.0.0.1" });
+              { name: "CI PC", authkey: "ciKey12345", server: "127.0.0.1" },
+              { host: "localhost", port: 8443, token: historyToken(1, "CI PC", "ciKey12345") });
             copyFileSync(known.path, "setup-known.exe");
             await known.cleanup();'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -136,6 +142,7 @@ jobs:
           path: |
             setup.exe
             setup-known.exe
+            backend/dist
           retention-days: 1
           if-no-files-found: error
 
@@ -173,8 +180,16 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: installer
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install what St0r's history route needs
+        working-directory: backend
+        run: npm ci --omit=dev --no-audit --no-fund
       - name: Connect, back up, list backups and update the app
         shell: pwsh
+        env:
+          JWT_SECRET: ci-only-not-a-secret-but-long-enough
         run: |
           Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 -OutFile server.exe 'https://hndl.urbackup.org/Server/2.5.40/UrBackup%20Server%202.5.40.exe'
           if ((Get-FileHash server.exe).Hash -ne '3e357e89c8bb3e864c84d003170947a2661426621452b3df68317b9d59e53f33') { throw 'unexpected server.exe' }
