@@ -20,6 +20,8 @@ function Run-Setup([string[]]$options = @()) {
   if (-not $p.WaitForExit(300000)) { throw 'FAILED: the installer did not finish in 5 minutes' }
   Check ($p.ExitCode -eq 0) "the installer succeeds ($options)"
 }
+# Windows refuses to stop a service that is still starting.
+function Stop-Client { Wait-For { try { Stop-Service UrBackupClientBackend; $true } catch { $false } } 'the UrBackup service stops' 90 }
 function Service-Id { (Get-CimInstance Win32_Service -Filter "Name='UrBackupClientBackend'").ProcessId }
 # What the client's service says, asked the way the app asks.
 function Ask([string]$command) {
@@ -61,7 +63,7 @@ function Lists-Backup([string]$shot) {
 # A client of this endpoint, just started, with no server answering yet.
 Run-Setup
 Wait-For { Test-Path "$urbackup\pw.txt" } 'the UrBackup client wrote its access file'
-Stop-Service UrBackupClientBackend
+Stop-Client
 New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
 Set-Content $settings "internet_mode_enabled=true`ninternet_server=127.0.0.1`ninternet_server_port=55415`ninternet_authkey=$key`ncomputername=$name`n" -NoNewline
 Start-Service UrBackupClientBackend
@@ -126,7 +128,7 @@ Run-Setup @('/REINSTALL=1')
 Check ((Service-Id) -ne $before) 'the client is replaced when asked to'
 Check (-not (Test-Path $settings) -or -not (Select-String -Quiet -SimpleMatch $key $settings)) 'its old settings are gone'
 Wait-For { Test-Path "$urbackup\pw.txt" } 'the new client wrote its access file'
-Stop-Service UrBackupClientBackend
+Stop-Client
 New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
 Set-Content $settings "internet_server=127.0.0.1`ninternet_authkey=$($key.ToUpper())`ncomputername=$name`n" -NoNewline
 Start-Service UrBackupClientBackend
