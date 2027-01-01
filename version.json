@@ -1,11 +1,10 @@
 {
-  "version": "3.2.176",
+  "version": "3.2.177",
   "releaseDate": "2027-01-01",
   "changelog": [
-    "Installing Windows + St0r Desktop over the same endpoint's UrBackup client keeps that client, with its connection, settings and access to earlier backups. Before, it was removed first. The installer has an option to reinstall it anyway.",
-    "St0r Desktop 0.8 (the optional Windows app) lists the computer's file backups on the server and shows when the last one ran.",
-    "St0r Desktop says that it is connecting to the server, or why it cannot, instead of only \"Not connected\".",
-    "Computers that already have the app need a new download of Windows + St0r Desktop to get this version.",
+    "St0r Desktop 0.9 (the optional Windows app, contributed by Dezperados) shows the computer's full backup history from St0r: file and image backups, restores, failed jobs and backups cleaned up since, also right after an installation.",
+    "The installer gives the app a token that reads this one list for its own endpoint, and nothing else. Anyone who can sign in to the computer can read it.",
+    "Computers that already have the app need a new download of Windows + St0r Desktop, from St0r's HTTPS address. Their UrBackup client is kept.",
     "No database migrations and no new settings."
   ]
 }

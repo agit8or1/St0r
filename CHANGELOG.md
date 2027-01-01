@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.177] - 2027-01-01
+
+St0r Desktop, the optional Windows app built on the one Dezperados contributed (#112), shows the computer's full backup history.
+No database migrations and no new settings. Computers that already have the app need to download "Windows + St0r Desktop" again.
+
 ### Added
 - St0r Desktop 0.9 shows the computer's full history from St0r (EP-10): file and image backups, restores, failed jobs and backups
   cleaned up since, also right after an installation and while UrBackup is not connected. The installer gives the app a
