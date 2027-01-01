@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.175] - 2027-01-01
+
+St0r Desktop shows the right connection state. No database migrations and no new settings.
+
 ### Fixed
 - St0r Desktop 0.7 (EP-10): right after installing or restarting, the Backups page said "No server connected" while the
   computer was connected. It now says "Getting ready" until the server accepts commands, and checks every 5 seconds. A
