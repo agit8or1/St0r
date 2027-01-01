@@ -26,7 +26,7 @@ void complete(){
  auto tmp=live;live=pending;pending=tmp;
  if(command)note=live->result?live->result:L"Could not verify status. No action sent.";
  if(offset>=live->rows)offset=0;
- SetTimer(win,1,live->active?5000:15000,nullptr); // follow a running backup more closely
+ SetTimer(win,1,live->active||live->link==Waiting?5000:15000,nullptr); // follow a running backup or a new connection more closely
  notify();InvalidateRect(win,nullptr,0);
  if(queued||command){queued=0;refresh();}
 }

@@ -8,16 +8,17 @@ static H job;
 static int command,requestedPage,selectedLog,offset,requestedLog;
 static bool network;
 static W why; // the step the last failed request stopped at
+bool equal(const char*s,const char*t){while(*s&&*s==*t){s++;t++;}return *s==*t;}
+void number(wchar_t*d,I n){if(n>=10)number(d,n/10);int i=len(d);d[i]=48+n%10;d[i+1]=0;}
+#include "format.h"
 struct Data{
- bool ok,admin,online;int caps,active,percent,kind,rows,logid;
+ bool ok,admin;Link link;int caps,active,percent,kind,rows,logid;
  wchar_t server[160],last[64],when[48];char action[32];wchar_t lines[250][256];
  int ids[250]; W error,result;
 };
 static Data buffers[2];static Data *live=buffers,*pending=buffers+1;
 void clear(H ptr,U n){volatile unsigned char* p=(volatile unsigned char*)ptr;while(n--)*p++=0;}
-bool equal(const char*s,const char*t){while(*s&&*s==*t){s++;t++;}return *s==*t;}
 void add(char*d,const char*s){while(*d)d++;while(*s)*d++=*s++;*d=0;}
-void number(wchar_t*d,I n){if(n>=10)number(d,n/10);int i=len(d);d[i]=48+n%10;d[i+1]=0;}
 // UTF-8 to UTF-16, cut at a character boundary when it does not fit (the conversion fails as a whole otherwise,
 // which left the text empty). At most 3 bytes per UTF-16 unit can fill the buffer, so n is capped first.
 void utf(wchar_t*d,int size,const char*s,int n){
@@ -26,7 +27,6 @@ void utf(wchar_t*d,int size,const char*s,int n){
  while(n>0&&!(k=MultiByteToWideChar(65001,0,s,n,d,size-1))){--n;while(n>0&&(s[n]&0xC0)==0x80)--n;}
  d[k]=0;
 }
-#include "format.h"
 bool peer(I sock,Addr remote){
  Addr local{};int sz=16;if(getsockname(sock,&local,&sz))return false;
  H mgr=OpenSCManagerW(nullptr,nullptr,1);if(!mgr)return false;
@@ -120,15 +120,16 @@ U worker(H){
  if(last>0&&last<32503680000LL){I now;GetSystemTimeAsFileTime(&now);ago(d.last,now/10000000LL-11644473600LL-last);date(d.when,last);}
  else append(d.last,L"None since installation");
  // Without this channel UrBackup starts nothing from here and reports every backup as not permitted.
- const char*server=first(field(response,"servers"));d.online=server;decode(d.server,160,field(server,"name"));
- if(!d.server[0]){auto net=field(response,"internet_connected");append(d.server,net&&*net=='t'?L"Connected":L"Not connected");}
+ const char*server=first(field(response,"servers"));decode(d.server,160,field(server,"name"));
+ auto net=field(response,"internet_connected");d.link=linkState(server,net&&*net=='t',field(response,"internet_status"));
+ if(!d.server[0])append(d.server,serverText(d.link));
  for(auto p=first(field(response,"running_processes"));p;p=next(p)){
  if(!d.active){auto a=field(p,"action");if(a&&*a=='"')for(int i=0;i<31&&a[i+1]&&a[i+1]!='"';i++)d.action[i]=a[i+1];d.percent=numeric(field(p,"percent_done"));}
  ++d.active;}
  if(command>=20&&command<=25){
  if(!permitted(d.caps,command)||(command>=24&&!d.active))d.result=L"Action currently unavailable.";
  else if(!request(operation(command)))d.result=L"Result unknown. Check status before retrying.";
- else d.result=equal(response,"OK")?L"Request accepted by UrBackup.":equal(response,"RUNNING")?L"Already running.":equal(response,"NO SERVER")?L"No server connected.":L"Request not accepted.";
+ else d.result=equal(response,"OK")?L"Request accepted by UrBackup.":equal(response,"RUNNING")?L"Already running.":equal(response,"NO SERVER")?d.link==Waiting||d.link==Ready?L"The server is not ready yet. Try again shortly.":L"No server connected.":L"Request not accepted.";
  }
  if(d.kind==4&&permitted(d.caps,12)){
  if(!request("GET BACKUP DIRS")||!field(response,"dirs"))d.error=L"Paths unavailable.";

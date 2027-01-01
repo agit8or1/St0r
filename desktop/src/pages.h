@@ -37,8 +37,8 @@ void content(){
  for(int i=0;i<4;i++){int x=248+360*(i%2),y=138+147*(i/2);
  box(x,y,344,132,12,panel,line);glyph(x+17,y+18,i<2?L"\uE8B7":L"\uEDA2",blue);label(x+54,y+17,280,17,title(20+i),ink,600);
  label(x+20,y+48,304,13,i%2?L"Changes since the last backup":i<2?L"All selected files":L"Complete volume image",muted);
- if(d.ok&&permitted(d.caps,20+i))button(x+20,y+80,304,L"Start backup",20+i,true);else label(x+20,y+86,304,14,!d.ok?L"Unavailable":d.online?L"Turned off by the server":L"No server connected",muted,500,true);}
- if(d.ok&&!d.online)label(248,111,704,13,L"UrBackup connects to its server a few minutes after it starts. Backups can be started then.",muted);
+ if(d.ok&&permitted(d.caps,20+i))button(x+20,y+80,304,L"Start backup",20+i,true);else label(x+20,y+86,304,14,!d.ok?L"Unavailable":blockedText(d.link),muted,500,true);}
+ if(d.ok&&d.link!=Ready)label(248,111,704,13,linkHint(d.link),muted);
  box(248,433,704,81,12,panel,line);label(268,458,284,16,L"Active backup controls",ink,600);
  if(d.ok&&!d.active)label(592,461,337,13,L"No backup running",muted,500,true);
  else{small(592,454,156,L"Pause",24,d.ok&&d.active&&permitted(d.caps,24));small(770,454,159,L"Resume",25,d.ok&&d.active&&permitted(d.caps,25));}
@@ -56,7 +56,7 @@ void content(){
  small(270,452,216,L"UrBackup wizard",14,d.ok&&permitted(d.caps,14));
  }else if(page==3)list(true);
  else {
- box(248,136,704,139,12,panel,line);label(267,149,660,16,L"Desktop UI 0.6",ink,600);label(267,181,650,14,found?folder:L"Default UrBackup folder not found",muted);
+ box(248,136,704,139,12,panel,line);label(267,149,660,16,L"Desktop UI 0.7",ink,600);label(267,181,650,14,found?folder:L"Default UrBackup folder not found",muted);
  label(268,225,180,13,L"Install: needs a signed build",muted,500,true);small(466,218,198,L"UrBackup settings",15,d.ok&&permitted(d.caps,15));button(683,218,244,hiddenPref?L"Close to tray: on":L"Close to tray: off",34);
  label(248,304,340,19,L"Backup paths",ink,600);small(748,297,204,L"Edit in UrBackup",12,d.ok&&permitted(d.caps,12));list(false);
  }

@@ -30,7 +30,7 @@ export function nsisString(s: string): string {
  * exactly what the source builds. It lives under backend/ because that is what existing updaters copy.
  */
 export const DESKTOP_UI_EXE = fileURLToPath(new URL('../../assets/St0r-Desktop.exe', import.meta.url));
-const DESKTOP_UI_VERSION = '0.6';
+const DESKTOP_UI_VERSION = '0.7';
 const DESKTOP_UI_DIR = '$PROGRAMFILES64\\St0r Desktop UI';
 const RUN_KEY = 'Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const DESKTOP_UI_REG = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\St0r Desktop UI';

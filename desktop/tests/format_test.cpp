@@ -19,6 +19,13 @@ int main(){
  check(activity("R_INCR"),"Resumed incremental file backup");check(activity("R_FULL"),"Resumed full file backup");
  check(activity("RESTORE_IMAGE"),"Restoring image");check(activity("RESTORE_FILES"),"Restoring file");
  check(activity(""),"Operation in progress");check(activity("SOMETHING_NEW"),"Operation in progress");
+ // No channel yet is not "no server"; a refused login is not "connected" although UrBackup still says so.
+ const char*ok="\"connected\",\"capability_bits\":1";const char*refused="\"error:Authentication failure: Unknown client\"";
+ if(linkState(true,false,nullptr)!=Ready||linkState(true,true,refused)!=Ready||linkState(false,true,ok)!=Waiting||
+  linkState(false,true,refused)!=Refused||linkState(false,false,"\"connecting_failed\"")!=Offline||
+  linkState(false,false,"\"connected_local\"")!=Offline||linkState(false,true,nullptr)!=Offline){puts("FAILED: connection state");failed=1;}
+ check(serverText(Waiting),"Connected, getting ready");check(blockedText(Waiting),"Getting ready");
+ check(blockedText(Offline),"No server connected");check(blockedText(Ready),"Turned off by the server");
  const I minute=60,hour=3600,day=86400;
  time(-500,"less than a minute ago");time(29,"less than a minute ago");time(30,"1 minute ago");time(89,"1 minute ago");time(90,"2 minutes ago");
  time(44*minute,"44 minutes ago");time(45*minute,"about 1 hour ago");time(89*minute,"about 1 hour ago");time(90*minute,"about 2 hours ago");
