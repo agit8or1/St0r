@@ -3,11 +3,11 @@
   "repo": "agit8or1/St0r",
   "policyUrl": "https://github.com/agit8or1/St0r/blob/main/SECURITY.md",
   "reportUrl": "https://github.com/agit8or1/St0r/security/advisories/new",
-  "updated": "2026-12-31T17:30:00Z",
+  "updated": "2027-01-01T06:07:00Z",
   "release": {
-    "version": "3.2.174",
-    "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-    "published": "2026-12-31"
+    "version": "3.2.175",
+    "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+    "published": "2027-01-01"
   },
   "claims": [
     {
@@ -20,7 +20,7 @@
       "status": "verified",
       "limitations": "An administrator can read, restore and delete every backup. St0r has no second approval and no role between administrator and read-only.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/middleware/auth.ts",
@@ -40,7 +40,7 @@
         "admin-routes",
         "restore-files"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "backend/src/middleware/auth.ts",
         "backend/src/routes/browse.ts"
@@ -61,7 +61,7 @@
       "status": "partial",
       "limitations": "The tests of this release cover the main pages and downloads, not every route. A removed assignment can still work for up to 15 seconds. The separation is in St0r only: UrBackup, the database and the storage have one shared space.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/middleware/scope.ts",
@@ -76,7 +76,7 @@
         "access-control",
         "customer-assignments"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "backend/src/middleware/scope.ts"
       ],
@@ -96,7 +96,7 @@
       "status": "verified",
       "limitations": "Signing out removes the cookie from the browser. A copy of the token made before that works until it expires or the password changes. Account changes can take up to 10 seconds to apply.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/utils/auth.ts",
@@ -115,7 +115,7 @@
         "session-revocation",
         "auth-hardening"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "backend/src/utils/auth.ts"
       ],
@@ -135,7 +135,7 @@
       "status": "verified",
       "limitations": "It is optional. The shared secret is stored unencrypted in St0r's database. St0r has no page to reset a lost authenticator: see the hardening guide.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/utils/totp.ts",
@@ -145,7 +145,7 @@
       "tests": [
         "totp"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "backend/src/utils/totp.ts"
       ],
@@ -165,7 +165,7 @@
       "status": "verified",
       "limitations": "Installations that were plain HTTP before 3.2.152 keep it, with a warning, until they are migrated. TLS is handled by nginx on the same server.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/utils/transport.ts",
@@ -180,7 +180,7 @@
         "production-transport",
         "https-cors-defaults"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "backend/src/utils/transport.ts"
       ],
@@ -200,7 +200,7 @@
       "status": "partial",
       "limitations": "Not encrypted by St0r: passwords and webhook addresses of replication alert channels, two-factor secrets, Pushover keys (.env) and the backups themselves. The key is on the same server as the database, so this does not protect against someone who controls that server.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/services/secrets.ts",
@@ -211,7 +211,7 @@
         "replication",
         "recovery-boot-drill"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "backend/src/services/secrets.ts"
       ],
@@ -231,7 +231,7 @@
       "status": "verified",
       "limitations": "Ordinary reads and audit log exports are not recorded. St0r never deletes old entries and does not protect them from someone who controls the server.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/utils/audit.ts",
@@ -246,7 +246,7 @@
         "audit-log",
         "audit-refusals"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "backend/src/utils/audit.ts"
       ],
@@ -266,7 +266,7 @@
       "status": "verified",
       "limitations": "The signature shows who made the release, not that it has no defects. Bills of materials and a signed checksum file are attached since 3.2.172. There is no build provenance. The first install trusts the install script itself, fetched over HTTPS from GitHub.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "install.sh",
@@ -281,7 +281,7 @@
         "release-scripts",
         "installer-wrapper"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "setup/release-signers"
       ],
@@ -301,7 +301,7 @@
       "status": "verified",
       "limitations": "The account can read every backup and write UrBackup's databases. Whoever controls it controls St0r and can have UrBackup delete backups.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "setup/st0r-helper.sh",
@@ -311,7 +311,7 @@
       "tests": [
         "privilege-separation"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "setup/st0r-helper.sh"
       ],
@@ -331,7 +331,7 @@
       "status": "verified",
       "limitations": "St0r does not confirm that the files arrived. It cannot restore to another endpoint or folder. When UrBackup refuses a request, earlier ones in the same selection have already started.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/controllers/browse.ts",
@@ -341,7 +341,7 @@
       "tests": [
         "restore-files"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "backend/src/controllers/browse.ts"
       ],
@@ -361,7 +361,7 @@
       "status": "partial",
       "limitations": "Tested in CI against simulated servers; not yet confirmed on a real installation. One restored file says nothing about the others.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/services/drills/fileDrill.ts",
@@ -372,7 +372,7 @@
         "recovery-file-drill",
         "recovery-boot-drill"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "backend/src/services/drills/fileDrill.ts"
       ],
@@ -392,7 +392,7 @@
       "status": "not_applicable",
       "limitations": "Protection from outside storage has not been tested with St0r. Do not assume ransomware resistance.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [],
       "tests": [],
       "run": null,
@@ -413,7 +413,7 @@
       "status": "partial",
       "limitations": "Found by reading the source and listing every outside address in it. St0r's update check does tell GitHub this server's address. Operating system packages, UrBackup, npm and the browser are not covered.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/routes/version.ts",
@@ -441,7 +441,7 @@
       "status": "partial",
       "limitations": "Found by source review, with the same limits as the telemetry statement. AI tools are used to develop St0r: see the evidence page.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [],
       "tests": [],
       "run": null,
@@ -462,7 +462,7 @@
       "status": "unknown",
       "limitations": "The checks on this page are the project's own. A proposed scope for an outside assessment is in docs/security/assessment-scope.md.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [],
       "tests": [],
       "run": null,
@@ -483,7 +483,7 @@
       "status": "verified",
       "limitations": "It is a self-check, not an audit, and never shows OK for what St0r cannot see. Tested with made-up installations only.",
       "released": true,
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "sources": [
         {
           "file": "backend/src/routes/securityCenter.ts",
@@ -494,7 +494,7 @@
         "security-center",
         "role-matrix"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "watch": [
         "backend/src/routes/securityCenter.ts",
         "backend/src/services/security/report.ts"
@@ -513,10 +513,10 @@
       "scope": "Backend, web interface, agent and scripts",
       "workflow": "ci.yml",
       "event": "push",
-      "run": "53007391552",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "version": "3.2.174",
-      "reviewedAt": "2026-12-31T17:28:05Z",
+      "run": "53095954190",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "version": "3.2.175",
+      "reviewedAt": "2027-01-01T05:53:10Z",
       "result": "pass",
       "limitations": "Uses synthetic data and stand-ins for UrBackup, mail servers and hypervisors.",
       "enforced": "Required to merge",
@@ -528,10 +528,10 @@
       "scope": "JavaScript/TypeScript, workflows, shell scripts and the pushed commits",
       "workflow": "security.yml",
       "event": "push",
-      "run": "53007391407",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "version": "3.2.174",
-      "reviewedAt": "2026-12-31T17:22:56Z",
+      "run": "53095954211",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "version": "3.2.175",
+      "reviewedAt": "2027-01-01T06:04:55Z",
       "result": "pass",
       "limitations": "A pass means no new high-confidence finding. Open lower-confidence findings can remain. The Python CodeQL job is not required to merge.",
       "enforced": "Required to merge, except the Python job",
@@ -543,10 +543,10 @@
       "scope": "npm packages of the backend, web interface, agent and vendored Connect kit",
       "workflow": "dependency-audit.yml",
       "event": "schedule",
-      "run": "53007391408",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "version": "3.2.174",
-      "reviewedAt": "2026-12-31T17:21:27Z",
+      "run": "53095954200",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "version": "3.2.175",
+      "reviewedAt": "2027-01-01T06:03:50Z",
       "result": "pass",
       "limitations": "Covers published advisories only. UrBackup and operating system packages are not covered.",
       "enforced": "npm audit jobs required to merge; daily",
@@ -558,10 +558,10 @@
       "scope": "The tracked source of one commit",
       "workflow": "msz-source-evidence.yml",
       "event": "push",
-      "run": "53007391470",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "version": "3.2.174",
-      "reviewedAt": "2026-12-31T17:21:34Z",
+      "run": "53095954222",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "version": "3.2.175",
+      "reviewedAt": "2027-01-01T06:03:21Z",
       "result": "pass",
       "limitations": "Covers a source snapshot, not the release file. The files expire after 30 days.",
       "enforced": "Runs, not required to merge",
@@ -573,10 +573,10 @@
       "scope": "Repository practices",
       "workflow": "scorecard.yml",
       "event": "push",
-      "run": "53007391436",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "version": "3.2.174",
-      "reviewedAt": "2026-12-31T17:21:36Z",
+      "run": "53095954178",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "version": "3.2.175",
+      "reviewedAt": "2027-01-01T05:50:09Z",
       "result": "pass",
       "limitations": "The run finished; that is not a grade. The score for this commit was 7.5 of 10. Lowest: no code review by a second person, no fuzzing, no Best Practices entry.",
       "enforced": "Runs, not required to merge",
@@ -588,10 +588,10 @@
       "scope": "Roadmap, generated files and commit records",
       "workflow": "dev-status.yml",
       "event": "push",
-      "run": "53007391469",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "version": "3.2.174",
-      "reviewedAt": "2026-12-31T17:21:03Z",
+      "run": "53095954208",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "version": "3.2.175",
+      "reviewedAt": "2027-01-01T05:59:35Z",
       "result": "pass",
       "limitations": "Checks that progress records are consistent. It is not a security test.",
       "enforced": "Required to merge",
@@ -603,10 +603,10 @@
       "scope": "St0r Desktop and its installer",
       "workflow": "desktop.yml",
       "event": "push",
-      "run": "52689941932",
-      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
-      "version": "3.2.171",
-      "reviewedAt": "2026-12-30T06:25:43Z",
+      "run": "53090888604",
+      "commit": "0c9d6d13d02fa67a38328fae711d0d84b9982511",
+      "version": "3.2.175",
+      "reviewedAt": "2027-01-01T05:36:58Z",
       "result": "pass",
       "limitations": "Runs only when desktop files change. The program is not signed for Windows.",
       "enforced": "Runs, not required to merge",
@@ -694,7 +694,7 @@
       "tests": [
         "release-scripts"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "defaults": [],
       "thirdParty": "GitHub sees the server's address and the request, under its own privacy statement.",
       "group": "Install and update"
@@ -812,7 +812,7 @@
       "tests": [
         "urbackup-server-update"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "defaults": [
         {
           "file": "backend/src/services/urbackupAutoUpdate.ts",
@@ -924,7 +924,7 @@
         "restore-files",
         "urbackup-settings"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "defaults": [],
       "thirdParty": "None: the operator chooses the destination.",
       "group": "St0r server"
@@ -978,7 +978,7 @@
       "tests": [
         "alert-rules"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "defaults": [
         {
           "file": "backend/src/services/alertRules.ts",
@@ -1063,7 +1063,7 @@
       "tests": [
         "pushover-alerts"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "defaults": [],
       "thirdParty": "Pushover handles the message under its own terms.",
       "group": "St0r server"
@@ -1092,7 +1092,7 @@
         "replication",
         "replication-engine"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "defaults": [
         {
           "file": "database/migrations/003_replication.sql",
@@ -1125,7 +1125,7 @@
       "tests": [
         "agent-transport"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "defaults": [],
       "thirdParty": "None: the operator chooses the destination.",
       "group": "St0r server"
@@ -1179,7 +1179,7 @@
       "tests": [
         "recovery-boot-drill"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "defaults": [],
       "thirdParty": "None: the operator chooses the destination.",
       "group": "St0r server"
@@ -1208,7 +1208,7 @@
         "connect-interop",
         "connect-admin"
       ],
-      "run": "53007391552",
+      "run": "53095954190",
       "defaults": [],
       "thirdParty": "None: the operator chooses the destination.",
       "group": "St0r server"
@@ -1321,11 +1321,11 @@
     {
       "id": "release-tarball",
       "kind": "St0r release (backend, web interface, agent and installers' source)",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/st0r-v3.2.174.tar.gz",
-      "sha256": "b212afe48d2ab1d51a1cdb9c5eb475d6edece1b0d19e5746bf58eefe86dd5b14",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/st0r-v3.2.175.tar.gz",
+      "sha256": "b63795a10d84594ae6f9b964ad527d81aeafeb10cfa325225def56e76fecc723",
       "verification": "ssh-keygen -Y verify with setup/release-signers: see docs/security/release-verification.md",
       "status": "verified",
       "limitations": "Signed by the maintainer. No build provenance is attached.",
@@ -1336,10 +1336,10 @@
     {
       "id": "release-signature",
       "kind": "SSH signature of the release",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/st0r-v3.2.174.tar.gz.sig",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/st0r-v3.2.175.tar.gz.sig",
       "sha256": null,
       "verification": "Checked together with the release file",
       "status": "partial",
@@ -1351,10 +1351,10 @@
     {
       "id": "release-checksums",
       "kind": "SHA-256 checksums of the release files, with a signature",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/SHA256SUMS",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/SHA256SUMS",
       "sha256": null,
       "verification": "ssh-keygen -Y verify with SHA256SUMS.sig, then sha256sum -c: see docs/security/release-verification.md",
       "status": "partial",
@@ -1366,11 +1366,11 @@
     {
       "id": "sbom-backend",
       "kind": "Bill of materials of the backend (CycloneDX)",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/st0r-v3.2.174-backend.cdx.json",
-      "sha256": "9499c93a87a1b1b8aacd9fbe4d5428cc957bd7f417f7a571e758cc494ec9015a",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/st0r-v3.2.175-backend.cdx.json",
+      "sha256": "9fc0d279fe2869c812a7e01a373ce6bf5963b50adb8f42817a6628890923088b",
       "verification": "Listed in the signed SHA256SUMS",
       "status": "verified",
       "limitations": "npm packages from the lockfile, development packages included. Not UrBackup, MariaDB, nginx, Node.js or operating system packages.",
@@ -1381,11 +1381,11 @@
     {
       "id": "sbom-frontend",
       "kind": "Bill of materials of the web interface (CycloneDX)",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/st0r-v3.2.174-frontend.cdx.json",
-      "sha256": "c592589fff68132da58286039a5f82b52238d71df1b0e3ffa8040152a1718646",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/st0r-v3.2.175-frontend.cdx.json",
+      "sha256": "ec1862fd111122121b72377aafdacb01c1dcaa5d0279689d35d6af0b4cf9457f",
       "verification": "Listed in the signed SHA256SUMS",
       "status": "verified",
       "limitations": "npm packages from the lockfile, development packages included. Not UrBackup, MariaDB, nginx, Node.js or operating system packages.",
@@ -1396,11 +1396,11 @@
     {
       "id": "sbom-agent",
       "kind": "Bill of materials of the agent (CycloneDX)",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/st0r-v3.2.174-agent.cdx.json",
-      "sha256": "00c9c0a4a5b0b1b5050efb16e71e9c0a896eeb4367df1922856e2f8725bc0f10",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/st0r-v3.2.175-agent.cdx.json",
+      "sha256": "17220e0cd7d64edcb85d5bda1311c3f0095cad44a2a2fbac8f625b40b4cc620c",
       "verification": "Listed in the signed SHA256SUMS",
       "status": "verified",
       "limitations": "npm packages from the lockfile, development packages included. Not UrBackup, MariaDB, nginx, Node.js or operating system packages.",
@@ -1411,9 +1411,9 @@
     {
       "id": "desktop-app",
       "kind": "St0r Desktop, Windows program inside the release",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "url": null,
       "sha256": "5f7a90ea2d970007ff4a67ac2d00981d991b35d7e113ceba26e9481f11082c48",
       "verification": "Compare backend/assets/St0r-Desktop.exe with this digest",
@@ -1426,9 +1426,9 @@
     {
       "id": "client-installers",
       "kind": "UrBackup client installers made by each St0r server",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "url": null,
       "sha256": null,
       "verification": null,
@@ -1441,9 +1441,9 @@
     {
       "id": "agent-package",
       "kind": "Agent package made by each St0r server",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "url": null,
       "sha256": null,
       "verification": null,

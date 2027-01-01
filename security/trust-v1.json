@@ -11,17 +11,17 @@
       "defaultState": "on",
       "setup": "None. Give people read-only accounts unless they need to change something.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/middleware/auth.ts#L159",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/middleware/auth.ts#L189",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/routes/browse.ts#L29",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/access-control.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/admin-routes.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/restore-files.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/middleware/auth.ts#L159",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/middleware/auth.ts#L189",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/routes/browse.ts#L29",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/access-control.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/admin-routes.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/restore-files.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "An administrator can read, restore and delete every backup. St0r has no second approval and no role between administrator and read-only."
@@ -33,15 +33,15 @@
       "defaultState": "on",
       "setup": "Create customers, assign endpoints and accounts to them.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/middleware/scope.ts#L34",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/middleware/scope.ts#L146",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/access-control.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/customer-assignments.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/middleware/scope.ts#L34",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/middleware/scope.ts#L146",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/access-control.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/customer-assignments.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "partial",
       "limitations": "The tests of this release cover the main pages and downloads, not every route. A removed assignment can still work for up to 15 seconds. The separation is in St0r only: UrBackup, the database and the storage have one shared space."
@@ -53,16 +53,16 @@
       "defaultState": "on",
       "setup": "None.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/utils/auth.ts#L34",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/utils/auth.ts#L83",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/middleware/auth.ts#L96",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/session-revocation.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/auth-hardening.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/utils/auth.ts#L34",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/utils/auth.ts#L83",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/middleware/auth.ts#L96",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/session-revocation.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/auth-hardening.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "Signing out removes the cookie from the browser. A copy of the token made before that works until it expires or the password changes. Account changes can take up to 10 seconds to apply."
@@ -74,13 +74,13 @@
       "defaultState": "off",
       "setup": "Each person turns it on under Profile. St0r cannot force it.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/utils/totp.ts#L12",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/totp.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/utils/totp.ts#L12",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/totp.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "It is optional. The shared secret is stored unencrypted in St0r's database. St0r has no page to reset a lost authenticator: see the hardening guide."
@@ -92,15 +92,15 @@
       "defaultState": "on",
       "setup": "Install a trusted certificate. Without one the installer makes a self-signed certificate that browsers warn about.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/utils/transport.ts#L256",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/utils/transport.ts#L172",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/production-transport.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/https-cors-defaults.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/utils/transport.ts#L256",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/utils/transport.ts#L172",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/production-transport.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/https-cors-defaults.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "Installations that were plain HTTP before 3.2.152 keep it, with a warning, until they are migrated. TLS is handled by nginx on the same server."
@@ -112,14 +112,14 @@
       "defaultState": "on",
       "setup": "The installer creates APP_SECRET_KEY. Keep a copy of it apart from the database backups.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/secrets.ts#L3",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/replication.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/recovery-boot-drill.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/secrets.ts#L3",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/replication.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/recovery-boot-drill.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "partial",
       "limitations": "Not encrypted by St0r: passwords and webhook addresses of replication alert channels, two-factor secrets, Pushover keys (.env) and the backups themselves. The key is on the same server as the database, so this does not protect against someone who controls that server."
@@ -131,15 +131,15 @@
       "defaultState": "on",
       "setup": "Forward the journal to another machine if the record must survive a compromised server.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/utils/audit.ts#L33",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/database/migrations/012_audit_log.sql#L6",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/audit-log.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/audit-refusals.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/utils/audit.ts#L33",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/database/migrations/012_audit_log.sql#L6",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/audit-log.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/audit-refusals.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "Ordinary reads and audit log exports are not recorded. St0r never deletes old entries and does not protect them from someone who controls the server."
@@ -151,15 +151,15 @@
       "defaultState": "on",
       "setup": "None. An administrator starts each St0r update.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/install.sh#L50",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/setup/auto-update.sh#L214",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/release-scripts.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/installer-wrapper.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L50",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/auto-update.sh#L214",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/release-scripts.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/installer-wrapper.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "The signature shows who made the release, not that it has no defects. Bills of materials and a signed checksum file are attached since 3.2.172. There is no build provenance. The first install trusts the install script itself, fetched over HTTPS from GitHub."
@@ -171,13 +171,13 @@
       "defaultState": "on",
       "setup": "None on a new install. Older installs are moved by the updater; its log says when that was skipped.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/setup/st0r-helper.sh#L1",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/privilege-separation.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/st0r-helper.sh#L1",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/privilege-separation.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "The account can read every backup and write UrBackup's databases. Whoever controls it controls St0r and can have UrBackup delete backups."
@@ -189,13 +189,13 @@
       "defaultState": "on",
       "setup": "The endpoint must be online.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/controllers/browse.ts#L593",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/restore-files.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/controllers/browse.ts#L593",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/restore-files.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "St0r does not confirm that the files arrived. It cannot restore to another endpoint or folder. When UrBackup refuses a request, earlier ones in the same selection have already started."
@@ -207,14 +207,14 @@
       "defaultState": "off",
       "setup": "Needs a standby server, a canary file and, for boot drills, Proxmox VE.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/drills/fileDrill.ts#L23",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/recovery-file-drill.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/recovery-boot-drill.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/drills/fileDrill.ts#L23",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/recovery-file-drill.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/recovery-boot-drill.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "partial",
       "limitations": "Tested in CI against simulated servers; not yet confirmed on a real installation. One restored file says nothing about the others."
@@ -226,9 +226,9 @@
       "defaultState": "off",
       "setup": "Use snapshots or object lock on storage that the backup server cannot administer.",
       "method": "Source review",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [],
       "status": "not_applicable",
       "limitations": "Protection from outside storage has not been tested with St0r. Do not assume ransomware resistance."
@@ -240,11 +240,11 @@
       "defaultState": "off",
       "setup": "None.",
       "method": "Source review and an inventory of addresses in the code",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/routes/version.ts#L84"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/routes/version.ts#L84"
       ],
       "status": "partial",
       "limitations": "Found by reading the source and listing every outside address in it. St0r's update check does tell GitHub this server's address. Operating system packages, UrBackup, npm and the browser are not covered."
@@ -256,9 +256,9 @@
       "defaultState": "off",
       "setup": "None.",
       "method": "Source review and an inventory of addresses in the code",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [],
       "status": "partial",
       "limitations": "Found by source review, with the same limits as the telemetry statement. AI tools are used to develop St0r: see the evidence page."
@@ -270,9 +270,9 @@
       "defaultState": "unknown",
       "setup": "None.",
       "method": "Review of the public record",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [],
       "status": "unknown",
       "limitations": "The checks on this page are the project's own. A proposed scope for an outside assessment is in docs/security/assessment-scope.md."
@@ -284,14 +284,14 @@
       "defaultState": "on",
       "setup": "None. The report stays on the server until an administrator exports it.",
       "method": "Source review; integration tests with synthetic data in CI",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/routes/securityCenter.ts#L13",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/security-center.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/role-matrix.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/routes/securityCenter.ts#L13",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/security-center.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/role-matrix.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "It is a self-check, not an audit, and never shows OK for what St0r cannot see. Tested with made-up installations only."
@@ -303,13 +303,13 @@
       "name": "Build, lint and tests",
       "scope": "Backend, web interface, agent and scripts",
       "result": "pass",
-      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53007391552",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:28:05Z",
+      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53095954190",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T05:53:10Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/.github/workflows/ci.yml"
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/.github/workflows/ci.yml"
       ],
       "status": "verified",
       "limitations": "Uses synthetic data and stand-ins for UrBackup, mail servers and hypervisors."
@@ -319,13 +319,13 @@
       "name": "CodeQL, secret scan and script checks",
       "scope": "JavaScript/TypeScript, workflows, shell scripts and the pushed commits",
       "result": "pass",
-      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53007391407",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:22:56Z",
+      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53095954211",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:04:55Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/actions/runs/53007391407",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/.github/workflows/security.yml"
+        "https://github.com/agit8or1/St0r/actions/runs/53095954211",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/.github/workflows/security.yml"
       ],
       "status": "verified",
       "limitations": "A pass means no new high-confidence finding. Open lower-confidence findings can remain. The Python CodeQL job is not required to merge."
@@ -335,13 +335,13 @@
       "name": "Known vulnerabilities, licences and lockfiles",
       "scope": "npm packages of the backend, web interface, agent and vendored Connect kit",
       "result": "pass",
-      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53007391408",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:21:27Z",
+      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53095954200",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:03:50Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/actions/runs/53007391408",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/.github/workflows/dependency-audit.yml"
+        "https://github.com/agit8or1/St0r/actions/runs/53095954200",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/.github/workflows/dependency-audit.yml"
       ],
       "status": "verified",
       "limitations": "Covers published advisories only. UrBackup and operating system packages are not covered."
@@ -351,13 +351,13 @@
       "name": "Source bill of materials and attestation",
       "scope": "The tracked source of one commit",
       "result": "pass",
-      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53007391470",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:21:34Z",
+      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53095954222",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:03:21Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/actions/runs/53007391470",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/.github/workflows/msz-source-evidence.yml"
+        "https://github.com/agit8or1/St0r/actions/runs/53095954222",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/.github/workflows/msz-source-evidence.yml"
       ],
       "status": "verified",
       "limitations": "Covers a source snapshot, not the release file. The files expire after 30 days."
@@ -367,13 +367,13 @@
       "name": "OpenSSF Scorecard",
       "scope": "Repository practices",
       "result": "pass",
-      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53007391436",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:21:36Z",
+      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53095954178",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T05:50:09Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/actions/runs/53007391436",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/.github/workflows/scorecard.yml"
+        "https://github.com/agit8or1/St0r/actions/runs/53095954178",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/.github/workflows/scorecard.yml"
       ],
       "status": "verified",
       "limitations": "The run finished; that is not a grade. The score for this commit was 7.5 of 10. Lowest: no code review by a second person, no fuzzing, no Best Practices entry."
@@ -383,13 +383,13 @@
       "name": "Development status",
       "scope": "Roadmap, generated files and commit records",
       "result": "pass",
-      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53007391469",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:21:03Z",
+      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53095954208",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T05:59:35Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/actions/runs/53007391469",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/.github/workflows/dev-status.yml"
+        "https://github.com/agit8or1/St0r/actions/runs/53095954208",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/.github/workflows/dev-status.yml"
       ],
       "status": "verified",
       "limitations": "Checks that progress records are consistent. It is not a security test."
@@ -399,13 +399,13 @@
       "name": "Windows desktop app build and start test",
       "scope": "St0r Desktop and its installer",
       "result": "pass",
-      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/52689941932",
-      "version": "3.2.171",
-      "commit": "f62f15e34e72346ee19b2d49802ee61d0e73ca79",
-      "reviewedAt": "2026-12-30T06:25:43Z",
+      "runUrl": "https://github.com/agit8or1/St0r/actions/runs/53090888604",
+      "version": "3.2.175",
+      "commit": "0c9d6d13d02fa67a38328fae711d0d84b9982511",
+      "reviewedAt": "2027-01-01T05:36:58Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/actions/runs/52689941932",
-        "https://github.com/agit8or1/St0r/blob/f62f15e34e72346ee19b2d49802ee61d0e73ca79/.github/workflows/desktop.yml"
+        "https://github.com/agit8or1/St0r/actions/runs/53090888604",
+        "https://github.com/agit8or1/St0r/blob/0c9d6d13d02fa67a38328fae711d0d84b9982511/.github/workflows/desktop.yml"
       ],
       "status": "verified",
       "limitations": "Runs only when desktop files change. The program is not signed for Windows."
@@ -422,11 +422,11 @@
       "enabledByDefault": true,
       "disable": "Block api.github.com for the server",
       "offlineImpact": "St0r works; no update notice",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/routes/version.ts#L84"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/routes/version.ts#L84"
       ],
       "status": "partial",
       "limitations": "From source review; the traffic itself was not captured."
@@ -441,11 +441,11 @@
       "enabledByDefault": true,
       "disable": "Block api.github.com for the server",
       "offlineImpact": "The latest version shows as unknown",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/urbackupRelease.ts#L5"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/urbackupRelease.ts#L5"
       ],
       "status": "partial",
       "limitations": "From source review; the traffic itself was not captured."
@@ -460,13 +460,13 @@
       "enabledByDefault": true,
       "disable": "Do not start updates",
       "offlineImpact": "No updates; the installed version keeps working",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/setup/auto-update.sh#L40",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/release-scripts.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/auto-update.sh#L40",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/release-scripts.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "partial",
       "limitations": "Signature checks are tested in CI with test keys; the download itself is not captured."
@@ -481,11 +481,11 @@
       "enabledByDefault": true,
       "disable": "Not possible while installing or updating",
       "offlineImpact": "Install and update fail; the running version is unaffected",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/setup/auto-update.sh#L14"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/auto-update.sh#L14"
       ],
       "status": "partial",
       "limitations": "From source review; the traffic itself was not captured."
@@ -500,11 +500,11 @@
       "enabledByDefault": true,
       "disable": "Set ST0R_SQLITE3_BASE_URL to a mirror",
       "offlineImpact": "It is compiled from source instead",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/setup/install-sqlite3.sh#L18"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/install-sqlite3.sh#L18"
       ],
       "status": "partial",
       "limitations": "From source review; the traffic itself was not captured."
@@ -519,11 +519,11 @@
       "enabledByDefault": true,
       "disable": "Install Node.js yourself before St0r",
       "offlineImpact": "Install fails without Node.js",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/install.sh#L1000"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L1000"
       ],
       "status": "partial",
       "limitations": "NodeSource's setup script comes from GitHub at a fixed commit and runs only if its SHA-256 matches; the packages then come from NodeSource. From source review; the traffic itself was not captured."
@@ -538,16 +538,16 @@
       "enabledByDefault": true,
       "disable": "About page: turn off automatic UrBackup updates",
       "offlineImpact": "No updates; backups continue",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/urbackupAutoUpdate.ts#L45",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/setup/st0r-helper.sh#L166",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/setup/st0r-helper.sh#L152",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/install.sh#L157",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/urbackup-server-update.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/urbackupAutoUpdate.ts#L45",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/st0r-helper.sh#L166",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/setup/st0r-helper.sh#L152",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L157",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/urbackup-server-update.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "partial",
       "limitations": "From source review; the traffic itself was not captured."
@@ -562,11 +562,11 @@
       "enabledByDefault": true,
       "disable": "Install UrBackup first",
       "offlineImpact": "Install UrBackup yourself",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/install.sh#L931"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L931"
       ],
       "status": "partial",
       "limitations": "From source review; the traffic itself was not captured."
@@ -581,11 +581,11 @@
       "enabledByDefault": null,
       "disable": "Download and read the script first",
       "offlineImpact": "Install from a downloaded release",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/install.sh#L9"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L9"
       ],
       "status": "partial",
       "limitations": "From source review; the traffic itself was not captured."
@@ -600,11 +600,11 @@
       "enabledByDefault": false,
       "disable": "Use --cert, or the self-signed certificate",
       "offlineImpact": "The certificate expires if renewal keeps failing",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/install.sh#L573"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/install.sh#L573"
       ],
       "status": "partial",
       "limitations": "From source review; the traffic itself was not captured."
@@ -619,14 +619,14 @@
       "enabledByDefault": true,
       "disable": "Not possible: St0r manages UrBackup",
       "offlineImpact": "St0r shows errors; UrBackup keeps making backups",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/urbackup.ts#L10",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/restore-files.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/urbackup-settings.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/urbackup.ts#L10",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/restore-files.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/urbackup-settings.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "Plain HTTP on the loopback address. Tested in CI against a local stand-in, not the real service."
@@ -641,11 +641,11 @@
       "enabledByDefault": true,
       "disable": "Not possible",
       "offlineImpact": "St0r cannot sign anyone in",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/config/database.ts#L10"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/config/database.ts#L10"
       ],
       "status": "partial",
       "limitations": "St0r does not set up TLS for a database on another host. From source review."
@@ -660,13 +660,13 @@
       "enabledByDefault": true,
       "disable": "Settings → Email & Alerts: turn off the rules or their e-mail",
       "offlineImpact": "Alerts still show in St0r; the mail is not sent",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/alertRules.ts#L271",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/alert-rules.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/alertRules.ts#L271",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/alert-rules.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "Nothing is sent until a mail server is set in UrBackup's settings. Encryption is used when the server offers it, and required only when that setting is on. Tested in CI against a local stand-in, not the real service."
@@ -681,11 +681,11 @@
       "enabledByDefault": false,
       "disable": "Replication → Alerts: remove the channel",
       "offlineImpact": "The mail is not sent",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/replicationAlerts.ts#L63"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/replicationAlerts.ts#L63"
       ],
       "status": "partial",
       "limitations": "Encryption is not enforced unless the channel asks for it. From source review."
@@ -700,11 +700,11 @@
       "enabledByDefault": false,
       "disable": "Replication → Alerts: remove the channel",
       "offlineImpact": "The message is lost after 10 seconds",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/replicationAlerts.ts#L85"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/replicationAlerts.ts#L85"
       ],
       "status": "partial",
       "limitations": "Plain http addresses are accepted. From source review."
@@ -719,13 +719,13 @@
       "enabledByDefault": false,
       "disable": "Settings → Email & Alerts: turn off Pushover",
       "offlineImpact": "The message is not sent",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/alertRules.ts#L282",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/pushover-alerts.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/alertRules.ts#L282",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/pushover-alerts.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "Tested in CI against a local stand-in, not the real service."
@@ -740,14 +740,14 @@
       "enabledByDefault": false,
       "disable": "Replication → Settings: turn off replication",
       "offlineImpact": "The copy gets older; an alert is raised",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/replicationEngine.ts#L708",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/replication.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/replication-engine.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/replicationEngine.ts#L708",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/replication.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/replication-engine.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "Tested in CI against a local SSH server; not confirmed on a real installation."
@@ -762,13 +762,13 @@
       "enabledByDefault": false,
       "disable": "Servers: remove the server",
       "offlineImpact": "That server shows as unreachable",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/agentClient.ts#L122",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/agent-transport.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/agentClient.ts#L122",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/agent-transport.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "Tested in CI against a local agent."
@@ -783,11 +783,11 @@
       "enabledByDefault": false,
       "disable": "Run the install command on the server instead",
       "offlineImpact": "The agent is not installed",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/serverSsh.ts#L31"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/serverSsh.ts#L31"
       ],
       "status": "partial",
       "limitations": "From source review; the traffic itself was not captured."
@@ -802,13 +802,13 @@
       "enabledByDefault": false,
       "disable": "Recovery Drills: remove the hypervisor",
       "offlineImpact": "Boot drills fail",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/drills/proxmox.ts#L95",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/recovery-boot-drill.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/drills/proxmox.ts#L95",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/recovery-boot-drill.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "Tested in CI against a simulated node; not confirmed on a real one."
@@ -823,14 +823,14 @@
       "enabledByDefault": false,
       "disable": "Settings → Integrations: revoke; or remove ST0R_CONNECT_ENABLED",
       "offlineImpact": "The other server shows older data",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/connect/config.ts#L55",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/connect-interop.test.mjs",
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/tests/connect-admin.test.mjs",
-        "https://github.com/agit8or1/St0r/actions/runs/53007391552"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/connect/config.ts#L55",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/connect-interop.test.mjs",
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/tests/connect-admin.test.mjs",
+        "https://github.com/agit8or1/St0r/actions/runs/53095954190"
       ],
       "status": "verified",
       "limitations": "Tested in CI against the reference implementation, not a real pairing."
@@ -845,11 +845,11 @@
       "enabledByDefault": true,
       "disable": "Not configurable",
       "offlineImpact": "The certificate check shows unknown",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/certificateMonitor.ts#L62"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/certificateMonitor.ts#L62"
       ],
       "status": "partial",
       "limitations": "It reads a certificate and sends no data, so an invalid certificate is reported, not trusted. From source review."
@@ -864,11 +864,11 @@
       "enabledByDefault": false,
       "disable": "Do not install the agent",
       "offlineImpact": "The agent cannot be installed",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/agent/install.sh#L28"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/agent/install.sh#L28"
       ],
       "status": "partial",
       "limitations": "The running agent only answers St0r; no outgoing calls were found in its source. From source review."
@@ -883,11 +883,11 @@
       "enabledByDefault": true,
       "disable": "Not possible",
       "offlineImpact": "The page does not load",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/server.ts#L90"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/server.ts#L90"
       ],
       "status": "partial",
       "limitations": "All assets come from St0r itself, and its content policy blocks others. Links to other sites open only when clicked."
@@ -902,11 +902,11 @@
       "enabledByDefault": false,
       "disable": "Do not install it; UrBackup's own tray works without it",
       "offlineImpact": "None: it is local",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/desktop/src/local.h"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/desktop/src/local.h"
       ],
       "status": "partial",
       "limitations": "No other connection was found in its source. From source review."
@@ -916,14 +916,14 @@
     {
       "id": "release-tarball",
       "kind": "St0r release (backend, web interface, agent and installers' source)",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/st0r-v3.2.174.tar.gz",
-      "sha256": "b212afe48d2ab1d51a1cdb9c5eb475d6edece1b0d19e5746bf58eefe86dd5b14",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/st0r-v3.2.175.tar.gz",
+      "sha256": "b63795a10d84594ae6f9b964ad527d81aeafeb10cfa325225def56e76fecc723",
       "verification": "ssh-keygen -Y verify with setup/release-signers: see docs/security/release-verification.md",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/releases/tag/v3.2.174"
+        "https://github.com/agit8or1/St0r/releases/tag/v3.2.175"
       ],
       "status": "verified",
       "limitations": "Signed by the maintainer. No build provenance is attached."
@@ -931,14 +931,14 @@
     {
       "id": "release-signature",
       "kind": "SSH signature of the release",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/st0r-v3.2.174.tar.gz.sig",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/st0r-v3.2.175.tar.gz.sig",
       "sha256": null,
       "verification": "Checked together with the release file",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/releases/tag/v3.2.174"
+        "https://github.com/agit8or1/St0r/releases/tag/v3.2.175"
       ],
       "status": "partial",
       "limitations": "Trust starts with the public key in the repository and in install.sh."
@@ -946,14 +946,14 @@
     {
       "id": "release-checksums",
       "kind": "SHA-256 checksums of the release files, with a signature",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/SHA256SUMS",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/SHA256SUMS",
       "sha256": null,
       "verification": "ssh-keygen -Y verify with SHA256SUMS.sig, then sha256sum -c: see docs/security/release-verification.md",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/releases/tag/v3.2.174"
+        "https://github.com/agit8or1/St0r/releases/tag/v3.2.175"
       ],
       "status": "partial",
       "limitations": "Signed with the same key as the release, so it adds no second party."
@@ -961,14 +961,14 @@
     {
       "id": "sbom-backend",
       "kind": "Bill of materials of the backend (CycloneDX)",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/st0r-v3.2.174-backend.cdx.json",
-      "sha256": "9499c93a87a1b1b8aacd9fbe4d5428cc957bd7f417f7a571e758cc494ec9015a",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/st0r-v3.2.175-backend.cdx.json",
+      "sha256": "9fc0d279fe2869c812a7e01a373ce6bf5963b50adb8f42817a6628890923088b",
       "verification": "Listed in the signed SHA256SUMS",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/releases/tag/v3.2.174"
+        "https://github.com/agit8or1/St0r/releases/tag/v3.2.175"
       ],
       "status": "verified",
       "limitations": "npm packages from the lockfile, development packages included. Not UrBackup, MariaDB, nginx, Node.js or operating system packages."
@@ -976,14 +976,14 @@
     {
       "id": "sbom-frontend",
       "kind": "Bill of materials of the web interface (CycloneDX)",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/st0r-v3.2.174-frontend.cdx.json",
-      "sha256": "c592589fff68132da58286039a5f82b52238d71df1b0e3ffa8040152a1718646",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/st0r-v3.2.175-frontend.cdx.json",
+      "sha256": "ec1862fd111122121b72377aafdacb01c1dcaa5d0279689d35d6af0b4cf9457f",
       "verification": "Listed in the signed SHA256SUMS",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/releases/tag/v3.2.174"
+        "https://github.com/agit8or1/St0r/releases/tag/v3.2.175"
       ],
       "status": "verified",
       "limitations": "npm packages from the lockfile, development packages included. Not UrBackup, MariaDB, nginx, Node.js or operating system packages."
@@ -991,14 +991,14 @@
     {
       "id": "sbom-agent",
       "kind": "Bill of materials of the agent (CycloneDX)",
-      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.174/st0r-v3.2.174-agent.cdx.json",
-      "sha256": "00c9c0a4a5b0b1b5050efb16e71e9c0a896eeb4367df1922856e2f8725bc0f10",
+      "url": "https://github.com/agit8or1/St0r/releases/download/v3.2.175/st0r-v3.2.175-agent.cdx.json",
+      "sha256": "17220e0cd7d64edcb85d5bda1311c3f0095cad44a2a2fbac8f625b40b4cc620c",
       "verification": "Listed in the signed SHA256SUMS",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/releases/tag/v3.2.174"
+        "https://github.com/agit8or1/St0r/releases/tag/v3.2.175"
       ],
       "status": "verified",
       "limitations": "npm packages from the lockfile, development packages included. Not UrBackup, MariaDB, nginx, Node.js or operating system packages."
@@ -1009,11 +1009,11 @@
       "url": null,
       "sha256": "5f7a90ea2d970007ff4a67ac2d00981d991b35d7e113ceba26e9481f11082c48",
       "verification": "Compare backend/assets/St0r-Desktop.exe with this digest",
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/assets/St0r-Desktop.exe"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/assets/St0r-Desktop.exe"
       ],
       "status": "partial",
       "limitations": "Covered by the signature of the release. Not signed for Windows, so Windows may warn. No separate bill of materials: it uses only Windows libraries."
@@ -1024,11 +1024,11 @@
       "url": null,
       "sha256": null,
       "verification": null,
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/backend/src/services/installerWrapper.ts"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/backend/src/services/installerWrapper.ts"
       ],
       "status": "partial",
       "limitations": "Made on the operator's server and contain that endpoint's key, so there is no public digest. The St0r wrapper is not signed for Windows."
@@ -1039,11 +1039,11 @@
       "url": null,
       "sha256": null,
       "verification": null,
-      "version": "3.2.174",
-      "commit": "732172a5caddb980f5df267357111b89f65e40c7",
-      "reviewedAt": "2026-12-31T17:30:00Z",
+      "version": "3.2.175",
+      "commit": "2232bbbf6555a0e51f936973cc4deb6cfd1b978d",
+      "reviewedAt": "2027-01-01T06:07:00Z",
       "evidence": [
-        "https://github.com/agit8or1/St0r/blob/732172a5caddb980f5df267357111b89f65e40c7/agent/install.sh"
+        "https://github.com/agit8or1/St0r/blob/2232bbbf6555a0e51f936973cc4deb6cfd1b978d/agent/install.sh"
       ],
       "status": "partial",
       "limitations": "Packed from the installed release when a server is added. It has no signature of its own; it is sent over HTTPS or SSH."
