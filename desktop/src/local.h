@@ -13,7 +13,7 @@ void number(wchar_t*d,I n){if(n>=10)number(d,n/10);int i=len(d);d[i]=48+n%10;d[i
 #include "format.h"
 struct Data{
  bool ok,admin;Link link;int caps,active,percent,kind,rows,logid;
- wchar_t server[160],last[64],when[48];char action[32];wchar_t lines[250][256];
+ wchar_t server[160],last[64],when[96];char action[32];wchar_t lines[250][256];
  int ids[250]; W error,result;
 };
 static Data buffers[2];static Data *live=buffers,*pending=buffers+1;
@@ -39,13 +39,15 @@ bool peer(I sock,Addr remote){
  if(r[0]==5&&r[1]==remote.addr&&(r[2]&65535)==remote.port&&r[3]==local.addr&&(r[4]&65535)==local.port&&r[5]==st[7])return true;}
  return false;
 }
-bool receive(I s,char*d,int n){U start=GetTickCount();while(n>0){int k=recv(s,d,n,0);if(k<=0||GetTickCount()-start>4500)return false;d+=k;n-=k;}return true;}
-bool request(const char*cmd,bool logs=false,const char*args=""){
+bool receive(I s,char*d,int n,U limit){U start=GetTickCount();while(n>0){int k=recv(s,d,n,0);if(k<=0||GetTickCount()-start>limit)return false;d+=k;n-=k;}return true;}
+static char msg[20000]; // only the worker sends requests, one at a time
+// `wait`: how long the answer may take, in milliseconds. Answers that come from the server take longer.
+bool request(const char*cmd,bool logs=false,const char*args="",int wait=2200){
  response[0]=0;why=L"The UrBackup service on this computer does not accept connections.";
  Addr addr{2,10123,0x0100007f,0};I s=socket(2,1,6);if(s==-1)return false;
- int ms=2200;bool success=false;char msg[896]={};wchar_t path[380]={};
+ bool success=false;wchar_t path[380]={};clear(msg,sizeof msg);
  do{
- if(setsockopt(s,65535,0x1006,&ms,4)||setsockopt(s,65535,0x1005,&ms,4)||connect(s,&addr,16))break;
+ if(setsockopt(s,65535,0x1006,&wait,4)||setsockopt(s,65535,0x1005,&wait,4)||connect(s,&addr,16))break;
  why=L"Cannot confirm that the UrBackup service answers on its port.";if(!peer(s,addr))break;
  why=L"This Windows account cannot read UrBackup's access file.";
  append(path,base);append(path,logs?L"\\pw_change.txt":L"\\pw.txt");
@@ -57,7 +59,7 @@ bool request(const char*cmd,bool logs=false,const char*args=""){
  add(msg+n,args);while(msg[n])n++;
  for(int i=0;i<4;i++)msg[i]=char((n-4)>>(8*i));
  if(send(s,msg,n,0)!=n)break;
- U amount=0;if(!receive(s,(char*)&amount,4)||amount>=1048576||!receive(s,response,amount))break;
+ U amount=0,limit=wait+2300;if(!receive(s,(char*)&amount,4,limit)||amount>=1048576||!receive(s,response,amount,limit))break;
  response[amount]=0;success=true;why=nullptr;
  }while(false);
  clear(msg,sizeof msg);closesocket(s);return success;
@@ -107,6 +109,47 @@ bool permitted(int caps,int id){
 }
 const char* operation(int id){return id==20?"START BACKUP FULL":id==21?"START BACKUP INCR":id==22?"START IMAGE FULL":id==23?"START IMAGE INCR":id==24?"PAUSE true":"PAUSE false";}
 W title(int id){return id==20?L"Full file backup":id==21?L"Incremental file backup":id==22?L"Full image backup":id==23?L"Incremental image backup":id==24?L"Pause":L"Resume";}
+// The file backups on the server that this Windows account may open, asked as UrBackup's own programs do: through the
+// local service, which adds this computer's key, with the access tokens UrBackup keeps for this account. It works
+// without the server's web address. Image backups are not in the answer.
+struct Find{U attributes,times[6],sizes[2],reserved[2];wchar_t name[260],shortName[14];U rest[4];};
+struct Backup{I time,size;bool full;};
+static Backup backups[250];
+static int backupCount;
+static Listing listing;
+static bool hasTokens;
+static U askedAt;
+static char args[16000];
+void readTokens(){
+ wchar_t path[700]={};append(path,base);append(path,L"\\tokens\\");int root=len(path);append(path,L"*");
+ add(args,"&tokens=");int start=8,n=start;hasTokens=false;
+ static Find f;H h=FindFirstFileW(path,&f);if(h==(H)-1)return;
+ do{
+ if(f.attributes&16)continue;
+ path[root]=0;append(path,f.name);
+ H t=CreateFileW(path,0x80000000,1,nullptr,3,128,nullptr);if(t==(H)-1)continue; // another account's
+ if(n>start)args[n++]=';';
+ U got=0;
+ if(n+1024<(int)sizeof args&&ReadFile(t,args+n,1023,&got,nullptr)&&got)n+=got;
+ else if(n>start)n--;
+ args[n]=0;CloseHandle(t);
+ }while(FindNextFileW(h,&f));
+ FindClose(h);hasTokens=n>start;
+}
+void loadBackups(){
+ clear(args,sizeof args);readTokens();
+ if(!hasTokens){listing=NotAsked;backupCount=0;clear(args,sizeof args);return;}
+ bool answered=request("GET FILE BACKUPS TOKENS",false,args,15000);clear(args,sizeof args);
+ askedAt=GetTickCount();
+ if(!answered){listing=Failed;return;}
+ // "0" and a list; "1": no channel; "2": the client has no key yet; "3": the server refused or has nothing to show.
+ listing=*response=='0'&&skip(response+1)?Listed:*response=='2'||*response=='3'?NoAccess:Failed;
+ if(listing==Failed)return;
+ backupCount=0;
+ if(listing==Listed)for(auto p=first(response+1);p&&backupCount<250;p=next(p)){
+ Backup b{numeric(field(p,"backuptime")),numeric(field(p,"size_bytes")),numeric(field(p,"incremental"))==0};
+ if(b.time>0&&b.time<32503680000LL)backups[backupCount++]=b;}
+}
 U worker(H){
  Data&d=*pending;clear(&d,sizeof d);d.caps=-1;d.percent=-1;d.kind=requestedPage;d.logid=requestedLog;
  d.error=L"Cannot verify the local UrBackup connection.";
@@ -114,15 +157,11 @@ U worker(H){
  d.error=L"The UrBackup service sent an answer this app does not understand.";if(!skip(response))return 0;
  I bits=numeric(field(response,"capability_bits"));if(bits<0||bits>2147483647)return 0;
  d.caps=bits;d.ok=true;d.error=nullptr;
- // Set when the server reports a finished file backup. It starts empty after (re)installing the client, while the web
- // interface still knows earlier backups; image backups are not recorded here.
- I last=numeric(field(response,"last_backup_time"));
- if(last>0&&last<32503680000LL){I now;GetSystemTimeAsFileTime(&now);ago(d.last,now/10000000LL-11644473600LL-last);date(d.when,last);}
- else append(d.last,L"None since installation");
  // Without this channel UrBackup starts nothing from here and reports every backup as not permitted.
  const char*server=first(field(response,"servers"));decode(d.server,160,field(server,"name"));
  auto net=field(response,"internet_connected");d.link=linkState(server,net&&*net=='t',field(response,"internet_status"));
  if(!d.server[0])append(d.server,serverText(d.link));
+ I last=numeric(field(response,"last_backup_time"));
  for(auto p=first(field(response,"running_processes"));p;p=next(p)){
  if(!d.active){auto a=field(p,"action");if(a&&*a=='"')for(int i=0;i<31&&a[i+1]&&a[i+1]!='"';i++)d.action[i]=a[i+1];d.percent=numeric(field(p,"percent_done"));}
  ++d.active;}
@@ -130,6 +169,19 @@ U worker(H){
  if(!permitted(d.caps,command)||(command>=24&&!d.active))d.result=L"Action currently unavailable.";
  else if(!request(operation(command)))d.result=L"Result unknown. Check status before retrying.";
  else d.result=equal(response,"OK")?L"Request accepted by UrBackup.":equal(response,"RUNNING")?L"Already running.":equal(response,"NO SERVER")?d.link==Waiting||d.link==Ready?L"The server is not ready yet. Try again shortly.":L"No server connected.":L"Request not accepted.";
+ }
+ // The client notes when the server last reported a finished file backup, and starts without that after an installation.
+ // The server's list covers that. Ask at most once a minute, and again when a backup has finished.
+ static I seen;static bool was;
+ if((d.kind==0||d.kind==2)&&d.link==Ready&&(listing==NotAsked||(was&&!d.active)||last!=seen||GetTickCount()-askedAt>60000)){loadBackups();seen=last;was=false;}
+ if(d.active)was=true; // ask again once it has finished
+ if(backupCount&&backups[0].time>last)last=backups[0].time;
+ if(last>0&&last<32503680000LL){I now;GetSystemTimeAsFileTime(&now);ago(d.last,now/10000000LL-11644473600LL-last);date(d.when,last);}
+ else if(d.link!=Ready){append(d.last,L"Not known yet");append(d.when,L"Shown once the server is connected");}
+ else{append(d.last,L"None since installation");append(d.when,L"Earlier backups are listed in St0r");}
+ if(d.kind==2){
+ for(;d.rows<backupCount;d.rows++){Backup&b=backups[d.rows];wchar_t*t=d.lines[d.rows];date(t,b.time);append(t,b.full?L"      Full      ":L"      Incremental      ");if(b.size>=0)size(t,b.size);}
+ if(!d.rows)d.error=listingText(listing,d.link,hasTokens||d.link!=Ready);
  }
  if(d.kind==4&&permitted(d.caps,12)){
  if(!request("GET BACKUP DIRS")||!field(response,"dirs"))d.error=L"Paths unavailable.";

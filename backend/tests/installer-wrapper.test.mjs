@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { linuxWrapperHeader, windowsWrapperScript, nsisString, buildWindowsWrapper, readInstaller, MAX_INSTALLER_BYTES, DESKTOP_UI_EXE } from '../dist/services/installerWrapper.js';
+import { identityLines, linuxWrapperHeader, windowsWrapperScript, nsisString, buildWindowsWrapper, readInstaller, MAX_INSTALLER_BYTES, DESKTOP_UI_EXE } from '../dist/services/installerWrapper.js';
 
 test('the Linux header removes the old client settings and runs the installer that follows it', () => {
   const dir = mkdtempSync(join(tmpdir(), 'st0r-wrap-'));
@@ -107,11 +107,33 @@ test('the St0r Desktop UI is only in the installer that asks for it, and has its
   assert.doesNotMatch(uninstall, /RMDir \/r|UrBackup/);
 });
 
+const endpoint = { name: 'jens house', authkey: 'aB3dE', server: 'backup.example.com' };
+
+test('an installed client is kept only when it is certainly the same endpoint', () => {
+  assert.deepEqual(identityLines(endpoint), ['computername=jens house', 'internet_authkey=aB3dE', 'internet_server=backup.example.com']);
+  // Anything missing, or that NSIS could read differently from the file: install it in full, as before.
+  assert.deepEqual(identityLines(undefined), []);
+  for (const change of [{ name: 'Jürgens PC' }, { name: 'a$R0' }, { name: 'a"b' }, { name: 'a\nb' }, { name: 'x'.repeat(600) }, { authkey: '' }, { server: '' }]) {
+    assert.deepEqual(identityLines({ ...endpoint, ...change }), [], JSON.stringify(change));
+  }
+
+  const keep = /stays as it is/;
+  assert.doesNotMatch(windowsWrapperScript('PC', '/tmp/in.exe', '/tmp/out.exe', undefined, endpoint).split('Section\n')[1], keep); // the plain installer
+  assert.doesNotMatch(windowsWrapperScript('PC', '/tmp/in.exe', '/tmp/out.exe', '/srv/d.exe').split('Section\n')[1], keep);
+  const section = windowsWrapperScript('PC', '/tmp/in.exe', '/tmp/out.exe', '/srv/d.exe', endpoint).split('Section\n')[1];
+  assert.match(section, keep);
+  for (const line of identityLines(endpoint)) assert.ok(section.includes(`$R4 S== "${line}"`), line);
+  // Decided before anything is stopped or removed, and then only the app is installed.
+  const [decide, stop, ready, app] = ['Goto ClientReady', 'sc.exe stop', 'ClientReady:', 'oname=St0r-Desktop.exe'].map((t) => section.indexOf(t));
+  assert.ok(decide > 0 && decide < stop && stop < ready && ready < app);
+  assert.ok(section.indexOf('UrBackupClientSetup.exe" /S') < ready);
+});
+
 test('the installer with the St0r Desktop UI builds and carries both programs', { skip: !hasMakensis && 'makensis not installed' }, async () => {
   const inner = Buffer.from('MZ fake UrBackup installer');
   const desktop = readFileSync(DESKTOP_UI_EXE);
   assert.equal(desktop.subarray(0, 2).toString(), 'MZ');
-  const built = await buildWindowsWrapper(inner, 'jens house', DESKTOP_UI_EXE);
+  const built = await buildWindowsWrapper(inner, 'jens house', DESKTOP_UI_EXE, endpoint);
   try {
     const exe = readFileSync(built.path);
     assert.ok(exe.includes(inner), 'UrBackup installer included');

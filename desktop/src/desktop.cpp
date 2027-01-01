@@ -10,7 +10,7 @@ static_assert(sizeof(WC)==72 && sizeof(wchar_t)==2);
 extern "C" {
 // KERNEL32
 U GetPrivateProfileIntW(W,W,int,W);int WritePrivateProfileStringW(W,W,W,W);
-U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToSystemTime(I*,Time*);int SystemTimeToTzSpecificLocalTime(H,Time*,Time*);void GetSystemTimeAsFileTime(I*);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);W GetCommandLineW();
+U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToSystemTime(I*,Time*);int SystemTimeToTzSpecificLocalTime(H,Time*,Time*);void GetSystemTimeAsFileTime(I*);H FindFirstFileW(W,H);int FindNextFileW(H,H);int FindClose(H);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);W GetCommandLineW();
 
 // USER32
 int ShowWindow(H,int);int SetForegroundWindow(H);H CreatePopupMenu();int AppendMenuW(H,U,I,W);int TrackPopupMenu(H,U,int,int,int,H,H);int DestroyMenu(H);int GetCursorPos(int*);U RegisterWindowMessageW(W);int PostMessageW(H,U,I,I);H FindWindowW(W,W);int IsWindowVisible(H);
@@ -189,11 +189,12 @@ void click(int id){
  else if(MessageBoxW(win,id<24?L"Send this backup request to UrBackup now?":id==24?L"Pause the current operation?":L"Resume the current operation?",title(id),0x124)==6)refresh(id);}
  // id 30 ("Install here") is not offered until the program is signed; see desktop/README.md.
  else if(id==31){selectedLog=offset=0;refresh();}
- else if(id==32||id==33){int step=page==3?8:4;if(id==32&&offset>=step)offset-=step;else if(id==33&&offset+step<live->rows)offset+=step;}
+ else if(id==32||id==33){int step=rowsShown();if(id==32&&offset>=step)offset-=step;else if(id==33&&offset+step<live->rows)offset+=step;}
  else if(id==34){hiddenPref=!hiddenPref;if(!remember(L"CloseToTray",hiddenPref))note=L"Tray preference changed for this session only.";notify(); }
  else if(id>=40&&id<48&&live->kind==page&&live->logid==selectedLog&&offset+id-40<live->rows){
  int index=offset+id-40;
  if(page==3&&!selectedLog){selectedLog=live->ids[index];offset=0;refresh();}
+ else if(page==2)MessageBoxW(win,L"This backup is on the server. To get files back from it, open this computer in St0r's web interface and choose the backup there.",live->lines[index],64);
  else MessageBoxW(win,live->lines[index],page==3?L"St0r | Log":L"St0r | Backup path",64);}
  repaint();
 }

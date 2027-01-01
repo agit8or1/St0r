@@ -12,6 +12,7 @@ static void check(W got,const char*want){
  if(!equal(s,want)){printf("FAILED: got \"%s\", want \"%s\"\n",s,want);failed=1;}
 }
 static void time(I seconds,const char*want){wchar_t d[64]={};ago(d,seconds);check(d,want);}
+static void bytes(I n,const char*want){wchar_t d[64]={};size(d,n);check(d,want);}
 int main(){
  // The names St0r's web interface uses (getActionString in backend/src/services/urbackup.ts).
  check(activity("INCR"),"Incremental file backup");check(activity("FULL"),"Full file backup");
@@ -21,11 +22,19 @@ int main(){
  check(activity(""),"Operation in progress");check(activity("SOMETHING_NEW"),"Operation in progress");
  // No channel yet is not "no server"; a refused login is not "connected" although UrBackup still says so.
  const char*ok="\"connected\",\"capability_bits\":1";const char*refused="\"error:Authentication failure: Unknown client\"";
- if(linkState(true,false,nullptr)!=Ready||linkState(true,true,refused)!=Ready||linkState(false,true,ok)!=Waiting||
-  linkState(false,true,refused)!=Refused||linkState(false,false,"\"connecting_failed\"")!=Offline||
-  linkState(false,false,"\"connected_local\"")!=Offline||linkState(false,true,nullptr)!=Offline){puts("FAILED: connection state");failed=1;}
+ struct{bool channel,connected;const char*status;Link want;}links[]={
+  {true,false,nullptr,Ready},{true,true,refused,Ready},{true,false,"\"wait_local\"",Ready},{false,true,ok,Waiting},{false,true,refused,Refused},
+  {false,false,"\"wait_local\",\"x\":1",Starting},{false,false,"\"initializing\"",Starting},{false,false,"\"connecting_failed\"",Unreachable},
+  {false,false,"\"no_server\"",NoServer},{false,false,"\"connected_local\"",Waiting},{false,false,ok,Offline},{false,true,nullptr,Offline},
+  {false,true,"\"error:Temporary authentication failure: x\"",Offline}};
+ for(auto&l:links)if(linkState(l.channel,l.connected,l.status)!=l.want){printf("FAILED: connection state for %s\n",l.status?l.status:"none");failed=1;}
  check(serverText(Waiting),"Connected, getting ready");check(blockedText(Waiting),"Getting ready");
+ check(serverText(Starting),"Connecting...");check(serverText(Unreachable),"Cannot be reached");
  check(blockedText(Offline),"No server connected");check(blockedText(Ready),"Turned off by the server");
+ check(listingText(Listed,Ready,true),"No file backups yet.");check(listingText(NotAsked,Ready,true),"Loading...");
+ check(listingText(Listed,Starting,true),"Backups are listed here once the server is connected.");
+ check(listingText(Listed,Unreachable,true),"The backup server does not answer. Check the internet connection; UrBackup tries again every 5 minutes.");
+ bytes(0,"less than 1 MB");bytes(1048576,"1 MB");bytes(1276790276,"1.1 GB");bytes(24LL<<20,"24 MB");bytes(1023LL<<20,"1023 MB");bytes(3LL<<40,"3 TB");bytes(9000LL<<40,"9000 TB");
  const I minute=60,hour=3600,day=86400;
  time(-500,"less than a minute ago");time(29,"less than a minute ago");time(30,"1 minute ago");time(89,"1 minute ago");time(90,"2 minutes ago");
  time(44*minute,"44 minutes ago");time(45*minute,"about 1 hour ago");time(89*minute,"about 1 hour ago");time(90*minute,"about 2 hours ago");

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Installing "Windows + St0r Desktop" over the same endpoint's UrBackup client no longer removes that client (EP-10). Removing
+  it cut the connection for some minutes, stopped a running backup, cleared the last backup time, and left the
+  computer without access to its earlier backups. Now only the app is added or updated. The installer has an option to
+  reinstall the client anyway (`/REINSTALL=1`); another endpoint's client is still replaced. The standard Windows download
+  is unchanged.
+- St0r Desktop 0.8 (EP-10): while UrBackup connects, which starts 3 minutes after every start, the app said "Not connected"
+  without a reason. It now says that it is connecting, or why it cannot: the server does not answer, refuses the computer, or
+  is not set.
+
+### Added
+- St0r Desktop 0.8 lists the computer's file backups on the server on its Restore page, and takes "Last file backup" from
+  there too (EP-10).
+
 ## [3.2.175] - 2027-01-01
 
 St0r Desktop shows the right connection state. No database migrations and no new settings.
