@@ -34,6 +34,11 @@ Endpoints ──UrBackup's own protocol──> UrBackup server ──> backup st
 A changed assignment applies within 15 seconds, a disabled account within 10. `backend/tests/role-matrix.test.mjs`
 tests this table with two unrelated customers. That test is newer than the latest published release.
 
+**St0r Desktop** on an endpoint has no account. Its installer leaves a token on that computer that reads one list: when
+this endpoint was backed up, what kind, how large and with what result. No files, file names, logs or other endpoints.
+Anyone who can sign in to the computer can read it. It ends when the endpoint is removed, renamed or gets a new key.
+This is newer than the latest published release. `backend/tests/endpoint-history.test.mjs` tests it.
+
 Endpoints are matched by name. An archived or removed endpoint stays out of reach of accounts that are not assigned
 to it.
 
@@ -41,7 +46,7 @@ to it.
 
 | Who is compromised | Could read | Could change or delete |
 |---|---|---|
-| **A read-only account** | Backups, reports and installers of its customers. An installer holds that endpoint's UrBackup key | Its own password and two-factor setting |
+| **A read-only account** | Backups, reports and installers of its customers. An installer holds that endpoint's UrBackup key, and with St0r Desktop the token for its history | Its own password and two-factor setting |
 | **An administrator account** | Every backup, the audit log, St0r's settings | All settings and accounts. Delete backups, change retention, remove endpoints, restore old files over new ones on online endpoints, turn off replication. Its actions are in the audit log |
 | **The service account `st0r`** | Every backup, UrBackup's databases, St0r's database and `.env`, and with it the stored SSH and Proxmox credentials | St0r's program files, database and audit log. UrBackup's databases, and through UrBackup or the helper, the backups. Use the stored credentials on the standby server. Not root by itself |
 | **Root on the server, or the server itself** | Everything above, and data of new backups | Everything on the server, including all backups and logs. Commands to online endpoints through UrBackup |

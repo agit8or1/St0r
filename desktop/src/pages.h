@@ -12,7 +12,9 @@ void list(bool logs){
  label(268,y+18,650,15,!ready?(job?L"Loading...":L"Client data unavailable"):live->error?live->error:logs?L"No log entries returned.":page==2?L"No file backups yet.":!permitted(live->caps,12)?L"Backup paths restricted by policy.":L"No backup paths reported.",muted);
  }else for(int i=0;i<n&&i+offset<live->rows;i++){
  int a=y+8+40*i;bool hot=target(258,a,684,39,40+i);if(hot)box(258,a,684,39,6,tint);
- label(268,a+7,607,14,live->lines[offset+i],ink);glyph(900,a+7,L"\uE76C",blue);}
+ label(268,a+7,page==2?450:607,14,live->lines[offset+i],ink);
+ if(page==2){Job j=(Job)live->ids[offset+i];label(735,a+7,155,13,jobText(j),j==Broken?(dark?0xfca5a5:0xb91c1c):j==WithErrors?(dark?0xfcd34d:0x994910):muted,j==Broken||j==WithErrors?600:400);}
+ glyph(900,a+7,L"\uE76C",blue);}
  if(ready&&logs&&live->admin)button(268,y+58,260,L"Open logs as administrator",18,true);
  int b=y+40*n+29;
  if(ready&&offset>0)button(248,b,109,L"Previous",32);
@@ -46,7 +48,7 @@ void content(){
  else{small(592,454,156,L"Pause",24,d.ok&&d.active&&permitted(d.caps,24));small(770,454,159,L"Resume",25,d.ok&&d.active&&permitted(d.caps,25));}
  button(248,542,178,L"Backup paths",37);small(449,542,239,L"UrBackup components",13,d.ok&&permitted(d.caps,13));
  }else if(page==2){
- label(248,111,704,13,L"File backups of this computer on the server",muted);list(false);
+ label(248,111,704,13,d.ok&&d.kind==2?sourceText(d.source):L"Backups of this computer",muted);list(false);
  // The server can allow access to backups but not file restore (DONT_ALLOW_FILE_RESTORE, 1<<13); UrBackup's own
  // tray then says "Access backups". The server enforces it; this only keeps the wording honest.
  bool restore=!(d.caps&8192);
@@ -58,7 +60,7 @@ void content(){
  small(628,528,304,L"UrBackup wizard",14,d.ok&&permitted(d.caps,14));
  }else if(page==3)list(true);
  else {
- box(248,136,704,139,12,panel,line);label(267,149,660,16,L"Desktop UI 0.8",ink,600);label(267,181,650,14,found?folder:L"Default UrBackup folder not found",muted);
+ box(248,136,704,139,12,panel,line);label(267,149,660,16,L"Desktop UI 0.9",ink,600);label(267,181,650,14,found?folder:L"Default UrBackup folder not found",muted);
  label(268,225,180,13,L"Install: needs a signed build",muted,500,true);small(466,218,198,L"UrBackup settings",15,d.ok&&permitted(d.caps,15));button(683,218,244,hiddenPref?L"Close to tray: on":L"Close to tray: off",34);
  label(248,304,340,19,L"Backup paths",ink,600);small(748,297,204,L"Edit in UrBackup",12,d.ok&&permitted(d.caps,12));list(false);
  }

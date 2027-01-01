@@ -9,7 +9,7 @@ struct Time{unsigned short y,m,dow,d,h,min,s,ms;};
 static_assert(sizeof(WC)==72 && sizeof(wchar_t)==2);
 extern "C" {
 // KERNEL32
-U GetPrivateProfileIntW(W,W,int,W);int WritePrivateProfileStringW(W,W,W,W);
+U GetPrivateProfileIntW(W,W,int,W);U GetPrivateProfileStringW(W,W,W,wchar_t*,U,W);int WritePrivateProfileStringW(W,W,W,W);
 U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToSystemTime(I*,Time*);int SystemTimeToTzSpecificLocalTime(H,Time*,Time*);void GetSystemTimeAsFileTime(I*);H FindFirstFileW(W,H);int FindNextFileW(H,H);int FindClose(H);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);W GetCommandLineW();
 
 // USER32
@@ -26,6 +26,9 @@ int WSAStartup(unsigned short,H);I socket(int,int,int);int connect(I,H,int);int 
 
 // IPHLPAPI
 U GetExtendedTcpTable(H,U*,int,U,U,U);
+
+// WINHTTP
+H WinHttpOpen(W,U,W,W,U);H WinHttpConnect(H,W,unsigned short,U);H WinHttpOpenRequest(H,W,W,W,W,H,U);int WinHttpSetTimeouts(H,int,int,int,int);int WinHttpSetOption(H,U,H,U);int WinHttpSendRequest(H,W,U,H,U,U,I);int WinHttpReceiveResponse(H,H);int WinHttpQueryHeaders(H,U,W,H,U*,U*);int WinHttpReadData(H,H,U,U*);int WinHttpCloseHandle(H);
 
 // KERNEL32
 H GetModuleHandleW(W); void ExitProcess(U); int GetComputerNameW(wchar_t*,U*); U GetFileAttributesW(W); U GetLastError(); void GetLocalTime(Time*);
@@ -133,7 +136,7 @@ void row(int y,W title,W desc,int id,W icon){
  if(found)button(812,y+31,118,L"Open",id);else label(795,y+38,145,13,L"Client not found",muted,600,true);
 }
 W statusText(){return state==4?L"Service running":state==0?L"Service not installed":state==1?L"Service stopped":state==7?L"Service paused":state==-1?L"Status unavailable":L"Service changing state";}
-W name(int i){return i==0?L"Overview":i==1?L"Backups":i==2?L"Restore":i==3?L"Logs":L"Settings";}
+W name(int i){return i==0?L"Overview":i==1?L"Backups":i==2?L"History":i==3?L"Logs":L"Settings";}
 // Off unless chosen: UrBackup's own tray program must keep running (it asks before a restore overwrites files), and a
 // second icon beside it is confusing.
 static bool hiddenPref=false;
@@ -178,7 +181,7 @@ void click(int id){
  if(id==37)id=4;
  if(id<5){page=id;offset=selectedLog=0;focus=-1;refresh();}
  else if(id==5){dark=!dark;if(!remember(L"Dark",dark))note=L"Appearance changed for this session only."; }
- else if(id==6)refresh();
+ else if(id==6){historyNow=true;refresh();}
  else if(id>=12&&id<=17&&live->ok&&permitted(live->caps,id)){
  if(id==17){if(live->caps&4096)launch(L"access \"\"");}
  else launch(id==12?L"paths":id==13?L"selectWindowsComponents":id==14?L"restoreWindowsComponents":id==15?L"settings":L"info",id<=15);
@@ -194,7 +197,7 @@ void click(int id){
  else if(id>=40&&id<48&&live->kind==page&&live->logid==selectedLog&&offset+id-40<live->rows){
  int index=offset+id-40;
  if(page==3&&!selectedLog){selectedLog=live->ids[index];offset=0;refresh();}
- else if(page==2)MessageBoxW(win,L"This backup is on the server. To get files back from it, open this computer in St0r's web interface and choose the backup there.",live->lines[index],64);
+ else if(page==2)MessageBoxW(win,jobHelp((Job)live->ids[index]),live->lines[index],live->ids[index]==Broken?48:64);
  else MessageBoxW(win,live->lines[index],page==3?L"St0r | Log":L"St0r | Backup path",64);}
  repaint();
 }

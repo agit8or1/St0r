@@ -5,7 +5,7 @@ export TMPDIR="$PWD"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 libs=()
-for lib in KERNEL32 USER32 GDI32 ADVAPI32 SHELL32 WS2_32 IPHLPAPI; do
+for lib in KERNEL32 USER32 GDI32 ADVAPI32 SHELL32 WS2_32 IPHLPAPI WINHTTP; do
   sed -n "/^\/\/ $lib$/,/^$/p" desktop.cpp | grep -oE '[a-zA-Z0-9_]+\(' | tr -d '(' > "$tmp/names"
   { echo "LIBRARY $lib.dll"; echo EXPORTS; cat "$tmp/names"; } > "$tmp/lib.def"
   awk '{print ".global "$1"\n"$1": ret"}' "$tmp/names" | as -o "$tmp/stub.o"

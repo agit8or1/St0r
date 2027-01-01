@@ -32,6 +32,20 @@ export interface ClientIdentity {
   server: string;
 }
 
+/** Where the St0r Desktop UI gets this endpoint's history from (services/endpointHistory.ts). */
+export interface HistoryAccess {
+  host: string;
+  port: number;
+  token: string;
+}
+
+/** St0r's address for the app, from the address the installer is downloaded from. HTTPS only, or the app goes without. */
+export function historyAddress(secure: boolean, hostHeader: string | undefined): { host: string; port: number } | null {
+  const m = /^([A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?)(?::([0-9]{1,5}))?$/.exec(hostHeader ?? '');
+  const port = Number(m?.[2] ?? 443);
+  return secure && m && port > 0 && port < 65536 ? { host: m[1], port } : null;
+}
+
 /** The lines settings.cfg must hold for the client to be kept, or none when they cannot be compared safely. */
 export function identityLines(id?: ClientIdentity): string[] {
   if (!id) return [];
@@ -51,7 +65,7 @@ export function nsisString(s: string): string {
  * exactly what the source builds. It lives under backend/ because that is what existing updaters copy.
  */
 export const DESKTOP_UI_EXE = fileURLToPath(new URL('../../assets/St0r-Desktop.exe', import.meta.url));
-const DESKTOP_UI_VERSION = '0.8';
+const DESKTOP_UI_VERSION = '0.9';
 const DESKTOP_UI_DIR = '$PROGRAMFILES64\\St0r Desktop UI';
 const RUN_KEY = 'Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const DESKTOP_UI_REG = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\St0r Desktop UI';
@@ -60,7 +74,8 @@ const DESKTOP_UI_REG = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\
  * Adds the St0r Desktop UI after the UrBackup client is in place. It gets its own folder and uninstaller: UrBackup's
  * uninstaller wipes the UrBackup folder. If it cannot be installed, the backup client still is.
  */
-function desktopUiInstall(desktopExe: string): string {
+function desktopUiInstall(desktopExe: string, history?: HistoryAccess): string {
+  const ini = `"${DESKTOP_UI_DIR}\\server.ini"`;
   return `
   \${If} \${RunningX64}
     DetailPrint "Installing the St0r Desktop UI..."
@@ -74,7 +89,10 @@ function desktopUiInstall(desktopExe: string): string {
       DetailPrint "The St0r Desktop UI could not be installed. The UrBackup client is installed."
       MessageBox MB_ICONEXCLAMATION "The UrBackup client is installed, but the St0r Desktop UI could not be." /SD IDOK
     \${Else}
-      WriteUninstaller "${DESKTOP_UI_DIR}\\Uninstall.exe"
+      ; Which St0r server has this endpoint's history, and the token that reads it. Everyone on the computer can read it.
+      Delete ${ini}
+${history ? ([['Host', history.host], ['Port', String(history.port)], ['Token', history.token]]
+    .map(([k, v]) => `      WriteINIStr ${ini} "Server" "${k}" "${nsisString(v)}"\n`).join('')) : ''}      WriteUninstaller "${DESKTOP_UI_DIR}\\Uninstall.exe"
       SetShellVarContext all
       CreateShortcut "$SMPROGRAMS\\St0r Desktop UI.lnk" "${DESKTOP_UI_DIR}\\St0r-Desktop.exe"
       CreateShortcut "$DESKTOP\\St0r Desktop UI.lnk" "${DESKTOP_UI_DIR}\\St0r-Desktop.exe"
@@ -235,6 +253,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\\St0r Desktop UI.lnk"
   Delete "$DESKTOP\\St0r Desktop UI.lnk"
   Delete "$INSTDIR\\St0r-Desktop.exe"
+  Delete "$INSTDIR\\server.ini"
   Delete "$INSTDIR\\Uninstall.exe"
   RMDir "$INSTDIR"
   DeleteRegValue HKLM "${RUN_KEY}" "St0r Desktop UI"
@@ -243,7 +262,7 @@ SectionEnd
 `;
 
 /** `desktopExe`: also install this St0r Desktop UI program. */
-export function windowsWrapperScript(clientName: string, innerPath: string, outPath: string, desktopExe?: string, identity?: ClientIdentity): string {
+export function windowsWrapperScript(clientName: string, innerPath: string, outPath: string, desktopExe?: string, identity?: ClientIdentity, history?: HistoryAccess): string {
   const name = nsisString(clientName);
   const keep = desktopExe ? identityLines(identity) : [];
   return `Unicode true
@@ -322,7 +341,7 @@ ${keep.length ? keepClient(keep) : ''}
     Abort
   \${EndIf}
   DetailPrint "The UrBackup client is installed. It connects to the server about 3 minutes from now."
-${keep.length ? 'ClientReady:' : ''}${desktopExe ? desktopUiInstall(desktopExe) : ''}
+${keep.length ? 'ClientReady:' : ''}${desktopExe ? desktopUiInstall(desktopExe, history) : ''}
 SectionEnd
 ${desktopExe ? DESKTOP_UI_UNINSTALL : ''}`;
 }
@@ -383,7 +402,7 @@ export async function readInstaller(response: Response, maxBytes = MAX_INSTALLER
  * Builds the Windows wrapper around UrBackup's preconfigured installer.
  * The caller streams `path` and then calls `cleanup`.
  */
-export async function buildWindowsWrapper(inner: Buffer, clientName: string, desktopExe?: string, identity?: ClientIdentity): Promise<{ path: string; cleanup: () => Promise<void> }> {
+export async function buildWindowsWrapper(inner: Buffer, clientName: string, desktopExe?: string, identity?: ClientIdentity, history?: HistoryAccess): Promise<{ path: string; cleanup: () => Promise<void> }> {
   const dir = await mkdtemp(join(tmpdir(), 'st0r-installer-'));
   const cleanup = () => rm(dir, { recursive: true, force: true });
   try {
@@ -391,7 +410,7 @@ export async function buildWindowsWrapper(inner: Buffer, clientName: string, des
     const outPath = join(dir, 'setup.exe');
     const scriptPath = join(dir, 'setup.nsi');
     await writeFile(innerPath, inner);
-    await writeFile(scriptPath, windowsWrapperScript(clientName, innerPath, outPath, desktopExe, identity), 'utf8');
+    await writeFile(scriptPath, windowsWrapperScript(clientName, innerPath, outPath, desktopExe, identity, history), 'utf8');
     await execFileAsync('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', scriptPath], { timeout: 120_000, maxBuffer: 4 * 1024 * 1024 });
     return { path: outPath, cleanup };
   } catch (err) {
