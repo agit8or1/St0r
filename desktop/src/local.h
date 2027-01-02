@@ -234,8 +234,9 @@ void loadHistory(bool due){
  jobCount++;}
 }
 // An opened file backup: its files as this Windows account may see them, and restoring from it. UrBackup's server checks
-// the account's access tokens for both, and its client writes the files. `opened` is the backup's id for this account.
-static int opened,requestedOpened,restoring; // restoring: UrBackup's number for the restore started here
+// the account's access tokens for both, and its client writes the files. `opened` is the backup's id for
+// this account, `openedRemote` its id in St0r.
+static int opened,openedRemote,requestedOpened,restoring; // restoring: UrBackup's number for the restore started here
 static wchar_t openedPath[1100],requestedPath[1100],openedTitle[256],chosen[1100],copyTarget[700],restorePath[1100];
 static int restoreBackup;
 bool pathArgs(const wchar_t*path,int id){
@@ -262,7 +263,8 @@ void browse(Data&d){
  if(d.rows==2000){d.more=true;break;}
  decode(d.lines[d.rows],256,field(p,"name"));if(!*d.lines[d.rows])continue;
  d.dirs[d.rows]=!files;d.sizes[d.rows++]=files?numeric(field(p,"size")):-1;}
- if(!d.rows)d.error=L"This folder is empty.";
+ // UrBackup leaves out what this account may not open, without saying so.
+ if(!d.rows)d.error=*requestedPath?L"Nothing here that this Windows account may open.":L"This Windows account may not open anything in this backup.";
 }
 void restore(Data&d,bool copy){
  if(d.caps&8192||d.link!=Ready){d.result=L"Files cannot be restored at the moment.";return;}

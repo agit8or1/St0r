@@ -174,7 +174,7 @@ void draw(int w,int h){
 }
 int hit(I l){int x=short(l),y=short(l>>16);for(int i=0;i<count;i++){R r=targets[i].rect;if(x>=r.x&&x<r.r&&y>=r.y&&y<r.b)return targets[i].action;}return -1;}
 // Leaves the opened backup, or goes to another folder of it.
-void closeBackup(){opened=0;openedPath[0]=chosen[0]=0;}
+void closeBackup(){opened=openedRemote=0;openedPath[0]=chosen[0]=0;}
 void folderUp(){int i=len(openedPath);while(i&&openedPath[i-1]!='/')i--;openedPath[i?i-1:0]=0;chosen[0]=0;append(chosen,openedPath);offset=0;refresh();}
 void openRow(int i){
  if(len(openedPath)+len(live->lines[i])+2>1000){note=L"This path is too long to open here. Use St0r's web interface.";return;}
@@ -205,7 +205,7 @@ void startRestore(bool copy){
 void openJob(int i){
  Job j=(Job)live->ids[i];int local=live->local[i],remote=live->remote[i];
  W title=live->lines[i];bool stored=j==Stored||j==WithErrors,image=remote<0;
- if(stored&&local&&live->link==Ready){closeBackup();opened=local;offset=0;openedTitle[0]=0;append(openedTitle,title);refresh();return;}
+ if(stored&&local&&live->link==Ready){closeBackup();opened=local;openedRemote=remote;offset=0;openedTitle[0]=0;append(openedTitle,title);refresh();return;}
  if(!stored||!remote){MessageBoxW(win,local?linkHint(live->link):jobHelp(j),title,j==Broken?48:64);return;}
  if(image){if(MessageBoxW(win,L"This is an image of a whole disk. In St0r you can download it to open it in Windows and copy files out of it. To put the whole disk back, use \"Restore guide\" on this page.\n\nOpen this computer's image backups in St0r?",title,0x44)==6&&!openSt0r(L"?backups=image"))note=L"St0r's address could not be opened.";return;}
  if(MessageBoxW(win,live->link==Ready?L"This Windows account cannot open this backup here, usually because it was made before UrBackup was installed again. You can open it in St0r, which asks for an account.\n\nOpen this backup in St0r?":L"Backups can be opened here once the server is connected. You can also open it in St0r, which asks for an account.\n\nOpen this backup in St0r?",title,0x44)==6&&!openSt0r(L"/browse?backup=",remote))note=L"St0r's address could not be opened.";
@@ -233,6 +233,7 @@ void click(int id){
  else if(id==38){closeBackup();offset=0;refresh();}
  else if(id==39&&browsing())folderUp();
  else if((id==50||id==51)&&browsing())startRestore(id==51);
+ else if(id==62&&browsing()&&openedRemote){if(!openSt0r(L"/browse?backup=",openedRemote))note=L"St0r's address could not be opened.";}
  else if(id==61){if(!openSt0r(nullptr))note=L"Open St0r's web interface and choose Bare Metal Restore.";}
  else if(id==34){hiddenPref=!hiddenPref;if(!remember(L"CloseToTray",hiddenPref))note=L"Tray preference changed for this session only.";notify(); }
  else if(id>=40&&id<48&&live->kind==page&&live->logid==selectedLog&&offset+id-40<live->rows){

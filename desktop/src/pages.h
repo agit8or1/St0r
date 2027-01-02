@@ -76,6 +76,7 @@ void content(){
  else{append(text,lstrcmpW(chosen,openedPath)?L"File: ":L"This folder: ");append(text,leaf);}
  label(248,519,704,14,text,ink,500);
  if(canRestore()){button(248,548,330,L"Restore a copy to Documents",51,true);button(594,548,358,L"Restore to where it was",50);}
+ else if(openedRemote)button(248,548,330,L"Open this backup in St0r",62);
  }else if(page==2){
  label(248,111,704,13,d.ok&&d.kind==2?sourceText(d.source):L"Backups of this computer",muted);list(false);
  // The server can allow access to backups but not file restore (DONT_ALLOW_FILE_RESTORE, 1<<13); UrBackup's own
