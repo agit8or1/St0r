@@ -32,12 +32,12 @@ Endpoints ──UrBackup's own protocol──> UrBackup server ──> backup st
 | Drills, replication, users, settings, audit log, Security Center | Yes | No | No | No access |
 
 A changed assignment applies within 15 seconds, a disabled account within 10. `backend/tests/role-matrix.test.mjs`
-tests this table with two unrelated customers. That test is newer than the latest published release.
+tests this table with two unrelated customers.
 
 **St0r Desktop** on an endpoint has no account. Its installer leaves a token on that computer that reads one list: when
 this endpoint was backed up, what kind, how large and with what result. No files, file names, logs or other endpoints.
 Anyone who can sign in to the computer can read it. It ends when the endpoint is removed, renamed or gets a new key.
-This is newer than the latest published release. `backend/tests/endpoint-history.test.mjs` tests it.
+`backend/tests/endpoint-history.test.mjs` tests it.
 
 Endpoints are matched by name. An archived or removed endpoint stays out of reach of accounts that are not assigned
 to it.
