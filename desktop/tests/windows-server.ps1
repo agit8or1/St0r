@@ -125,7 +125,7 @@ Wait-For { Lists-Backup '5-restore-listed' } 'the app lists the backup' 90
 Click 500 160; Start-Sleep -Seconds 4; (Shot '5-first-opened').Dispose()
 Check ((Ask 'START BACKUP INCR') -eq 'OK') 'a second backup starts'
 Wait-For { (Backups).Count -eq 2 -and (Status).running_processes.Count -eq 0 } 'the second backup finished' 200
-Click 100 262; Start-Sleep -Seconds 5
+Click 100 262; Click 893 89; Start-Sleep -Seconds 5; (Shot '5-two-listed').Dispose()
 
 # Open that one, go into its folder, choose the file, and restore it: first as a copy, then over the changed original.
 function Answer([string]$title) {

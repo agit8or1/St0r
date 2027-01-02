@@ -318,12 +318,13 @@ U worker(H){
  static I seen;static bool was;
  // St0r is asked every 5 minutes, every minute while that fails, and when a backup has finished.
  static I known;static bool ran;
+ static bool listNow;listNow|=historyNow; // Refresh asks for the client's own list as well
  bool due=!historyAsked||historyNow||(ran&&!d.active)||last!=known||GetTickCount()-historyAt>(source==FromSt0r?300000u:60000u);
  if(!fetching&&due)known=last;
  ran=d.active||(ran&&fetching);
  loadHistory(due);
  d.source=source;
- if((d.kind==0||d.kind==2)&&d.link==Ready&&(listing==NotAsked||(was&&!d.active)||last!=seen||GetTickCount()-askedAt>60000)){loadBackups();seen=last;was=false;}
+ if((d.kind==0||d.kind==2)&&d.link==Ready&&(listing==NotAsked||listNow||(was&&!d.active)||last!=seen||GetTickCount()-askedAt>60000)){loadBackups();seen=last;was=listNow=false;}
  if(d.active)was=true; // ask again once it has finished
  if(command==50||command==51)restore(d,command==51);
  if(d.kind==2&&requestedOpened){browse(d);clear(response,sizeof response);return 0;}
