@@ -181,9 +181,10 @@ void openRow(int i){
  chosen[0]=0;append(chosen,openedPath);append(chosen,L"/");append(chosen,live->lines[i]);
  if(live->dirs[i]){openedPath[0]=0;append(openedPath,chosen);offset=0;refresh();}
 }
+bool busy(){return waiting||(job&&command);}
 void startRestore(bool copy){
  if(!canRestore())return;
- if(job){note=L"Please wait for the current check.";return;}
+ if(busy()){note=L"Please wait until the last request has been sent.";return;}
  wchar_t text[1700]={};
  if(copy){
  wchar_t t[24]={};Time n;GetLocalTime(&n);number(t,n.y);append(t,n.m<10?L"-0":L"-");number(t,n.m);append(t,n.d<10?L"-0":L"-");number(t,n.d);
@@ -195,6 +196,7 @@ void startRestore(bool copy){
  append(text,L"Restore this to where it was?\n\n");append(text,chosen+1);
  append(text,L"\n\nFiles there with the same names are REPLACED by the versions from this backup. Newer changes to them are lost. Other files stay.");
  }
+ restoreBackup=opened;restorePath[0]=0;append(restorePath,chosen); // what is asked about, whatever is opened meanwhile
  if(MessageBoxW(win,text,copy?L"Restore a copy":L"Restore to the original place",copy?0x124:0x134)!=6)return;
  if(copy&&!CreateDirectoryW(copyTarget,nullptr)){note=L"The new folder in Documents could not be made.";return;}
  refresh(copy?51:50);
@@ -223,7 +225,7 @@ void click(int id){
  }
  else if(id==18)launch(L"logs",true);
  else if(id>=20&&id<=25&&live->ok&&permitted(live->caps,id)){
- if(job)note=L"Please wait for the current check.";
+ if(busy())note=L"Please wait until the last request has been sent.";
  else if(MessageBoxW(win,id<24?L"Send this backup request to UrBackup now?":id==24?L"Pause the current operation?":L"Resume the current operation?",title(id),0x124)==6)refresh(id);}
  // id 30 ("Install here") is not offered until the program is signed; see desktop/README.md.
  else if(id==31){selectedLog=offset=0;refresh();}

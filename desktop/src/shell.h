@@ -3,7 +3,8 @@ static_assert(sizeof(Notify)==976);
 static Notify ni;
 static U restart;
 static bool tray,hidden;
-static int queued;
+static bool queued;
+static int waiting; // an action confirmed while a check was running: it runs next, never twice
 // The tray icon is there only while closing the window keeps the program running.
 void notify(){
  if(!hiddenPref){if(tray)Shell_NotifyIconW(2,&ni);tray=false;return;}
@@ -14,8 +15,8 @@ void notify(){
  if(!tray&&hidden){ShowWindow(win,5);hidden=false;}
 }
 void refresh(int action=0){
- if(job){if(action)note=L"Check in progress. Try again shortly.";else queued=1;return;}
- check();if(!found||state!=4||!network){clear(live,sizeof(Data));live->caps=-1;live->error=L"Check your client installation and local service.";notify();return;}
+ if(job){if(action)waiting=action;else queued=true;return;}
+ check();if(!found||state!=4||!network){if(action)note=L"Not done: the UrBackup service is not running.";clear(live,sizeof(Data));live->caps=-1;live->error=L"Check your client installation and local service.";notify();return;}
  base[0]=0;append(base,folder);command=action;requestedPage=page;requestedLog=selectedLog;requestedOpened=page==2?opened:0;requestedPath[0]=0;append(requestedPath,openedPath);
  job=CreateThread(nullptr,0,worker,nullptr,0,nullptr);
  if(!job)note=L"Could not start the status check.";
@@ -28,7 +29,7 @@ void complete(){
  if(offset>=live->rows)offset=0;
  SetTimer(win,1,live->ok&&live->source==Asking?2000:live->active||restoring?2000:live->ok&&live->link!=Ready?5000:15000,nullptr); // follow a running backup or a new connection more closely
  notify();InvalidateRect(win,nullptr,0);
- if(queued||command){queued=0;refresh();}
+ if(waiting||queued||command){int next=waiting;waiting=0;queued=false;refresh(next);}
 }
 struct CopyOp{H owner;U type;W from,to;unsigned short flags;int aborted;H maps;W title;};
 static_assert(sizeof(CopyOp)==56);

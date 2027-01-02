@@ -236,7 +236,8 @@ void loadHistory(bool due){
 // An opened file backup: its files as this Windows account may see them, and restoring from it. UrBackup's server checks
 // the account's access tokens for both, and its client writes the files. `opened` is the backup's id for this account.
 static int opened,requestedOpened,restoring; // restoring: UrBackup's number for the restore started here
-static wchar_t openedPath[1100],requestedPath[1100],openedTitle[256],chosen[1100],copyTarget[700];
+static wchar_t openedPath[1100],requestedPath[1100],openedTitle[256],chosen[1100],copyTarget[700],restorePath[1100];
+static int restoreBackup;
 bool pathArgs(const wchar_t*path,int id){
  clear(args,sizeof args);readTokens();
  if(!hasTokens)return false;
@@ -265,7 +266,7 @@ void browse(Data&d){
 }
 void restore(Data&d,bool copy){
  if(d.caps&8192||d.link!=Ready){d.result=L"Files cannot be restored at the moment.";return;}
- if(!pathArgs(chosen,requestedOpened)){clear(args,sizeof args);d.result=L"This name is too long to restore from here. Use St0r's web interface.";return;}
+ if(!pathArgs(restorePath,restoreBackup)){clear(args,sizeof args);d.result=L"This name is too long to restore from here. Use St0r's web interface.";return;}
  // A copy goes below one new folder, with the original folders inside it. UrBackup moves paths by their beginning: each
 // drive in both spellings, network paths, and last anything else (an empty beginning always matches), so that no file of
 // a copy can end up in its original place. The flag makes UrBackup refuse to overwrite files as well.
@@ -322,7 +323,8 @@ U worker(H){
  d.source=source;
  if((d.kind==0||d.kind==2)&&d.link==Ready&&(listing==NotAsked||(was&&!d.active)||last!=seen||GetTickCount()-askedAt>60000)){loadBackups();seen=last;was=false;}
  if(d.active)was=true; // ask again once it has finished
- if(d.kind==2&&requestedOpened){if(command==50||command==51)restore(d,command==51);browse(d);clear(response,sizeof response);return 0;}
+ if(command==50||command==51)restore(d,command==51);
+ if(d.kind==2&&requestedOpened){browse(d);clear(response,sizeof response);return 0;}
  if(lastFile.time>last)last=lastFile.time;
  if(backupCount&&backups[0].time>last)last=backups[0].time;
  if(last>0&&last<32503680000LL){I now;GetSystemTimeAsFileTime(&now);ago(d.last,now/10000000LL-11644473600LL-last);date(d.when,last);}
