@@ -120,7 +120,14 @@ $script:seen | Select-Object -Last 3 | ForEach-Object { Write-Host "client repor
 Wait-For { (Backups).Count -gt 0 -and (Status).running_processes.Count -eq 0 } 'the backup started in the app finished on the server' 300
 Wait-For { Lists-Backup '5-restore-listed' } 'the app lists the backup' 90
 
-# Open that backup, go into its folder, choose the file, and restore it: first as a copy, then over the changed original.
+# UrBackup gives Windows groups their access tokens during the first backup, which is therefore not open to members of
+# "Users" yet. The app says so. The second backup has them.
+Click 500 160; Start-Sleep -Seconds 4; (Shot '5-first-opened').Dispose()
+Check ((Ask 'START BACKUP INCR') -eq 'OK') 'a second backup starts'
+Wait-For { (Backups).Count -eq 2 -and (Status).running_processes.Count -eq 0 } 'the second backup finished' 200
+Click 100 262; Start-Sleep -Seconds 5
+
+# Open that one, go into its folder, choose the file, and restore it: first as a copy, then over the changed original.
 function Answer([string]$title) {
   Wait-For { [Win]::FindWindowW('#32770', $title) -ne [IntPtr]::Zero } "the app asks: $title" 15
   (Shot ("question-" + $title.Replace(' ', '-'))).Dispose()
@@ -180,7 +187,7 @@ Check (Lists-Backup '10-history') 'the history lists the backup'
 $answer = Invoke-RestMethod 'https://localhost:8443/api/endpoint-history' -Headers @{ Authorization = "Bearer $((Get-Content "$dir\server.ini" | Where-Object { $_ -match '^Token=' }) -replace '^Token=')" }
 $answer.jobs | ForEach-Object { Write-Host "history: $($_ | ConvertTo-Json -Compress)" }
 $made = @($answer.jobs | Where-Object { $_.kind -eq 'file' })
-Check ($answer.name -eq $name -and $made.Count -eq 1 -and $made[0].id -gt 0 -and $made[0].full -and $made[0].state -eq 'ok') 'the history has the one backup that was made'
+Check ($answer.name -eq $name -and $made.Count -eq 2 -and @($made | Where-Object { $_.id -gt 0 -and $_.state -eq 'ok' }).Count -eq 2 -and @($made | Where-Object full).Count -eq 1) 'the history has the two backups that were made'
 Check (@($answer.jobs | Where-Object { $_.kind -ne 'file' -and $_.state -eq 'ok' }).Count -eq 2) 'and the two restores'
 
 # Another endpoint's settings are never kept, and neither is a client the user wants reinstalled.

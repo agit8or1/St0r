@@ -264,7 +264,7 @@ void browse(Data&d){
  decode(d.lines[d.rows],256,field(p,"name"));if(!*d.lines[d.rows])continue;
  d.dirs[d.rows]=!files;d.sizes[d.rows++]=files?numeric(field(p,"size")):-1;}
  // UrBackup leaves out what this account may not open, without saying so.
- if(!d.rows)d.error=*requestedPath?L"Nothing here that this Windows account may open.":L"This Windows account may not open anything in this backup.";
+ if(!d.rows)d.error=*requestedPath?L"Nothing here that this Windows account may open.":L"This Windows account may not open this backup here. The next backup may open; this one opens in St0r.";
 }
 void restore(Data&d,bool copy){
  if(d.caps&8192||d.link!=Ready){d.result=L"Files cannot be restored at the moment.";return;}

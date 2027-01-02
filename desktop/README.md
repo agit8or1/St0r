@@ -37,7 +37,10 @@ Windows account may read, using the access tokens UrBackup keeps for it; UrBacku
 writes the files with that account's permissions. *Restore a copy to Documents* makes a new folder there and overwrites nothing. *Restore to where it was*
 replaces files of the same name, and says so first. Both need the server to allow file restore and to be connected.
 
-Backups made before UrBackup was last installed on the computer belong to another set of access tokens. For those, and while
+The first backup after an installation may show fewer files than later ones, or none: UrBackup creates the access tokens of Windows
+groups such as *Users* during that backup.
+
+Backups made before UrBackup was last installed on the computer belong to another set of access tokens. For those, for a first backup that shows nothing, and while
 the server is not connected, the app opens that backup in St0r's web interface, which asks for a St0r account.
 
 **A whole computer or disk** comes back from an image backup, started from UrBackup's boot medium, because Windows
