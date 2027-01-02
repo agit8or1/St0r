@@ -6,7 +6,7 @@ same by hand. You need `ssh-keygen` (OpenSSH 8.1 or newer) and `curl`.
 ## Signature
 
 ```bash
-V=3.2.176
+V=3.2.177
 B=https://github.com/agit8or1/St0r
 curl -fLO $B/releases/download/v$V/st0r-v$V.tar.gz
 curl -fLO $B/releases/download/v$V/st0r-v$V.tar.gz.sig
