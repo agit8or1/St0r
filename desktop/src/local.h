@@ -238,7 +238,7 @@ void loadHistory(bool due){
 // this account, `openedRemote` its id in St0r.
 static int opened,openedRemote,requestedOpened,restoring; // restoring: UrBackup's number for the restore started here
 static wchar_t openedPath[1100],requestedPath[1100],openedTitle[256],chosen[1100],copyTarget[700],restorePath[1100];
-static int restoreBackup;
+static int restoreBackup;static bool restoreFile;
 bool pathArgs(const wchar_t*path,int id){
  clear(args,sizeof args);readTokens();
  if(!hasTokens)return false;
@@ -264,10 +264,29 @@ void browse(Data&d){
  decode(d.lines[d.rows],256,field(p,"name"));if(!*d.lines[d.rows])continue;
  d.dirs[d.rows]=!files;d.sizes[d.rows++]=files?numeric(field(p,"size")):-1;}
  // UrBackup leaves out what this account may not open, without saying so.
- if(!d.rows)d.error=*requestedPath?L"Nothing here that this Windows account may open.":L"This Windows account may not open this backup here. The next backup may open; this one opens in St0r.";
+ if(!d.rows)d.error=*requestedPath?L"Nothing here that this Windows account may open.":L"Nothing in this backup is open to this Windows account. Usually the next one is.";
+}
+// UrBackup makes the folders for a restored folder, but not for a single file in a new place. Where the file was: the path
+// of its backup folder, which is the first part of its path in the backup, and the rest below that.
+bool makeFolders(){
+ static wchar_t name[256],share[256],dir[2000];share[0]=dir[0]=0;
+ W p=restorePath+1,rest=p;while(*rest&&*rest!='/')rest++;
+ if(rest-p>255||!*rest||!request("GET BACKUP DIRS"))return false;
+ for(int i=0;p+i<rest;i++){share[i]=p[i];share[i+1]=0;}
+ for(auto q=first(field(response,"dirs"));q&&!*dir;q=next(q)){
+ auto v=field(q,"virtual_client");if(v&&*v!='n')continue;
+ decode(name,256,field(q,"name"));if(!lstrcmpW(name,share))decode(dir,700,field(q,"path"));}
+ if(!*dir||dir[1]!=':')return false;
+ static wchar_t to[2400];to[0]=0;append(to,L"\\\\?\\");append(to,copyTarget);int from=len(to);append(to,L"\\");
+ int k=len(to);to[k++]=dir[0];to[k]=0;append(to,dir+2);append(to,rest);
+ int last=from;for(int i=from;to[i];i++){if(to[i]=='/')to[i]='\\';if(to[i]=='\\')last=i;}
+ to[last]=0; // without the file's own name
+ for(int i=from+1;i<=last;i++)if(to[i]=='\\'||!to[i]){wchar_t c=to[i];to[i]=0;if(to[i-1]!='\\')CreateDirectoryW(to,nullptr);to[i]=c;}
+ U f=GetFileAttributesW(to);return f!=0xffffffff&&(f&16);
 }
 void restore(Data&d,bool copy){
  if(d.caps&8192||d.link!=Ready){d.result=L"Files cannot be restored at the moment.";return;}
+ if(copy&&restoreFile&&!makeFolders()){RemoveDirectoryW(copyTarget);d.result=L"This single file cannot be copied. Open its folder and restore that instead.";return;}
  if(!pathArgs(restorePath,restoreBackup)){clear(args,sizeof args);d.result=L"This name is too long to restore from here. Use St0r's web interface.";return;}
  // A copy goes below one new folder, with the original folders inside it. UrBackup moves paths by their beginning: each
 // drive in both spellings, network paths, and last anything else (an empty beginning always matches), so that no file of

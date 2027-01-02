@@ -148,12 +148,19 @@ Wait-For { (Copies).Count -gt 0 -and (Get-Content (Copies)[0].FullName) -eq 'hel
 Write-Host "copy: $((Copies).FullName)"
 Check ((Copies).Count -eq 1 -and (Copies)[0].FullName.EndsWith('\C\ci-data\hello.txt')) 'it is that file alone, in its original folders'
 Check ((Get-Content C:\ci-data\hello.txt) -eq 'changed since') 'the original file is untouched by the copy'
-Wait-For { (Status).running_processes.Count -eq 0 } 'the first restore is done' 60
+Wait-For { (Status).running_processes.Count -eq 0 } 'the first restore is done' 180
 Start-Sleep -Seconds 5; (Shot '5b-restored').Dispose()
+# The folder as a whole: "All backups", the backup, its folder. UrBackup makes the folders for this one itself.
+Start-Sleep -Seconds 2; Click 315 156; Start-Sleep -Seconds 2; Click 500 160; Start-Sleep -Seconds 4; Click 500 206; Start-Sleep -Seconds 4; (Shot '5c-whole-folder').Dispose()
+Click 413 567; Answer 'Restore a copy'
+Wait-For { (Copies).Count -eq 3 -and (Status).running_processes.Count -eq 0 } 'a copy of the whole folder is restored' 200
+Check (@(Copies | Where-Object { $_.Name -eq 'large.bin' -and $_.Length -eq 1536MB }).Count -eq 1) 'with the large file in full'
+Start-Sleep -Seconds 4; (Shot '5d-folder-restored').Dispose()
+Click 500 206
 Click 773 567; Answer 'Restore to the original place'
 Wait-For { (Get-Content C:\ci-data\hello.txt) -eq 'hello' } 'the file is back as it was in the backup' 120
 Check ((Get-Item C:\ci-data\large.bin).Length -eq 1536MB) 'the file next to it is still there'
-Wait-For { (Status).running_processes.Count -eq 0 } 'the second restore is done' 60
+Wait-For { (Status).running_processes.Count -eq 0 } 'the second restore is done' 180
 Click 100 166; Start-Sleep -Seconds 2; (Shot '6-overview').Dispose()
 Click 100 358; Start-Sleep -Seconds 2; (Shot '7-settings').Dispose()
 
@@ -188,7 +195,7 @@ $answer = Invoke-RestMethod 'https://localhost:8443/api/endpoint-history' -Heade
 $answer.jobs | ForEach-Object { Write-Host "history: $($_ | ConvertTo-Json -Compress)" }
 $made = @($answer.jobs | Where-Object { $_.kind -eq 'file' })
 Check ($answer.name -eq $name -and $made.Count -eq 2 -and @($made | Where-Object { $_.id -gt 0 -and $_.state -eq 'ok' }).Count -eq 2 -and @($made | Where-Object full).Count -eq 1) 'the history has the two backups that were made'
-Check (@($answer.jobs | Where-Object { $_.kind -ne 'file' -and $_.state -eq 'ok' }).Count -eq 2) 'and the two restores'
+Check (@($answer.jobs | Where-Object { $_.kind -ne 'file' -and $_.state -eq 'ok' }).Count -eq 3) 'and the three restores'
 
 # Another endpoint's settings are never kept, and neither is a client the user wants reinstalled.
 Run-Setup @('/REINSTALL=1')

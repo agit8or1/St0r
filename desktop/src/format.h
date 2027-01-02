@@ -54,7 +54,7 @@ void size(wchar_t*d,I bytes){
 }
 // What is known of a running operation: "42%     12.3 GB of 27 GB     35.2 MB/s     about 6 minutes left". UrBackup reports
 // no percentage while it looks for changes, and no speed or amounts for some steps; those parts are left out.
-void amount(wchar_t*d,I bytes){if(bytes<1048576){number(d,bytes/1024);append(d,L" KB");}else size(d,bytes);}
+void amount(wchar_t*d,I bytes){if(bytes<1048576){number(d,(bytes+1023)/1024);append(d,L" KB");}else size(d,bytes);}
 void timeLeft(wchar_t*d,I ms){
  I m=(ms+30000)/60000;
  if(m<1){append(d,L"less than a minute left");return;}

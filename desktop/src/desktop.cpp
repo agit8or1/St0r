@@ -10,7 +10,7 @@ static_assert(sizeof(WC)==72 && sizeof(wchar_t)==2);
 extern "C" {
 // KERNEL32
 U GetPrivateProfileIntW(W,W,int,W);U GetPrivateProfileStringW(W,W,W,wchar_t*,U,W);int WritePrivateProfileStringW(W,W,W,W);
-U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToSystemTime(I*,Time*);int SystemTimeToTzSpecificLocalTime(H,Time*,Time*);void GetSystemTimeAsFileTime(I*);H FindFirstFileW(W,H);int FindNextFileW(H,H);int FindClose(H);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);int lstrcmpW(W,W);int CreateDirectoryW(W,H);W GetCommandLineW();
+U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToSystemTime(I*,Time*);int SystemTimeToTzSpecificLocalTime(H,Time*,Time*);void GetSystemTimeAsFileTime(I*);H FindFirstFileW(W,H);int FindNextFileW(H,H);int FindClose(H);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);int lstrcmpW(W,W);int CreateDirectoryW(W,H);int RemoveDirectoryW(W);W GetCommandLineW();
 
 // USER32
 int ShowWindow(H,int);int SetForegroundWindow(H);H CreatePopupMenu();int AppendMenuW(H,U,I,W);int TrackPopupMenu(H,U,int,int,int,H,H);int DestroyMenu(H);int GetCursorPos(int*);U RegisterWindowMessageW(W);int PostMessageW(H,U,I,I);H FindWindowW(W,W);int IsWindowVisible(H);
@@ -196,7 +196,7 @@ void startRestore(bool copy){
  append(text,L"Restore this to where it was?\n\n");append(text,chosen+1);
  append(text,L"\n\nFiles there with the same names are REPLACED by the versions from this backup. Newer changes to them are lost. Other files stay.");
  }
- restoreBackup=opened;restorePath[0]=0;append(restorePath,chosen); // what is asked about, whatever is opened meanwhile
+ restoreBackup=opened;restoreFile=lstrcmpW(chosen,openedPath)!=0;restorePath[0]=0;append(restorePath,chosen); // what is asked about, whatever is opened meanwhile
  if(MessageBoxW(win,text,copy?L"Restore a copy":L"Restore to the original place",copy?0x124:0x134)!=6)return;
  if(copy&&!CreateDirectoryW(copyTarget,nullptr)){note=L"The new folder in Documents could not be made.";return;}
  refresh(copy?51:50);
