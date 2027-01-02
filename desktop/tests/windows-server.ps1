@@ -46,6 +46,7 @@ function Report-Connection {
     Write-Host "server: $($c | ConvertTo-Json -Compress)"
     (Api 'livelog' @{ clientid = 0; lastid = 0 }).logdata | Select-Object -Last 60 | ForEach-Object { Write-Host "server log: $($_.msg)" }
   } catch { Write-Host "server: $_" }
+  Get-ChildItem ([Environment]::GetFolderPath('MyDocuments')) -Recurse -ErrorAction SilentlyContinue | Select-Object -First 30 | ForEach-Object { Write-Host "documents: $($_.FullName) $($_.Length)" }
   Get-Content "$urbackup\debug.log" -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "client log: $_" }
   Get-Content "$env:RUNNER_TEMP\history\*.log" -Tail 20 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "history: $_" }
   Write-Host "ports: $((Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -in 35621, 35622, 35623, 55413, 55414, 55415).LocalPort -join ' ')"
@@ -143,7 +144,7 @@ $documents = [Environment]::GetFolderPath('MyDocuments'); New-Item -ItemType Dir
 Set-Content C:\ci-data\hello.txt 'changed since'
 Open-File '5a'
 Click 413 567; Answer 'Restore a copy'
-function Copies { @(Get-ChildItem "$documents\St0r restore *" -Recurse -File -ErrorAction SilentlyContinue) }
+function Copies { @(Get-ChildItem $documents -Directory -Filter 'St0r restore *' | Get-ChildItem -Recurse -File) }
 Wait-For { (Copies).Count -gt 0 -and (Get-Content (Copies)[0].FullName) -eq 'hello' } 'the copy is restored to Documents' 120
 Write-Host "copy: $((Copies).FullName)"
 Check ((Copies).Count -eq 1 -and (Copies)[0].FullName.EndsWith('\C\ci-data\hello.txt')) 'it is that file alone, in its original folders'
