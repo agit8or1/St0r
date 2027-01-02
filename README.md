@@ -40,23 +40,22 @@ UrBackup's settings only where you ask it to. Stop St0r and backups carry on exa
 
 ## Feature highlights
 
-<details>
-<summary><strong>Backup operations</strong></summary>
+### Daily backup operations
 
-- Filter running jobs by endpoint, type and time period.
-- Check throughput, bytes transferred and estimated completion time.
-- Set backup windows, retention, exclusions and endpoint quotas.
+- **Customer views** — Filter endpoints by customer and compare last file backup, last image backup and quota usage.
+- **Live job tracking** — See bytes transferred, throughput and estimated time remaining for each running job.
+- **Backup windows** — Set when backups can run and how often they repeat.
+- **Retention and storage** — Adjust retention counts, excluded paths and endpoint quotas alongside UrBackup’s defaults.
+- **File recovery** — Select a backup date on the calendar and download a single file or an entire folder.
+- **St0r Desktop (unsigned preview)** — Start or pause backups and read logs from the Windows endpoint.
 
-</details>
+### Offsite copies and recovery drills · awaiting real-installation validation
 
-<details>
-<summary><strong>Offsite copies and recovery drills · awaiting real-installation validation</strong></summary>
-
-- Track SSH/rsync transfers, replication lag and failed runs.
-- Restore a known file and compare it with a separately stored checksum.
-- Optionally boot an isolated Windows image on Proxmox and check an application service.
-
-</details>
+- **Standby replication** — Copy the backup store over SSH/rsync and review transfer history and lag.
+- **Failure alerts** — Get notified when an offsite replication run fails.
+- **Scheduled restore tests** — Restore a known file from the offsite copy and compare it with a separately stored checksum.
+- **Application recovery** — Optionally boot a disposable Windows clone in isolated Proxmox infrastructure and check a service.
+- **Customer reports** — Show backup, replication and [recovery verification](docs/recovery-verification.md) as three separate results.
 
 ## Security standards and controls
 
