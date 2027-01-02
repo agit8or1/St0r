@@ -60,7 +60,9 @@ export interface Activity {
   action: string;
   client: string;
   pcdone: number;
-  eta_ms: number;
+  /** Looking for changed files: no percentage or amounts are known yet. */
+  preparing?: boolean;
+  eta_ms?: number | null;
   done_bytes: number;
   total_bytes: number;
   errors?: number;

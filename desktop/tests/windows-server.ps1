@@ -79,6 +79,9 @@ Check (-not (Lists-Backup '2-connecting-restore')) 'no backups are listed while 
 # The server, with this endpoint and a small folder to back up.
 New-Item -ItemType Directory -Force C:\ci-data, C:\ci-backups | Out-Null
 Set-Content C:\ci-data\hello.txt 'hello'
+# Large enough to see the backup's progress. Random, so that it cannot be compressed away.
+$random = New-Object byte[] (64MB); $f = [IO.File]::Create('C:\ci-data\large.bin')
+foreach ($i in 1..24) { [Security.Cryptography.RandomNumberGenerator]::Fill($random); $f.Write($random, 0, $random.Length) }; $f.Dispose()
 $p = Start-Process $Server -ArgumentList '/S' -PassThru
 if (-not $p.WaitForExit(300000)) { throw 'FAILED: the server installer did not finish in 5 minutes' }
 Wait-For { try { $script:session = (Api 'login').session; [bool]$script:session } catch { $false } } 'the UrBackup server answers' 120
@@ -108,9 +111,42 @@ Check ((Backups).Count -eq 0 -and (Status).running_processes.Count -eq 0) 'the s
 Click 420 237
 Wait-For { [Win]::FindWindowW('#32770', 'Full file backup') -ne [IntPtr]::Zero } 'the app asks before it starts a backup' 10
 [void][Win]::PostMessageW([Win]::FindWindowW('#32770', 'Full file backup'), 0x111, [IntPtr]6, [IntPtr]0)
-Start-Sleep -Seconds 3; (Shot '4-started').Dispose()
+Start-Sleep -Seconds 1; Click 100 166
+# The bar on the Overview page fills from its left end.
+$script:seen = @()
+Wait-For { $s = Status; if ($s.running_processes.Count) { $script:seen += ($s.running_processes[0] | ConvertTo-Json -Compress) }
+  $b = Shot '4-progress'; $c = Pixel $b 271 483; $b.Dispose(); $c -eq '2563eb' -or $c -eq '225ad6' } 'the app shows the progress of the backup' 200
+$script:seen | Select-Object -Last 3 | ForEach-Object { Write-Host "client reported: $_" }
 Wait-For { (Backups).Count -gt 0 -and (Status).running_processes.Count -eq 0 } 'the backup started in the app finished on the server' 300
 Wait-For { Lists-Backup '5-restore-listed' } 'the app lists the backup' 90
+
+# Open that backup, go into its folder, choose the file, and restore it: first as a copy, then over the changed original.
+function Answer([string]$title) {
+  Wait-For { [Win]::FindWindowW('#32770', $title) -ne [IntPtr]::Zero } "the app asks: $title" 15
+  (Shot ("question-" + $title.Replace(' ', '-'))).Dispose()
+  [void][Win]::PostMessageW([Win]::FindWindowW('#32770', $title), 0x111, [IntPtr]6, [IntPtr]0)
+}
+function Open-File([string]$shot) {
+  Click 100 262; Start-Sleep -Seconds 2
+  Click 500 160; Start-Sleep -Seconds 4; (Shot "$shot-opened").Dispose()
+  Click 500 206; Start-Sleep -Seconds 4; (Shot "$shot-folder").Dispose()
+  Click 500 206; Start-Sleep -Seconds 1; (Shot "$shot-file").Dispose()
+}
+$documents = [Environment]::GetFolderPath('MyDocuments'); New-Item -ItemType Directory -Force $documents | Out-Null
+Set-Content C:\ci-data\hello.txt 'changed since'
+Open-File '5a'
+Click 413 567; Answer 'Restore a copy'
+function Copies { @(Get-ChildItem "$documents\St0r restore *" -Recurse -File -ErrorAction SilentlyContinue) }
+Wait-For { (Copies).Count -gt 0 -and (Get-Content (Copies)[0].FullName) -eq 'hello' } 'the copy is restored to Documents' 120
+Write-Host "copy: $((Copies).FullName)"
+Check ((Copies).Count -eq 1 -and (Copies)[0].FullName.EndsWith('\C\ci-data\hello.txt')) 'it is that file alone, in its original folders'
+Check ((Get-Content C:\ci-data\hello.txt) -eq 'changed since') 'the original file is untouched by the copy'
+Wait-For { (Status).running_processes.Count -eq 0 } 'the first restore is done' 60
+Start-Sleep -Seconds 5; (Shot '5b-restored').Dispose()
+Click 773 567; Answer 'Restore to the original place'
+Wait-For { (Get-Content C:\ci-data\hello.txt) -eq 'hello' } 'the file is back as it was in the backup' 120
+Check ((Get-Item C:\ci-data\large.bin).Length -eq 1536MB) 'the file next to it is still there'
+Wait-For { (Status).running_processes.Count -eq 0 } 'the second restore is done' 60
 Click 100 166; Start-Sleep -Seconds 2; (Shot '6-overview').Dispose()
 Click 100 358; Start-Sleep -Seconds 2; (Shot '7-settings').Dispose()
 
@@ -142,7 +178,10 @@ Wait-For { Click 100 262; (Requests 200) -gt 0 } 'the app reads the history from
 Check ((Requests 401) -eq 0) 'its token is accepted'
 Check (Lists-Backup '10-history') 'the history lists the backup'
 $answer = Invoke-RestMethod 'https://localhost:8443/api/endpoint-history' -Headers @{ Authorization = "Bearer $((Get-Content "$dir\server.ini" | Where-Object { $_ -match '^Token=' }) -replace '^Token=')" }
-Check ($answer.total -eq 1 -and $answer.jobs[0].kind -eq 'file' -and $answer.jobs[0].full -and $answer.jobs[0].state -eq 'ok') 'the history is the one backup that was made'
+$answer.jobs | ForEach-Object { Write-Host "history: $($_ | ConvertTo-Json -Compress)" }
+$made = @($answer.jobs | Where-Object { $_.kind -eq 'file' })
+Check ($answer.name -eq $name -and $made.Count -eq 1 -and $made[0].id -gt 0 -and $made[0].full -and $made[0].state -eq 'ok') 'the history has the one backup that was made'
+Check (@($answer.jobs | Where-Object { $_.kind -ne 'file' -and $_.state -eq 'ok' }).Count -eq 2) 'and the two restores'
 
 # Another endpoint's settings are never kept, and neither is a client the user wants reinstalled.
 Run-Setup @('/REINSTALL=1')

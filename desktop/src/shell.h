@@ -16,7 +16,7 @@ void notify(){
 void refresh(int action=0){
  if(job){if(action)note=L"Check in progress. Try again shortly.";else queued=1;return;}
  check();if(!found||state!=4||!network){clear(live,sizeof(Data));live->caps=-1;live->error=L"Check your client installation and local service.";notify();return;}
- base[0]=0;append(base,folder);command=action;requestedPage=page;requestedLog=selectedLog;
+ base[0]=0;append(base,folder);command=action;requestedPage=page;requestedLog=selectedLog;requestedOpened=page==2?opened:0;requestedPath[0]=0;append(requestedPath,openedPath);
  job=CreateThread(nullptr,0,worker,nullptr,0,nullptr);
  if(!job)note=L"Could not start the status check.";
 }
@@ -24,9 +24,9 @@ void complete(){
  if(!job||WaitForSingleObject(job,0)!=0)return;
  CloseHandle(job);job=nullptr;
  auto tmp=live;live=pending;pending=tmp;
- if(command)note=live->result?live->result:L"Could not verify status. No action sent.";
+ if(live->result)note=live->result;else if(command)note=L"Could not verify status. No action sent.";
  if(offset>=live->rows)offset=0;
- SetTimer(win,1,live->ok&&live->source==Asking?2000:live->active||(live->ok&&live->link!=Ready)?5000:15000,nullptr); // follow a running backup or a new connection more closely
+ SetTimer(win,1,live->ok&&live->source==Asking?2000:live->active||restoring?2000:live->ok&&live->link!=Ready?5000:15000,nullptr); // follow a running backup or a new connection more closely
  notify();InvalidateRect(win,nullptr,0);
  if(queued||command){queued=0;refresh();}
 }

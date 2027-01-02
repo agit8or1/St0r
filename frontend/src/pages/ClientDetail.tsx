@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   HardDrive,
@@ -42,7 +42,9 @@ export function ClientDetail() {
   const [backups, setBackups] = useState<Backup[]>([]);
   const [loading, setLoading] = useState(true);
   const [startingBackup, setStartingBackup] = useState<string | null>(null);
-  const [tab, setTab] = useState<'file' | 'image'>('file');
+  // St0r Desktop opens the list of image backups directly.
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<'file' | 'image'>(searchParams.get('backups') === 'image' ? 'image' : 'file');
   const [view, setView] = useState<'overview' | 'schedule'>('overview');
   const [authKey, setAuthKey] = useState<string | null>(null);
   const [showAuthKey, setShowAuthKey] = useState(false);

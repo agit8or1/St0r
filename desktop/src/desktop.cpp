@@ -10,7 +10,7 @@ static_assert(sizeof(WC)==72 && sizeof(wchar_t)==2);
 extern "C" {
 // KERNEL32
 U GetPrivateProfileIntW(W,W,int,W);U GetPrivateProfileStringW(W,W,W,wchar_t*,U,W);int WritePrivateProfileStringW(W,W,W,W);
-U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToSystemTime(I*,Time*);int SystemTimeToTzSpecificLocalTime(H,Time*,Time*);void GetSystemTimeAsFileTime(I*);H FindFirstFileW(W,H);int FindNextFileW(H,H);int FindClose(H);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);W GetCommandLineW();
+U GetModuleFileNameW(H,wchar_t*,U);H CreateFileW(W,U,U,H,U,U,H); int ReadFile(H,H,U,U*,H);int MultiByteToWideChar(U,U,const char*,int,wchar_t*,int);int FileTimeToSystemTime(I*,Time*);int SystemTimeToTzSpecificLocalTime(H,Time*,Time*);void GetSystemTimeAsFileTime(I*);H FindFirstFileW(W,H);int FindNextFileW(H,H);int FindClose(H);H CreateThread(H,I,U(*)(H),H,U,U*);U WaitForSingleObject(H,U);U GetTickCount();int lstrcmpiW(W,W);int lstrcmpW(W,W);int CreateDirectoryW(W,H);W GetCommandLineW();
 
 // USER32
 int ShowWindow(H,int);int SetForegroundWindow(H);H CreatePopupMenu();int AppendMenuW(H,U,I,W);int TrackPopupMenu(H,U,int,int,int,H,H);int DestroyMenu(H);int GetCursorPos(int*);U RegisterWindowMessageW(W);int PostMessageW(H,U,I,I);H FindWindowW(W,W);int IsWindowVisible(H);
@@ -173,13 +173,48 @@ void draw(int w,int h){
  content();
 }
 int hit(I l){int x=short(l),y=short(l>>16);for(int i=0;i<count;i++){R r=targets[i].rect;if(x>=r.x&&x<r.r&&y>=r.y&&y<r.b)return targets[i].action;}return -1;}
+// Leaves the opened backup, or goes to another folder of it.
+void closeBackup(){opened=0;openedPath[0]=chosen[0]=0;}
+void folderUp(){int i=len(openedPath);while(i&&openedPath[i-1]!='/')i--;openedPath[i?i-1:0]=0;chosen[0]=0;append(chosen,openedPath);offset=0;refresh();}
+void openRow(int i){
+ if(len(openedPath)+len(live->lines[i])+2>1000){note=L"This path is too long to open here. Use St0r's web interface.";return;}
+ chosen[0]=0;append(chosen,openedPath);append(chosen,L"/");append(chosen,live->lines[i]);
+ if(live->dirs[i]){openedPath[0]=0;append(openedPath,chosen);offset=0;refresh();}
+}
+void startRestore(bool copy){
+ if(!canRestore())return;
+ if(job){note=L"Please wait for the current check.";return;}
+ wchar_t text[1700]={};
+ if(copy){
+ wchar_t t[24]={};Time n;GetLocalTime(&n);number(t,n.y);append(t,n.m<10?L"-0":L"-");number(t,n.m);append(t,n.d<10?L"-0":L"-");number(t,n.d);
+ append(t,n.h<10?L" 0":L" ");number(t,n.h);append(t,n.min<10?L"-0":L"-");number(t,n.min);append(t,n.s<10?L"-0":L"-");number(t,n.s);
+ if(SHGetFolderPathW(nullptr,5,nullptr,0,copyTarget)!=0||copyTarget[1]!=':'||len(copyTarget)>230){note=L"Your Documents folder cannot be used for this. Restore to the original place, or use St0r's web interface.";return;}
+ append(copyTarget,L"\\St0r restore ");append(copyTarget,t);
+ append(text,L"Restore a copy of this?\n\n");append(text,chosen+1);append(text,L"\n\nIt goes to a new folder:\n");append(text,copyTarget);append(text,L"\n\nNothing that exists is changed.");
+ }else{
+ append(text,L"Restore this to where it was?\n\n");append(text,chosen+1);
+ append(text,L"\n\nFiles there with the same names are REPLACED by the versions from this backup. Newer changes to them are lost. Other files stay.");
+ }
+ if(MessageBoxW(win,text,copy?L"Restore a copy":L"Restore to the original place",copy?0x124:0x134)!=6)return;
+ if(copy&&!CreateDirectoryW(copyTarget,nullptr)){note=L"The new folder in Documents could not be made.";return;}
+ refresh(copy?51:50);
+}
+// A row of the history: open the backup here, or else in St0r, which asks for an account.
+void openJob(int i){
+ Job j=(Job)live->ids[i];int local=live->local[i],remote=live->remote[i];
+ W title=live->lines[i];bool stored=j==Stored||j==WithErrors,image=remote<0;
+ if(stored&&local&&live->link==Ready){closeBackup();opened=local;offset=0;openedTitle[0]=0;append(openedTitle,title);refresh();return;}
+ if(!stored||!remote){MessageBoxW(win,local?linkHint(live->link):jobHelp(j),title,j==Broken?48:64);return;}
+ if(image){if(MessageBoxW(win,L"This is an image of a whole disk. In St0r you can download it to open it in Windows and copy files out of it. To put the whole disk back, use \"Restore guide\" on this page.\n\nOpen this computer's image backups in St0r?",title,0x44)==6&&!openSt0r(L"?backups=image"))note=L"St0r's address could not be opened.";return;}
+ if(MessageBoxW(win,live->link==Ready?L"This Windows account cannot open this backup here, usually because it was made before UrBackup was installed again. You can open it in St0r, which asks for an account.\n\nOpen this backup in St0r?":L"Backups can be opened here once the server is connected. You can also open it in St0r, which asks for an account.\n\nOpen this backup in St0r?",title,0x44)==6&&!openSt0r(L"/browse?backup=",remote))note=L"St0r's address could not be opened.";
+}
 void click(int id){
  if(id<0)return;
  note=nullptr;
  if(id==35)id=1;
  if(id==36)id=3;
  if(id==37)id=4;
- if(id<5){page=id;offset=selectedLog=0;focus=-1;refresh();}
+ if(id<5){page=id;offset=selectedLog=0;focus=-1;closeBackup();refresh();}
  else if(id==5){dark=!dark;if(!remember(L"Dark",dark))note=L"Appearance changed for this session only."; }
  else if(id==6){historyNow=true;refresh();}
  else if(id>=12&&id<=17&&live->ok&&permitted(live->caps,id)){
@@ -193,11 +228,16 @@ void click(int id){
  // id 30 ("Install here") is not offered until the program is signed; see desktop/README.md.
  else if(id==31){selectedLog=offset=0;refresh();}
  else if(id==32||id==33){int step=rowsShown();if(id==32&&offset>=step)offset-=step;else if(id==33&&offset+step<live->rows)offset+=step;}
+ else if(id==38){closeBackup();offset=0;refresh();}
+ else if(id==39&&browsing())folderUp();
+ else if((id==50||id==51)&&browsing())startRestore(id==51);
+ else if(id==61){if(!openSt0r(nullptr))note=L"Open St0r's web interface and choose Bare Metal Restore.";}
  else if(id==34){hiddenPref=!hiddenPref;if(!remember(L"CloseToTray",hiddenPref))note=L"Tray preference changed for this session only.";notify(); }
  else if(id>=40&&id<48&&live->kind==page&&live->logid==selectedLog&&offset+id-40<live->rows){
  int index=offset+id-40;
  if(page==3&&!selectedLog){selectedLog=live->ids[index];offset=0;refresh();}
- else if(page==2)MessageBoxW(win,jobHelp((Job)live->ids[index]),live->lines[index],live->ids[index]==Broken?48:64);
+ else if(browsing()){if(live->browse==opened&&!lstrcmpW(live->path,openedPath))openRow(index);}
+ else if(page==2){if(!live->browse)openJob(index);}
  else MessageBoxW(win,live->lines[index],page==3?L"St0r | Log":L"St0r | Backup path",64);}
  repaint();
 }

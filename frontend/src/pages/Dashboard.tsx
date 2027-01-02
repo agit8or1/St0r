@@ -387,8 +387,12 @@ export function Dashboard() {
                       <p className="text-xs text-gray-500 dark:text-gray-400">{activity.action}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs font-medium text-gray-900 dark:text-gray-100">{activity.pcdone}%</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">{formatBytes(activity.done_bytes)} / {formatBytes(activity.total_bytes)}</p>
+                      <p className="text-xs font-medium text-gray-900 dark:text-gray-100">{activity.preparing ? 'Preparing' : `${activity.pcdone}%`}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {activity.preparing
+                          ? `Looking for changed files${activity.eta_ms ? `, about ${Math.max(1, Math.round(activity.eta_ms / 60000))} min left` : ''}`
+                          : `${formatBytes(activity.done_bytes)} / ${formatBytes(activity.total_bytes)}`}
+                      </p>
                     </div>
                   </div>
                 ))}

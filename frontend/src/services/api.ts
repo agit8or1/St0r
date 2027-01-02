@@ -1,3 +1,4 @@
+import { loginPath } from '../utils/returnPath';
 import type {
   ClientRecoveryStatus, RecoveryReport, Drill, DrillRun, Canary, GeneratedCanary, Hypervisor,
 } from '../types/recovery';
@@ -120,7 +121,7 @@ class HttpClient {
       const mustChange = response.status === 403 && parsed?.code === 'PASSWORD_CHANGE_REQUIRED';
       if ((response.status === 401 || mustChange) && epoch === sessionEpoch && window.location.pathname !== '/login') {
         localStorage.removeItem('user');
-        window.location.href = '/login';
+        window.location.href = loginPath(window.location.pathname + window.location.search);
       }
       throw new HttpError(`Request failed with status code ${response.status}`,
                           { status: response.status, data: parsed });

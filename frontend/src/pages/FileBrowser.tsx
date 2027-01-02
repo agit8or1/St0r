@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { Loading } from '../components/Loading';
 import {
@@ -50,6 +50,9 @@ function formatTime(ts: string | number) {
 export function FileBrowser() {
   const { clientName } = useParams<{ clientName: string }>();
   const navigate = useNavigate();
+  // St0r Desktop opens one backup by its id.
+  const [searchParams] = useSearchParams();
+  const wantedBackup = searchParams.get('backup');
 
   const [loading, setLoading] = useState(true);
   const [backups, setBackups] = useState<Backup[]>([]);
@@ -86,12 +89,20 @@ export function FileBrowser() {
         if (data.backups.length > 0) {
           const latest = data.backups.reduce((a: Backup, b: Backup) =>
             new Date(a.backuptime) > new Date(b.backuptime) ? a : b);
-          setCalendarDate(new Date(latest.backuptime));
+          const wanted = data.backups.find((b: Backup) => wantedBackup !== null && String(b.id) === wantedBackup);
+          setCalendarDate(new Date((wanted ?? latest).backuptime));
+          if (wanted) {
+            const day = new Date(wanted.backuptime).toISOString().slice(0, 10);
+            setSelectedDay(day);
+            setDayBackups(data.backups.filter((b: Backup) => new Date(b.backuptime).toISOString().slice(0, 10) === day));
+            setSelectedBackup(wanted);
+            setCurrentPath('/');
+          }
         }
       }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
-  }, [clientName]);
+  }, [clientName, wantedBackup]);
 
   const loadFiles = useCallback(async (path: string) => {
     try {

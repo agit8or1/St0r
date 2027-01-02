@@ -428,7 +428,7 @@ export function Activities() {
                             <Pause className="h-3 w-3" />Paused
                           </span>
                         )}
-                        <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">{pcdone.toFixed(0)}%</span>
+                        <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">{activity.preparing ? 'Preparing' : `${pcdone.toFixed(0)}%`}</span>
                         {d.process_id && isAdmin && (
                           <Tooltip text={isRestore ? 'Stop this restore' : 'Stop this backup job'}>
                             <button
@@ -459,7 +459,7 @@ export function Activities() {
                         <div>
                           <p className="text-xs text-gray-500">Data</p>
                           <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                            {totalBytes > 0 ? `${formatBytes(doneBytes)} / ${formatBytes(totalBytes)}` : formatBytes(doneBytes) || 'Calculating...'}
+                            {activity.preparing ? 'Looking for changed files' : totalBytes > 0 ? `${formatBytes(doneBytes)} / ${formatBytes(totalBytes)}` : formatBytes(doneBytes) || 'Calculating...'}
                           </p>
                         </div>
                       </div>
