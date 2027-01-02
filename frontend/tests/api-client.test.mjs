@@ -34,12 +34,15 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 
 const storage = new Map([['user', '{"id":1}']]);
 globalThis.localStorage = { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: k => storage.delete(k) };
-const win = globalThis.window = { location: { origin, pathname: '/clients', href: `${origin}/clients` } };
+const win = globalThis.window = { location: { origin, pathname: '/clients', search: '', href: `${origin}/clients` } };
 
 const dir = await mkdtemp(join(tmpdir(), 'stor-frontend-test-'));
 const source = await readFile(new URL('../src/services/api.ts', import.meta.url), 'utf8');
 const { code } = await transformWithOxc(source, 'api.ts', { lang: 'ts' });
-await writeFile(join(dir, 'api.mjs'), code);
+await writeFile(join(dir, 'api.mjs'), code.replace('../utils/returnPath', './returnPath.mjs'));
+const helper = await readFile(new URL('../src/utils/returnPath.ts', import.meta.url), 'utf8');
+await writeFile(join(dir, 'returnPath.mjs'), (await transformWithOxc(helper, 'returnPath.ts', { lang: 'ts' })).code);
+const { loginPath, returnPath } = await import(join(dir, 'returnPath.mjs'));
 const { api, HttpError } = await import(join(dir, 'api.mjs'));
 test.after(async () => { server.close(); await rm(dir, { recursive: true, force: true }); });
 
@@ -81,10 +84,21 @@ test('401 clears the session and sends the user to /login, except from /login it
   win.location.href = `${origin}/login`;
   assert.equal(await api.validateToken(), false);
   assert.equal(storage.has('user'), true);
-  win.location.pathname = '/clients';
+  win.location.pathname = '/clients/a b/browse';
+  win.location.search = '?backup=7';
   assert.equal(await api.validateToken(), false);
   assert.equal(storage.has('user'), false);
-  assert.equal(win.location.href, '/login');
+  assert.equal(win.location.href, `/login?next=${encodeURIComponent('/clients/a b/browse?backup=7')}`);
+});
+
+test('signing in returns to a page of St0r, never to another site', () => {
+  for (const page of ['/clients/PC%201/browse?backup=7', '/clients', '/']) {
+    assert.equal(returnPath(new URL(loginPath(page), origin).search), page);
+  }
+  for (const bad of ['', 'https://x.test', '//x.test', '/\\x.test', 'javascript:alert(1)', '/login?next=/login', '\t//x.test']) {
+    assert.equal(returnPath(`?next=${encodeURIComponent(bad)}`), '/', bad);
+  }
+  assert.equal(loginPath('/login'), '/login');
 });
 
 test('non-JSON bodies come back as text, network failures as an error', async () => {

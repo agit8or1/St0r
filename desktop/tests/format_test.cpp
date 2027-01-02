@@ -18,7 +18,7 @@ int main(){
  check(activity("INCR"),"Incremental file backup");check(activity("FULL"),"Full file backup");
  check(activity("INCRI"),"Incremental image backup");check(activity("FULLI"),"Full image backup");
  check(activity("R_INCR"),"Resumed incremental file backup");check(activity("R_FULL"),"Resumed full file backup");
- check(activity("RESTORE_IMAGE"),"Restoring image");check(activity("RESTORE_FILES"),"Restoring file");
+ check(activity("RESTORE_IMAGE"),"Restoring image");check(activity("RESTORE_FILES"),"Restoring files");
  check(activity(""),"Operation in progress");check(activity("SOMETHING_NEW"),"Operation in progress");
  // No channel yet is not "no server"; a refused login is not "connected" although UrBackup still says so.
  const char*ok="\"connected\",\"capability_bits\":1";const char*refused="\"error:Authentication failure: Unknown client\"";
@@ -39,6 +39,18 @@ int main(){
   jobState(true,"\"ok\"")!=Restored||jobState(true,"\"failed\"")!=Broken){puts("FAILED: job state");failed=1;}
  check(kindText(false,false,true),"Full file backup");check(kindText(true,false,false),"Incremental image backup");check(kindText(true,true,true),"Image restore");
  check(jobText(WithErrors),"Stored, with errors");check(sourceText(FromSt0r),"All backups of this computer, from St0r");
+ // What a running operation tells: amounts, speed and time left, without the parts UrBackup does not know.
+ struct{int percent;I done,total,speed,eta;const char*want;}running[]={
+  {42,13207024435LL,28991029248LL,36909875,360000,"12 GB of 27 GB      35 MB/s      about 6 min left"},
+  {-1,-1,-1,0,0,""},{10,-1,-1,512000,0,"500 KB/s"},{99,5<<20,4<<20,0,20000,"4 MB of 4 MB      less than a minute left"},
+  {5,0,1LL<<40,1048576,7500000,"0 KB of 1 TB      1 MB/s      about 2 h 5 min left"},{100,1<<20,1<<20,0,5000,"1 MB of 1 MB"},{50,-1,-1,0,7200000,"about 2 h left"}};
+ for(auto&r:running){wchar_t d[300]={};progress(d,r.percent,r.done,r.total,r.speed,r.eta);check(d,r.want);}
+ struct{const char*text;I want;}numbers[]={{"1234.56,",1234},{"1.2345e+04}",12345},{"1e3",1000},{"0.5",0},{"15e-1",1},{"0",0},{"36909",36909},{"-1",-1},{"null",-1},{"1e99",-1},{"12345678901234567890",-1}};
+ for(auto&n:numbers)if(rounded(n.text)!=n.want){printf("FAILED: %s is %lld\n",n.text,rounded(n.text));failed=1;}
+ if(rounded(nullptr)!=-1){puts("FAILED: no number");failed=1;}
+ // Names with any character, in UrBackup's commands and in addresses; never cut short.
+ {char e[200]={};if(!escape(e,200,L"/a b&c=\u00e9\u20ac\U0001F600.txt")||!equal(e,"%2Fa%20b%26c%3D%C3%A9%E2%82%AC%F0%9F%98%80.txt")){printf("FAILED: escape gives %s\n",e);failed=1;}
+ char t[8]="x=";if(escape(t,8,L"abcdef")||!equal(t,"x=abc")){printf("FAILED: full buffer gives %s\n",t);failed=1;}}
  const I minute=60,hour=3600,day=86400;
  time(-500,"less than a minute ago");time(29,"less than a minute ago");time(30,"1 minute ago");time(89,"1 minute ago");time(90,"2 minutes ago");
  time(44*minute,"44 minutes ago");time(45*minute,"about 1 hour ago");time(89*minute,"about 1 hour ago");time(90*minute,"about 2 hours ago");

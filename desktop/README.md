@@ -5,11 +5,11 @@ Idea, original design and source by **[@Dezperados](https://github.com/Dezperado
 
 A native Windows companion for the installed UrBackup client, in St0r's look, with light and dark mode. It shows
 the local client's status, starts and pauses backups, lists backup paths and logs, and opens UrBackup's own dialogs
-for paths, settings, restore and Windows components. It shows the computer's full backup history from St0r. Apart from
-reading that, it talks only to the local UrBackup client service, and it leaves the client, its service and its backup engine untouched. Actions the server has locked (UrBackup's capability bits,
+for paths, settings, restore and Windows components. It shows the computer's full backup history from St0r, and restores files and folders from its file backups. Apart from
+reading the history, it talks only to the local UrBackup client service, and it leaves the client, its service and its backup engine untouched. Actions the server has locked (UrBackup's capability bits,
 St0r's managed mode) are shown as unavailable.
 
-**Status: preview, optional.** This is version 0.9, developed from a prototype contributed in
+**Status: preview, optional.** This is version 0.10, developed from a prototype contributed in
 [issue #112](https://github.com/agit8or1/St0r/issues/112). An endpoint's page in St0r offers it as an alternative
 Windows download, *Windows + St0r Desktop*. The standard Windows client is unchanged. Roadmap item EP-10
 tracks what is still missing.
@@ -29,6 +29,23 @@ has its own entry in Windows' installed apps, so it can be removed without touch
 
 The installer and the program are not code-signed, so Windows warns when the downloaded installer is run, as it does
 for St0r's standard Windows installer.
+
+## Restoring
+
+**Files and folders.** On the History page, a file backup opens like a folder. The app shows and restores what the signed-in
+Windows account may read, using the access tokens UrBackup keeps for it; UrBackup's server checks them, and its client
+writes the files with that account's permissions. *Restore a copy to Documents* makes a new folder there and overwrites nothing. *Restore to where it was*
+replaces files of the same name, and says so first. Both need the server to allow file restore and to be connected.
+
+The first backup after an installation may show fewer files than later ones, or none: UrBackup creates the access tokens of Windows
+groups such as *Users* during that backup.
+
+Backups made before UrBackup was last installed on the computer belong to another set of access tokens. For those, for a first backup that shows nothing, and while
+the server is not connected, the app opens that backup in St0r's web interface, which asks for a St0r account.
+
+**A whole computer or disk** comes back from an image backup, started from UrBackup's boot medium, because Windows
+cannot replace its own disk while it runs. *Restore guide* opens St0r's instructions. An image backup in the history leads to the
+image in St0r, where it can be downloaded to copy single files out of it.
 
 ## Source and licence
 
@@ -64,15 +81,15 @@ redistributed; a build for users must come from reviewed source.
 | File | What it is |
 |---|---|
 | `src/desktop.cpp` | Window, drawing, input and the program's entry point; declares the Windows API functions it uses |
-| `src/format.h` | Connection state, and activity names and times in the web interface's words, tested by `tests/format_test.cpp` |
-| `src/local.h` | The local UrBackup protocol: checks the TCP peer is the UrBackup service, sends commands, parses the replies |
+| `src/format.h` | Connection state, progress, and activity names and times in the web interface's words, tested by `tests/format_test.cpp` |
+| `src/local.h` | The local UrBackup protocol: checks the TCP peer is the UrBackup service, sends commands, parses the replies, opens and restores backups |
 | `src/shell.h` | Tray icon, status refresh worker, copying itself into the UrBackup folder |
 | `src/pages.h` | The five pages: Overview, Backups, History, Logs, Settings |
 | `src/St0rLogo.h`, `src/St0rLogo.svg` | St0r's logo, as an embedded PNG and as SVG |
 | `src/St0r.ico` | The program's icon, drawn from the SVG (16 to 256 pixels); `make.sh` embeds it |
 | `src/make.sh` | Build script |
 | `tests/windows-smoke.ps1` | Installs, runs and removes it on Windows (CI only) |
-| `tests/windows-server.ps1` | Connects it to a real UrBackup server, backs up, lists the backup and updates the app (CI only) |
+| `tests/windows-server.ps1` | Connects it to a real UrBackup server, backs up, lists the backup, restores a file from it and updates the app (CI only) |
 | `tests/history-server.mjs` | St0r's history route for that test |
 | `tests/windows-common.ps1` | What both share |
 

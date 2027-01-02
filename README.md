@@ -102,7 +102,7 @@ as an isolated, disposable Proxmox clone and check an application service. Backu
 verified recovery are shown as three separate statuses, with a customer-facing report.
 See [docs/recovery-verification.md](docs/recovery-verification.md).
 
-**An optional Windows app for endpoints.** *St0r Desktop* shows backup status, starts and pauses backups and opens
+**An optional Windows app for endpoints.** *St0r Desktop* shows backup status and progress, starts and pauses backups, restores files and opens
 logs and settings on the PC itself, next to the unchanged UrBackup client. Contributed by
 [@Dezperados](https://github.com/Dezperados). It is a preview and not code-signed yet; see
 [desktop/README.md](desktop/README.md).

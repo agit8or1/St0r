@@ -4,6 +4,7 @@ import { AlertCircle, Shield } from 'lucide-react';
 import { useAuth, resetSessionCheck } from '../hooks/useAuth';
 import { Logo } from '../components/Logo';
 import { PasswordChangeModal } from '../components/PasswordChangeModal';
+import { returnPath } from '../utils/returnPath';
 
 export function Login() {
   const [username, setUsername] = useState('');
@@ -64,7 +65,7 @@ export function Login() {
       if (data.mustChangePassword) {
         setShowPasswordModal(true);
       } else {
-        navigate('/');
+        navigate(returnPath(window.location.search));
       }
     } catch (err: any) {
       setError(err.message || 'Login failed. Please try again.');
@@ -75,7 +76,7 @@ export function Login() {
 
   const handlePasswordChanged = () => {
     setShowPasswordModal(false);
-    navigate('/');
+    navigate(returnPath(window.location.search));
   };
 
   return (

@@ -11,9 +11,10 @@ import { once } from 'node:events';
 const hits = { salt: 0, login: 0, status: 0 };
 const settingsSaves = [];
 let statusDelayMs = 50;
+let progress = [];
 const server = createServer((req, res) => {
   const requested = new URL(req.url, 'http://x').searchParams.get('a');
-  const action = ['salt', 'login', 'status', 'settings'].includes(requested) ? requested : 'other';
+  const action = ['salt', 'login', 'status', 'settings', 'progress'].includes(requested) ? requested : 'other';
   let body = '';
   req.on('data', (c) => { body += c; });
   req.on('end', () => {
@@ -22,6 +23,7 @@ const server = createServer((req, res) => {
     if (action === 'salt') return send({ ses: 'salt-ses', error: 0 }); // no-password mode
     if (action === 'login') return setTimeout(() => send({ success: true, session: 'S1' }), 30);
     if (action === 'status') return setTimeout(() => send({ status: [{ id: 1, name: 'alpha', online: true }] }), statusDelayMs);
+    if (action === 'progress') return send({ progress });
     if (action === 'settings') {
       const form = new URLSearchParams(body);
       if (form.get('sa')?.endsWith('_save')) { settingsSaves.push(form); return send({ saved_ok: true }); }
@@ -116,4 +118,12 @@ test('setSettings ignores prototype keys from the request and saves the rest', a
   assert.equal(saved.get('backup_window'), '1-7/0-24', 'current settings are kept');
   for (const k of ['__proto__', 'constructor', 'polluted']) assert.equal(saved.has(k), false, k);
   assert.equal({}.polluted, undefined);
+});
+
+test('a backup that is still looking for changed files is preparing, not at 0% of nothing', async () => {
+  const running = { action: 1, clientid: 1, name: 'alpha', done_bytes: 0, total_bytes: -1, eta_ms: 1620195, speed_bpms: 0, paused: false };
+  progress = [{ ...running, id: 19, pcdone: -1 }, { ...running, id: 20, pcdone: 0, total_bytes: 1000 }];
+  const [indexing, copying] = await new UrBackupService().getCurrentActivities();
+  assert.deepEqual([indexing.preparing, indexing.pcdone, indexing.eta_ms], [true, 0, 1620195]);
+  assert.equal(copying.preparing, false);
 });

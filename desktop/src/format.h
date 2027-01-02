@@ -4,7 +4,7 @@ W activity(const char*code){
  static const struct{const char*code;W text;}names[]={
  {"INCR",L"Incremental file backup"},{"FULL",L"Full file backup"},{"INCRI",L"Incremental image backup"},{"FULLI",L"Full image backup"},
  {"R_INCR",L"Resumed incremental file backup"},{"R_FULL",L"Resumed full file backup"},
- {"RESTORE_IMAGE",L"Restoring image"},{"RESTORE_FILES",L"Restoring file"}};
+ {"RESTORE_IMAGE",L"Restoring image"},{"RESTORE_FILES",L"Restoring files"}};
  for(auto&n:names)if(equal(code,n.code))return n.text;
  return L"Operation in progress";
 }
@@ -52,6 +52,45 @@ void size(wchar_t*d,I bytes){
  number(d,tenths/10);if(tenths<100&&tenths%10){append(d,L".");number(d,tenths%10);}
  append(d,units[u]);
 }
+// What is known of a running operation: "42%     12.3 GB of 27 GB     35.2 MB/s     about 6 minutes left". UrBackup reports
+// no percentage while it looks for changes, and no speed or amounts for some steps; those parts are left out.
+void amount(wchar_t*d,I bytes){if(bytes<1048576){number(d,(bytes+1023)/1024);append(d,L" KB");}else size(d,bytes);}
+void timeLeft(wchar_t*d,I ms){
+ I m=(ms+30000)/60000;
+ if(m<1){append(d,L"less than a minute left");return;}
+ append(d,L"about ");if(m>=60){number(d,m/60);append(d,L" h ");m%=60;if(!m){append(d,L"left");return;}}
+ number(d,m);append(d,L" min left");
+}
+void progress(wchar_t*d,int percent,I done,I total,I perSecond,I etaMs){
+ if(total>0&&done>=0){amount(d,done<total?done:total);append(d,L" of ");amount(d,total);}
+ if(perSecond>0){if(*d)append(d,L"      ");amount(d,perSecond);append(d,L"/s");}
+ if(etaMs>0&&percent<100){if(*d)append(d,L"      ");timeLeft(d,etaMs);}
+}
+// A number in UrBackup's JSON that may have a fraction or an exponent, as a whole number ("1234.5", "1.2e+06").
+I rounded(const char*p){
+ if(!p||*p<'0'||*p>'9')return -1;
+ I v=0;int after=0,e=0;bool dot=false;
+ for(;(*p>='0'&&*p<='9')||(*p=='.'&&!dot);p++){if(*p=='.'){dot=true;continue;}if(v<100000000000000LL){v=v*10+*p-48;after+=dot;}else if(!dot)return -1;}
+ if(*p=='e'||*p=='E'){p++;bool minus=*p=='-';if(*p=='-'||*p=='+')p++;while(*p>='0'&&*p<='9'&&e<100)e=e*10+*p++-48;if(minus)e=-e;}
+ for(e-=after;e<0&&v;e++)v/=10;
+ for(;e>0;e--){if(v>100000000000000LL)return -1;v*=10;}
+ return v;
+}
+// Percent-encoded UTF-8, for UrBackup's commands and St0r's addresses. False when it does not fit.
+bool escape(char*d,int size,W s){
+ static const char hex[]="0123456789ABCDEF";int n=0;while(d[n])n++;
+ for(;*s;s++){
+ unsigned c=*s;if(c>=0xd800&&c<0xdc00&&s[1]>=0xdc00&&s[1]<0xe000)c=0x10000+((c-0xd800)<<10)+(*++s-0xdc00);
+ unsigned char b[4];int k=0;
+ if(c<128)b[k++]=c;else if(c<0x800){b[k++]=0xc0|c>>6;b[k++]=0x80|(c&63);}
+ else if(c<0x10000){b[k++]=0xe0|c>>12;b[k++]=0x80|(c>>6&63);b[k++]=0x80|(c&63);}
+ else{b[k++]=0xf0|c>>18;b[k++]=0x80|(c>>12&63);b[k++]=0x80|(c>>6&63);b[k++]=0x80|(c&63);}
+ for(int i=0;i<k;i++){unsigned char x=b[i];
+ if(n+4>size){d[n]=0;return false;}
+ if((x>='a'&&x<='z')||(x>='A'&&x<='Z')||(x>='0'&&x<='9')||x=='-'||x=='_'||x=='.')d[n++]=x;else{d[n++]='%';d[n++]=hex[x>>4];d[n++]=hex[x&15];}}
+ }
+ d[n]=0;return true;
+}
 // How long ago, in the web interface's words and with its rounding.
 void ago(wchar_t*d,I seconds){
  I m=seconds<0?0:(seconds+30)/60;
@@ -75,8 +114,8 @@ W jobHelp(Job j){
  return j==Broken?L"This did not finish. Its log is in St0r's web interface, under this computer."
   :j==CleanedUp?L"This backup was made, and has been deleted from the server since: only as many backups are kept as the server is set to keep."
   :j==Restored?L"Files or a disk were restored to this computer."
-  :j==WithErrors?L"This backup is on the server, but something in it could not be read. Its log is in St0r's web interface, where you can also get files back from it."
-  :L"This backup is on the server. To get files back from it, open this computer in St0r's web interface and choose the backup there.";
+  :j==WithErrors?L"This backup is on the server, but something in it could not be read. Its log is in St0r's web interface."
+  :L"This backup is on the server.";
 }
 W kindText(bool image,bool restore,bool full){return restore?image?L"Image restore":L"File restore":image?full?L"Full image backup":L"Incremental image backup":full?L"Full file backup":L"Incremental file backup";}
 // Whether the history could be read from St0r, and what to say if not.

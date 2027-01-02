@@ -818,6 +818,8 @@ export class UrBackupService {
               path: progress.path || dbMatch?.path || '',
               action: actionStr,
               pcdone,
+              // Looking for changed files: no percentage or amounts yet, often for longer than the copying takes.
+              preparing: typeof progress.pcdone === 'number' && progress.pcdone < 0,
               done_bytes: progress.done_bytes || 0,
               total_bytes: progress.total_bytes || 0,
               speed_bpms: progress.speed_bpms || 0,

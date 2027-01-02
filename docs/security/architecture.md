@@ -35,7 +35,9 @@ A changed assignment applies within 15 seconds, a disabled account within 10. `b
 tests this table with two unrelated customers.
 
 **St0r Desktop** on an endpoint has no account. Its installer leaves a token on that computer that reads one list: when
-this endpoint was backed up, what kind, how large and with what result. No files, file names, logs or other endpoints.
+this endpoint was backed up, what kind, how large and with what result, with the endpoint's name and the backups' ids. No files, file names, logs or other endpoints.
+To restore files the app does not use St0r: it asks the UrBackup client, with the signed-in Windows account's own access, which
+UrBackup's server checks. Pages it opens in St0r need a St0r account.
 Anyone who can sign in to the computer can read it. It ends when the endpoint is removed, renamed or gets a new key.
 `backend/tests/endpoint-history.test.mjs` tests it.
 

@@ -12,7 +12,14 @@ import {
 } from './routes/pages';
 import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import { Loading } from './components/Loading';
+import { loginPath } from './utils/returnPath';
 import { UpdateNotification } from './components/UpdateNotification';
+
+/** To the sign-in page, and back here afterwards. */
+function ToLogin() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={loginPath(pathname + search)} />;
+}
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
@@ -21,7 +28,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
     return <Loading />;
   }
 
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" />;
+  return isAuthenticated ? <>{children}</> : <ToLogin />;
 }
 
 /** Admin-only page: read-only, customer-scoped accounts are sent to the dashboard. */
@@ -32,7 +39,7 @@ function AdminRoute({ children }: { children: ReactNode }) {
     return <Loading />;
   }
   if (!isAuthenticated) {
-    return <Navigate to="/login" />;
+    return <ToLogin />;
   }
   return user?.isAdmin ? <>{children}</> : <Navigate to="/" replace />;
 }

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- St0r Desktop 0.10 restores files and folders (EP-10): a file backup in the history opens like a folder, and what is chosen comes
+  back as a copy in Documents or to where it was. It shows and restores only what the signed-in Windows account may read.
+  Backups it cannot open itself, and image backups, open in St0r's web interface; *Restore guide* leads to the steps for a whole computer.
+- St0r Desktop shows how far a running backup or restore is: progress, amount, speed and time left.
+- A page of St0r that needs an account returns to that page after signing in.
+
+### Changed
+- A backup that is still looking for changed files is shown as *Preparing*, with the estimated time left, instead of "0%" and
+  "0 B / Unknown", which looked as if it was stuck. That step can take longer than copying the files.
+- `GET /api/endpoint-history` also gives the endpoint's own name and the ids of its stored backups.
+
+### Fixed
+- St0r Desktop did not show the size of backups over about 21 GB.
+
 ## [3.2.177] - 2027-01-01
 
 St0r Desktop, the optional Windows app built on the one Dezperados contributed (#112), shows the computer's full backup history.

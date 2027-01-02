@@ -56,16 +56,16 @@ test('the whole history of the endpoint, and nothing that could be private', asy
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'no-store');
   const text = await res.text();
-  assert.doesNotMatch(text, /secret|pc |path|one/);
+  assert.doesNotMatch(text, /secret|pc two|pc eleven|path/);
   const at = (t) => Date.parse(`${t}Z`) / 1000;
-  assert.deepEqual(JSON.parse(text), { version: 1, total: 7, jobs: [
-    { time: at('2027-01-01T14:00:00'), kind: 'file', full: false, state: 'failed', size: -1, volume: '' },
-    { time: at('2027-01-01T12:00:00'), kind: 'file', full: false, state: 'errors', size: 700, volume: '' },
-    { time: at('2027-01-01T10:00:00'), kind: 'file', full: true, state: 'ok', size: 5000, volume: '' },
-    { time: at('2027-01-01T08:00:20'), kind: 'image', full: true, state: 'ok', size: 90000, volume: 'C:' }, // not the boot partition
-    { time: at('2027-01-01T07:01:00'), kind: 'image', full: true, state: 'failed', size: -1, volume: '' }, // "complete" but empty
-    { time: at('2026-12-01T09:00:00'), kind: 'restore', full: true, state: 'ok', size: -1, volume: '' },
-    { time: at('2026-06-01T09:00:00'), kind: 'file', full: false, state: 'removed', size: -1, volume: '' },
+  assert.deepEqual(JSON.parse(text), { version: 1, name: 'pc one', total: 7, jobs: [
+    { id: 0, time: at('2027-01-01T14:00:00'), kind: 'file', full: false, state: 'failed', size: -1, volume: '' },
+    { id: 2, time: at('2027-01-01T12:00:00'), kind: 'file', full: false, state: 'errors', size: 700, volume: '' },
+    { id: 1, time: at('2027-01-01T10:00:00'), kind: 'file', full: true, state: 'ok', size: 5000, volume: '' },
+    { id: 2, time: at('2027-01-01T08:00:20'), kind: 'image', full: true, state: 'ok', size: 90000, volume: 'C:' }, // not the boot partition
+    { id: 0, time: at('2027-01-01T07:01:00'), kind: 'image', full: true, state: 'failed', size: -1, volume: '' }, // "complete" but empty
+    { id: 0, time: at('2026-12-01T09:00:00'), kind: 'restore', full: true, state: 'ok', size: -1, volume: '' },
+    { id: 0, time: at('2026-06-01T09:00:00'), kind: 'file', full: false, state: 'removed', size: -1, volume: '' },
   ] });
 });
 
